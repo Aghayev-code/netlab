@@ -90,6 +90,11 @@ describe('answers derived from tools', () => {
     expect(f('lan', 'arp')).toHaveLength(4)
     expect(f('trouble', 'tcp.port == 8080')).toHaveLength(3)
     expect(f('trouble', 'tcp.flags.reset == 1')).toHaveLength(1)
+    expect(f('ipv6', 'icmpv6.type == 134').map((p) => p.src)).toEqual(['fe80::1', 'fe80::bad'])
+    expect(f('ipv6', 'icmpv6.type == 135')).toHaveLength(3)
+    expect(f('slow', 'tcp.analysis.retransmission').map((p) => p.no)).toEqual([14])
+    expect(f('slow', 'tcp.analysis.duplicate_ack')).toHaveLength(3)
+    expect(f('attack', 'tcp.flags.syn == 1 and tcp.flags.ack == 1').map((p) => p.tags['tcp.srcport'])).toEqual(['22', '80', '445'])
     expect(filterPackets(CAPTURES.web.packets, 'nonsense').error).toBeTruthy()
     const t = (no: number) => +CAPTURES.web.packets[no - 1].time * 1000
     expect(Math.round(t(6) - t(5))).toBe(24); expect(Math.round(t(4) - t(3))).toBe(18)
