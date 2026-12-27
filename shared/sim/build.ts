@@ -59,8 +59,8 @@ export class Builder {
     const set = (ifId: string, cidr: string) => { const i = d.ifaces.find((f) => f.id === ifId)!; const [a, p] = cidr.split('/'); i.ip = a; i.prefix = +p }
     if (ip) set(d.ifaces[0].id, ip)
     for (const [k, v] of Object.entries(ips ?? {})) set(k, v)
-    for (const [k, v] of Object.entries(ports ?? {})) Object.assign(d.ifaces.find((f) => f.id === k)!, v)
     for (const [k, v] of Object.entries(subs ?? {})) { d.ifaces.push(subIface(d, k.split('.')[0], +k.split('.')[1])); set(k, v) }
+    for (const [k, v] of Object.entries(ports ?? {})) Object.assign(d.ifaces.find((f) => f.id === k)!, v)
     this.t.devices.push(d)
     return this
   }

@@ -302,4 +302,40 @@ export const MORE_LABS: Lab[] = [
     ],
     debrief: 'Area, MTU, prefix length, passive interface, OSPF not enabled: except for the MTU, all of them lead to the same symptom, “no neighbour”. That is why the comparison of both ends, line by line, is quicker than guessing. The simulator shows the settled state only and does not model hello timers or authentication.',
   },
+  {
+    id: 'central-dhcp', title: 'One DHCP server for four VLANs', minutes: 26,
+    scenario: 'DHCP1 (10.90.99.5, VLAN 99) is to serve VLANs 10, 20 and 30. R1 routes between all VLANs over a trunk. VLAN 10 already works. PC20 and PC30 have no address. The printer must always receive 10.90.10.60. DHCP1 itself has no Internet access and needs none.',
+    objectives: ['Place relays on the right interfaces', 'Create one pool per subnet', 'Reserve an address by MAC'],
+    start: net().add('router', 'R1', 400, 70, { subs: { 'g0/0.10': '10.90.10.1/24', 'g0/0.20': '10.90.20.1/24', 'g0/0.30': '10.90.30.1/24', 'g0/0.99': '10.90.99.1/24' }, ports: { 'g0/0.10': { helper: '10.90.99.5' } } }).add('switch', 'SW1', 400, 230, { ports: { 'fa0/1': { vlan: 10 }, 'fa0/2': { vlan: 10 }, 'fa0/3': { vlan: 20 }, 'fa0/4': { vlan: 30 }, 'fa0/5': { vlan: 99 }, 'fa0/8': { mode: 'trunk' } } })
+      .add('pc', 'PC10', 80, 150, { dhcp: true }).add('pc', 'PRINTER', 80, 300, { dhcp: true }).add('pc', 'PC20', 230, 400, { dhcp: true }).add('pc', 'PC30', 420, 400, { dhcp: true }).add('server', 'DHCP1', 690, 230, { ip: '10.90.99.5/24', gateway: '10.90.99.1', services: { http: true, dhcp: { start: '10.90.10.100', end: '10.90.10.199', prefix: 24, gateway: '10.90.10.1', dns: '10.90.99.5' } } })
+      .wire('PC10 SW1:fa0/1', 'PRINTER SW1:fa0/2', 'PC20 SW1:fa0/3', 'PC30 SW1:fa0/4', 'DHCP1 SW1:fa0/5', 'R1:g0/0 SW1:fa0/8').done(),
+    palette: [], locked: ['SW1'], tools: ['Device settings', 'Terminal', 'Packet view'],
+    tasks: [
+      { id: 't1', text: 'Which field tells DHCP1 that a request comes from VLAN 20?', options: ['giaddr, the address of the relay in the client subnet', 'The VLAN tag in the frame', 'The MAC address of the client', 'The UDP port'], checks: [{ is: 'choice', answer: 'giaddr, the address of the relay in the client subnet' }], explain: 'The router removes the tag. Only the relay address reveals the subnet.' },
+      { id: 't2', text: 'PC20 receives a lease from 10.90.20.0/24.', hint: 'Two things are missing: the relay on R1’s sub-interface and a pool on DHCP1.', checks: [{ is: 'leased', dev: 'PC20', cidr: '10.90.20.0/24' }] },
+      { id: 't3', text: 'PC30 receives a lease from 10.90.30.0/24.', checks: [{ is: 'leased', dev: 'PC30', cidr: '10.90.30.0/24' }] },
+      { id: 't4', text: 'All clients receive the right gateway: they open the page on DHCP1.', checks: ['PC10', 'PC20', 'PC30'].map((from) => ({ is: 'http' as const, from, target: 'DHCP1' })) },
+      { id: 't5', text: 'PRINTER is always given 10.90.10.60 by DHCP.', hint: 'Reservation on DHCP1. The MAC address is shown in the settings of PRINTER.', checks: [{ is: 'leased', dev: 'PRINTER', ip: '10.90.10.60' }] },
+      { id: 't6', text: 'The server remains the only DHCP server, and no client was configured by hand.', checks: [{ is: 'leased', dev: 'PC10', cidr: '10.90.10.0/24' }, { is: 'uniqueIps' }] },
+    ],
+    debrief: 'Relay, pool, return route: all three are required for each VLAN. Two further VLANs would mean two lines on the router and two pools on the server. The printer keeps its address although nothing is set on it. If its network card is replaced, the reservation has to be adapted.',
+  },
+  {
+    id: 'rogue-server', title: 'The home router in the office', minutes: 24, quietFeedback: true,
+    scenario: 'Some employees on the first floor cannot reach the file server FILES (10.95.0.8). The official DHCP server DHCP1 distributes 10.95.0.100 and upwards. Somebody on the first floor has connected a home router. You cannot go there at the moment: the room is locked, the cable stays plugged in.',
+    objectives: ['Prove a second DHCP server', 'Locate it through the MAC address table', 'Protect the network with DHCP snooping'],
+    start: net().add('switch', 'SW-0', 520, 220).add('switch', 'SW-1', 270, 220).add('server', 'DHCP1', 710, 120, { ip: '10.95.0.5/24', services: { dhcp: { start: '10.95.0.100', end: '10.95.0.199', prefix: 24, gateway: '10.95.0.1', dns: '10.95.0.5' } } }).add('server', 'FILES', 710, 320, { ip: '10.95.0.8/24', services: { http: true } })
+      .add('pc', 'EVA', 80, 90, { dhcp: true }).add('pc', 'FINN', 80, 220, { dhcp: true }).add('server', 'BOX', 150, 390, { ip: '192.168.0.1/24', services: { http: true, dhcp: { start: '192.168.0.10', end: '192.168.0.99', prefix: 24, gateway: '192.168.0.1', dns: '192.168.0.1' } } }).add('pc', 'GRETA', 470, 400, { dhcp: true })
+      .wire('EVA SW-1:fa0/1', 'FINN SW-1:fa0/2', 'BOX SW-1:fa0/5', 'SW-1:fa0/8 SW-0:fa0/8', 'DHCP1 SW-0:fa0/1', 'FILES SW-0:fa0/2', 'GRETA SW-0:fa0/3').done(),
+    palette: [], locked: ['EVA', 'FINN', 'GRETA', 'BOX', 'DHCP1', 'FILES'], tools: ['Terminal', 'Device settings', 'Packet view'],
+    tasks: [
+      { id: 't1', text: 'Compare the configuration of EVA and GRETA.', checks: [{ is: 'ran', dev: 'EVA', cmd: '^ipconfig' }, { is: 'ran', dev: 'GRETA', cmd: '^ipconfig' }] },
+      { id: 't2', text: 'What is the cause?', options: ['A second DHCP server answers first', 'The pool of DHCP1 is exhausted', 'FILES has the wrong mask', 'SW-1 is in another VLAN'], checks: [{ is: 'choice', answer: 'A second DHCP server answers first' }], explain: 'EVA has an address from a foreign range. With an exhausted pool it would be 169.254.' },
+      { id: 't3', text: 'Find the port of the foreign server: ping 192.168.0.1 from EVA, look at arp -a, then at the MAC address table of SW-1.', checks: [{ is: 'ran', dev: 'EVA', cmd: '^arp' }, { is: 'ran', dev: 'SW-1', cmd: '^sh(ow)?\\s+mac' }] },
+      { id: 't4', text: 'Protect SW-1 with DHCP snooping. EVA and FINN receive addresses from DHCP1.', hint: 'Server answers must still be able to arrive through one port. Which one?', checks: [{ is: 'snooping', dev: 'SW-1' }, { is: 'leased', dev: 'EVA', cidr: '10.95.0.0/24' }, { is: 'leased', dev: 'FINN', cidr: '10.95.0.0/24' }] },
+      { id: 't5', text: 'Protect SW-0 in the same way. GRETA still receives an address.', checks: [{ is: 'snooping', dev: 'SW-0' }, { is: 'leased', dev: 'GRETA', cidr: '10.95.0.0/24' }] },
+      { id: 't6', text: 'Everyone reaches FILES.', checks: ['EVA', 'FINN', 'GRETA'].map((from) => ({ is: 'http' as const, from, target: 'FILES' })) },
+    ],
+    debrief: 'The home router is still connected and still answers, but the switch no longer lets its offers through. On SW-1 the uplink is trusted, on SW-0 the port of DHCP1. If you had trusted the port of the home router, the first floor would have been in the wrong network again. In practice, switching off fa0/5 would be the immediate measure and snooping the permanent one.',
+  },
 ]
