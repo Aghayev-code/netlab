@@ -12,7 +12,7 @@ export function Auth({ mode, done }: { mode: 'signin' | 'signup'; done: (u: User
   const inp = (k: keyof typeof f, label: string, type: string, auto: string, extra = {}) => <label>{label}<input type={type} value={f[k]} autoComplete={auto} required maxLength={200} onChange={(e) => setF({ ...f, [k]: e.target.value })} {...extra} /></label>
   return (
     <main className="auth">
-      <section><Logo /><h1>{up ? 'Create your account' : 'Sign in'}</h1><p className="muted">{up ? 'Your progress, answers and lab configurations are stored with this account.' : 'Continue your networking course where you left off.'}</p>
+      <section><Logo /><h1>{up ? 'Create your account' : 'Sign in'}</h1><p className="muted">{up ? 'Your progress, answers and lab configurations are stored with this account. The administrator of this site can see your progress and results.' : 'Continue your networking course where you left off.'}</p>
         <form onSubmit={go}>{up && inp('name', 'Name', 'text', 'name', { maxLength: 80 })}{inp('email', 'Email', 'email', 'email')}{inp('password', up ? 'Password (at least 10 characters)' : 'Password', 'password', up ? 'new-password' : 'current-password', up ? { minLength: 10 } : {})}
           {err && <p className="err" role="alert">{err}</p>}<button className="btn primary big" disabled={busy}>{up ? 'Create account' : 'Sign in'}</button></form>
         <p>{up ? <>Already have an account? <Link to="/signin">Sign in</Link></> : <>New here? <Link to="/signup">Create an account</Link></>}</p>

@@ -19,6 +19,10 @@ Production: set `DATABASE_URL` (see `.env.example`), then `npm run build` and `n
 
 Without costs: create a free PostgreSQL database at Neon and give Render its connection string as `DATABASE_URL`. The free web service sleeps when idle, so the first visit takes about a minute. Free plans have no guarantees: export the database regularly with `pg_dump`.
 
+## Administrators
+
+Sign up on the site, then set `ADMIN_EMAIL` to that address (several are separated by commas) and restart. In this order, because addresses are not verified and a listed address can no longer be registered. An administrator has every lesson open, sees users, progress and results, and can set a new password for a learner.
+
 ## Check it
 
     npm run check      # types, tests, build
@@ -37,5 +41,5 @@ Without costs: create a free PostgreSQL database at Neon and give Render its con
 - The simulator is a teaching model. It computes the settled state of a network and does not run device software. Timing, convergence, IPv6 forwarding, link aggregation, layer 3 switches, BGP and VPN tunnels are not simulated; the lessons cover them with other tools and with step-by-step sequences.
 - The capture analyser reads up to 5,000 packets and 30 MB, supports the common protocols and a documented subset of Wireshark’s display filters.
 - The texts were checked by automated tests and by calculation, not yet by an independent networking expert. Plan such a review before selling the course.
-- No emails are sent, so there is no address verification and no password reset. Add both before a public launch.
-- No admin interface; content is edited as text files.
+- No emails are sent, so there is no address verification, and learners cannot reset a password themselves; an administrator can do it for them.
+- Content is edited as text files, not in the admin area.

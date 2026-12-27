@@ -77,4 +77,4 @@ Migrations run at start-up (`server/db.ts`).
 
 ## Security
 
-HttpOnly, SameSite=Strict cookies, an origin check on every change, strict input schemas, a Content Security Policy without inline scripts, and rate limits for sign-in and submissions. The limits are held in memory, so they count per server process; use a shared store before running several instances.
+HttpOnly, SameSite=Strict cookies, an origin check on every change, strict input schemas, a Content Security Policy without inline scripts, and rate limits for sign-in and submissions. Administrator rights come only from the `ADMIN_EMAIL` setting, never from the database or a request; every `/api/admin/` route checks them on the server, and resetting a password needs the administrator’s own password. The limits are held in memory, so they count per server process; use a shared store before running several instances.

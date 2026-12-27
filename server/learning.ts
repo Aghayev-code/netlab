@@ -8,16 +8,20 @@ import { deriveProgress, passMark, rollUp, type StageState } from '../shared/pro
 import { answered, grade, shuffled, toPublic, type Answer, type Question } from '../shared/questions.ts'
 import type { Db } from './db.ts'
 
+/** `openAll`: every stage and step is open (administrators). */
+export interface Learner { id: string; openAll?: boolean }
 export class ApiError extends Error { constructor(public status: number, public code: string, message: string) { super(message) } }
 
 export class Learning {
   constructor(private db: Db, private course: Course) {}
 
   private async passes(user: string) { return new Set((await this.db.q<{ step_id: string }>('SELECT step_id FROM step_passes WHERE user_id = $1', [user])).map((r) => r.step_id)) }
-  private async progress(user: string) { return deriveProgress(this.course.stages, await this.passes(user)) }
+  private async progress(user: Learner) { return deriveProgress(this.course.stages, await this.passes(user.id), user.openAll) }
+  /** Number of completed stages and passed final assessments for a set of passed steps. */
+  summary(steps: string[]) { const p = deriveProgress(this.course.stages, new Set(steps)); return { completed: p.completed, exams: this.course.modules.filter((m) => m.exam && p.stages.get(m.exam.id)!.state === 'done').length } }
   private link(s: Stage, st: Map<string, StageState>): StageLink { return { id: s.id, title: s.title, kind: s.kind, state: st.get(s.id)!.state, minutes: s.minutes, ...(s.steps.some((x) => x.kind === 'lab') ? { lab: true } : {}) } }
 
-  async path(user: string): Promise<PathView> {
+  async path(user: Learner): Promise<PathView> {
     const p = await this.progress(user)
     let open = true
     const modules = this.course.modules.map((m) => {
@@ -43,52 +47,52 @@ export class Learning {
     return new Map(rows.map((r) => [r.step_id, r]))
   }
 
-  async stage(user: string, id: string): Promise<StageView> {
+  async stage(user: Learner, id: string): Promise<StageView> {
     const s = this.course.byStage.get(id)
     if (!s) throw new ApiError(404, 'not_found', 'This lesson does not exist.')
     const p = await this.progress(user), st = p.stages.get(id)!
     if (st.state === 'locked') throw new ApiError(403, 'locked', 'Complete the earlier stages first.')
-    const tally = await this.tally(user, s.steps.map((x) => x.id))
+    const tally = await this.tally(user.id, s.steps.map((x) => x.id))
     const steps = s.steps.map((x, i): StepView => {
       const state = st.steps[i].state, t = tally.get(x.id)
       const base: StepView = { id: x.id, kind: x.kind, title: x.title, state, attempts: t?.n ?? 0, best: t && x.kind !== 'theory' ? { score: t.score, total: t.total } : undefined }
       if (state === 'locked') return base
-      const qs = this.questions(x, s, this.seed(user, x.id, t?.n ?? 0))
+      const qs = this.questions(x, s, this.seed(user.id, x.id, t?.n ?? 0))
       return { ...base, sections: x.sections, goals: x.goals, terms: x.terms, intro: x.intro, fig: x.fig,
-        ...(qs.length ? { questions: qs.map((q) => toPublic(q, this.seed(user, x.id, t?.n ?? 0))), passMark: passMark(qs.length, x.threshold) } : {}), ...(x.lab ? { lab: publicLab(LABS[x.lab]) } : {}) }
+        ...(qs.length ? { questions: qs.map((q) => toPublic(q, this.seed(user.id, x.id, t?.n ?? 0))), passMark: passMark(qs.length, x.threshold) } : {}), ...(x.lab ? { lab: publicLab(LABS[x.lab]) } : {}) }
     })
     const i = this.course.stages.indexOf(s), nx = this.course.stages[i + 1], m = this.course.modules.find((y) => y.id === s.module)!, sub = m.subs.find((y) => y.id === s.sub)
     return { id, title: s.title, kind: s.kind, minutes: s.minutes, state: st.state, steps, module: { id: m.id, num: m.num, title: m.title }, sub: sub && { id: sub.id, title: sub.title }, prev: this.course.stages[i - 1]?.id, next: nx && { id: nx.id, title: nx.title, state: p.stages.get(nx.id)!.state }, siblings: (sub?.stages ?? [s]).map((y) => this.link(y, p.stages)) }
   }
 
-  private async openStep(user: string, stepId: string, kinds: string[]) {
+  private async openStep(user: Learner, stepId: string, kinds: string[]) {
     const hit = this.course.byStep.get(stepId)
     if (!hit || !kinds.includes(hit.step.kind)) throw new ApiError(404, 'not_found', 'This step does not exist.')
     const st = (await this.progress(user)).stages.get(hit.stage.id)!.steps.find((x) => x.id === stepId)!
     if (st.state === 'locked') throw new ApiError(403, 'locked', 'Complete the previous steps first.')
     return hit
   }
-  private async record(user: string, stage: Stage, step: Step, score: number, total: number, passed: boolean, submission: unknown): Promise<Pick<SubmitResult, 'stageDone' | 'next'>> {
+  private async record(user: Learner, stage: Stage, step: Step, score: number, total: number, passed: boolean, submission: unknown): Promise<Pick<SubmitResult, 'stageDone' | 'next'>> {
     await this.db.tx(async (t) => {
-      if (step.kind !== 'theory') await t.q('INSERT INTO attempts(user_id, step_id, stage_id, kind, score, total, passed, submission) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)', [user, step.id, stage.id, step.kind, score, total, passed, JSON.stringify(submission)])
-      if (passed) await t.q('INSERT INTO step_passes(user_id, step_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [user, step.id])
+      if (step.kind !== 'theory') await t.q('INSERT INTO attempts(user_id, step_id, stage_id, kind, score, total, passed, submission) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)', [user.id, step.id, stage.id, step.kind, score, total, passed, JSON.stringify(submission)])
+      if (passed) await t.q('INSERT INTO step_passes(user_id, step_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [user.id, step.id])
     })
     const p = await this.progress(user), nx = this.course.stages[this.course.stages.indexOf(stage) + 1], done = p.stages.get(stage.id)!.state === 'done'
     return { stageDone: done, next: done && nx ? { id: nx.id, title: nx.title } : undefined }
   }
 
-  async readTheory(user: string, stepId: string, sections: string[]): Promise<SubmitResult> {
+  async readTheory(user: Learner, stepId: string, sections: string[]): Promise<SubmitResult> {
     const { stage, step } = await this.openStep(user, stepId, ['theory']), total = step.sections!.length
     const seen = step.sections!.filter((s) => sections.includes(s.id)).length
     if (seen < total) throw new ApiError(422, 'incomplete', `Read all ${total} sections first.`)
     return { passed: true, score: total, total, passMark: total, ...(await this.record(user, stage, step, total, total, true, {})) }
   }
 
-  async submitAnswers(user: string, stepId: string, answers: Record<string, Answer>, attempt: number): Promise<SubmitResult> {
+  async submitAnswers(user: Learner, stepId: string, answers: Record<string, Answer>, attempt: number): Promise<SubmitResult> {
     const { stage, step } = await this.openStep(user, stepId, ['check', 'practice', 'challenge', 'exam'])
-    const n = (await this.tally(user, [stepId])).get(stepId)?.n ?? 0
+    const n = (await this.tally(user.id, [stepId])).get(stepId)?.n ?? 0
     if (attempt !== n) throw new ApiError(409, 'stale', 'This attempt was already submitted in another window. Reload to get the current questions.')
-    const seed = this.seed(user, stepId, n), qs = this.questions(step, stage, seed)
+    const seed = this.seed(user.id, stepId, n), qs = this.questions(step, stage, seed)
     if (qs.some((q) => !answered(toPublic(q, seed), answers[q.id]))) throw new ApiError(422, 'incomplete', 'Answer every question before submitting.')
     const results = qs.map((q) => grade(q, answers[q.id])), score = results.filter((r) => r.correct).length, need = passMark(qs.length, step.threshold), passed = score >= need
     const review = step.kind === 'exam' ? this.review(results.filter((r) => !r.correct).map((r) => r.id)) : undefined
@@ -101,7 +105,7 @@ export class Learning {
     return [...out].map(([id, title]) => ({ id, title }))
   }
 
-  async submitLab(user: string, stepId: string, sub: LabSubmission): Promise<SubmitResult> {
+  async submitLab(user: Learner, stepId: string, sub: LabSubmission): Promise<SubmitResult> {
     const { stage, step } = await this.openStep(user, stepId, ['lab']), lab = LABS[step.lab!], r = gradeLab(lab, sub)
     return { passed: r.passed, score: r.correct, total: r.total, passMark: r.total, lab: r.results, debrief: r.passed ? lab.debrief : undefined, ...(await this.record(user, stage, step, r.correct, r.total, r.passed, sub)) }
   }

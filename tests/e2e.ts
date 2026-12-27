@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import assert from 'node:assert/strict'
 import { loadCourse } from '../content/load.ts'
 import { buildApp } from '../server/app.ts'
-import { Limiter } from '../server/auth.ts'
+import { hashPassword, Limiter } from '../server/auth.ts'
 import { openDb } from '../server/db.ts'
 import { type Question } from '../shared/questions.ts'
 
@@ -92,6 +92,14 @@ try {
   const th = (f: string) => course.stages.find((s) => s.steps[0].sections?.some((x) => x.body.includes(`::${f}`)))!.id
   await page.goto(`${base}/learn/${th('packets')}?step=theory`); await page.getByRole('button', { name: 'Send message' }).click(); await page.getByText(/Message complete/).waitFor({ timeout: 20000 }); await page.locator('.fig-packets').scrollIntoViewIfNeeded(); await shot('fig-packets')
   await page.goto(`${base}/learn/${th('topologies')}?step=theory`); await page.getByRole('button', { name: 'Device Switch' }).click(); await page.getByText('0 of 15').waitFor(); await page.locator('.fig-shapes').scrollIntoViewIfNeeded(); await shot('fig-topologies'); log('figures react to input')
+  // ---- administration, on a second server with the same database
+  await db.q("INSERT INTO users(email, name, password_hash) VALUES ('boss@example.test', 'Alex Boss', $1)", [await hashPassword('password of the boss')])
+  const managed = await buildApp({ db, course, webDir: join(root, 'dist/web'), secure: false, admins: ['boss@example.test'] }), mbase = await managed.listen({ port: 0, host: '127.0.0.1' }), ap = await open()
+  await ap.goto(`${mbase}/signin`); await ap.getByLabel('Email').fill('boss@example.test'); await ap.getByLabel('Password').fill('password of the boss'); await ap.getByRole('button', { name: 'Sign in' }).click(); await ap.getByRole('link', { name: 'Admin' }).click()
+  await ap.getByRole('link', { name: 'Sam Rivera' }).waitFor(); await shot('admin', ap); const as = await open({ viewport: { width: 390, height: 844 }, storageState: await ap.context().storageState() }); await as.goto(`${mbase}/admin`); await as.getByRole('link', { name: 'Sam Rivera' }).waitFor(); await overflow(as, 'admin'); await shot('admin-mobile', as)
+  await ap.getByRole('link', { name: 'Sam Rivera' }).click(); await ap.getByLabel('Confirm with your own password').fill('password of the boss'); await ap.getByRole('button', { name: 'Set a new password' }).click(); const fresh = await ap.locator('.secret').innerText(); await shot('admin-user', ap)
+  await ap.goto(`${mbase}/path`); await ap.getByText('you can open every stage').waitFor(); assert.equal(await ap.locator('.mods li.locked').count(), 0); await managed.close()
+  await page.goto(base); await page.getByLabel('Email').fill('sam@example.test'); await page.getByLabel('Password').fill(fresh); await page.getByRole('button', { name: 'Sign in' }).click(); await page.getByRole('link', { name: 'Account', exact: true }).waitFor(); assert.equal(await page.getByRole('link', { name: 'Admin' }).count(), 0); await page.goto(`${base}/admin`); await page.getByText('Page not found').waitFor(); log('administration: list, password reset, open course')
   await page.goto(`${base}/account`); await page.getByRole('button', { name: 'Sign out' }).click(); await page.getByRole('heading', { name: 'Sign in' }).waitFor(); log('sign out')
   assert.deepEqual(problems, []); console.log('All browser checks passed.')
 } catch (e) { await shot('failure'); if (problems.length) console.error([...new Set(problems)].join('\n')); console.error(e); process.exitCode = 1 } finally { await browser.close(); await app.close(); await db.close() }

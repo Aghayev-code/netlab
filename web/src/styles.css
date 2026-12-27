@@ -201,7 +201,7 @@ table.data { width: 100%; border-collapse: collapse; font-size: .92rem; } .data 
 @media (max-width: 860px) {
   .shell { display: block; } #main { padding: 22px 16px 104px; }
   .side { position: static; height: auto; padding: 13px 16px; border: 0; border-bottom: 1px solid var(--line); } .side > a { padding: 0; }
-  .side nav { position: fixed; z-index: 10; inset: auto 0 0; grid-template-columns: repeat(6, 1fr); gap: 0; background: var(--sunk); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+  .side nav { position: fixed; z-index: 10; inset: auto 0 0; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; background: var(--sunk); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
   .side nav a { flex-direction: column; gap: 3px; padding: 8px 2px; font-size: .72rem; border-radius: 0; text-align: center; line-height: 1.2; } .side nav svg { width: 20px; height: 20px; }
   .dash-top, .lab-brief { grid-template-columns: minmax(0, 1fr); } .page .continue { padding: 22px; } .mod-head { grid-template-columns: minmax(0, 1fr); } .faceplate { justify-self: start; } .bitrow { grid-template-columns: minmax(0, 1fr); } .bitrow code { flex-wrap: wrap; }
   .rack a { grid-template-columns: 26px minmax(0, 1fr) auto; } .rack .st { display: none; }
@@ -222,3 +222,7 @@ table.data { width: 100%; border-collapse: collapse; font-size: .92rem; } .data 
 .question h3, .question label { overflow-wrap: anywhere; }
 .data td.mono { white-space: nowrap; } .data select { min-width: 8.5rem; } .fig-cap > .btn { justify-self: start; }
 input::file-selector-button { font: inherit; font-size: .88rem; color: var(--text); background: var(--raised); border: 1px solid var(--line-2); border-radius: 6px; padding: 3px 10px; margin-right: 10px; cursor: pointer; }
+.figures { display: flex; flex-wrap: wrap; gap: 14px 44px; margin: 0; } .figures dt { color: var(--muted); font-size: .88rem; } .figures dd { margin: 0; font-size: 1.7rem; font-weight: 600; }
+.secret { font-size: 1.15rem; padding: 6px 10px; user-select: all; }
+.people td { white-space: nowrap; } .people td, .people th { padding-right: 18px; } p:has(> .secret) { margin: 10px 0; } .secret { display: inline-block; }
+@media (max-width: 420px) { .side nav a:first-child:nth-last-child(n+7), .side nav a:first-child:nth-last-child(n+7) ~ a { font-size: .63rem; } }

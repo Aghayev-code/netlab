@@ -8,9 +8,9 @@ import { hash, type Answer, type Question } from '../shared/questions.ts'
 import { solve } from './solutions.ts'
 
 const course = loadCourse(join(import.meta.dirname, '../content'))
-let db: Db, app: Awaited<ReturnType<typeof buildApp>>
-beforeAll(async () => { db = await openDb(process.env.TEST_DATABASE_URL); if (process.env.TEST_DATABASE_URL) await db.q('TRUNCATE users CASCADE'); app = await buildApp({ db, course, secure: false }) })
-afterAll(async () => { await app.close(); await db.close() })
+let db: Db, app: Awaited<ReturnType<typeof buildApp>>, managed: typeof app
+beforeAll(async () => { db = await openDb(process.env.TEST_DATABASE_URL); if (process.env.TEST_DATABASE_URL) await db.q('TRUNCATE users CASCADE'); app = await buildApp({ db, course, secure: false }); managed = await buildApp({ db, course, secure: false, admins: [' Boss@example.test'] }) })
+afterAll(async () => { await app.close(); await managed.close(); await db.close() })
 
 /** Answers from the authored content, looked up by question id – the way a perfect learner would answer. */
 const bank = new Map<string, Question>(course.stages.flatMap((s) => s.steps.flatMap((x) => x.questions ?? [])).map((q) => [q.id, q]))
@@ -28,9 +28,9 @@ function right(id: string): Answer {
 function wrong(id: string): Answer { const q = bank.get(id)!, r = right(id), o = (t: string) => hash(`${q.id}|${t}`); return q.type === 'input' ? 'definitely wrong' : q.type === 'single' ? o(q.options.find((x) => !x.correct)!.text) : q.type === 'multi' ? [o(q.options.find((x) => !x.correct)!.text)] : q.type === 'order' ? [...(r as string[])].reverse() : Object.fromEntries(Object.keys(r).map((k) => [k, 'x'])) }
 
 class Client {
-  cookie = ''
+  cookie = ''; server = app
   async req<T = any>(method: 'GET' | 'POST' | 'PUT', url: string, payload?: object, headers: Record<string, string> = {}) {
-    const r = await app.inject({ method, url, payload, headers: { ...(this.cookie ? { cookie: this.cookie } : {}), ...headers }, remoteAddress: `10.9.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}` })
+    const r = await this.server.inject({ method, url, payload, headers: { ...(this.cookie ? { cookie: this.cookie } : {}), ...headers }, remoteAddress: `10.9.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}` })
     const c = r.headers['set-cookie']; if (c) this.cookie = String(c).split(';')[0]
     return { status: r.statusCode, body: r.json() as T }
   }
@@ -120,5 +120,39 @@ describe('learning', () => {
     expect((await c.req('PUT', '/api/workspace/unknown-lab', sub)).status).toBe(404)
     const bad = structuredClone(sub) as any; bad.net.devices[0].evil = '<script>'; expect((await c.req('PUT', '/api/workspace/sandbox', bad)).status).toBe(422)
     bad.net = structuredClone(sub.net); bad.net.devices[1].name = bad.net.devices[0].name; expect((await c.req('PUT', '/api/workspace/sandbox', bad)).status).toBe(422)
+  })
+})
+
+describe('administration', () => {
+  it('is closed to learners, opens everything for the administrator and resets passwords', async () => {
+    const boss = new Client(), pw = 'the password of the boss'
+    expect((await boss.post('/api/auth/signup', { email: 'boss@example.test', name: 'Boss', password: pw })).status).toBe(200) // before the address is configured
+    expect((await boss.get('/api/admin/users')).status).toBe(403)
+    boss.server = managed
+    const thief = new Client(); thief.server = managed; await boss.post('/api/me/name', { name: 'The Boss' })
+    expect((await thief.post('/api/auth/signup', { email: 'BOSS@example.test', name: 'x', password: pw })).status).toBe(409)
+    const free = await buildApp({ db, course, secure: false, admins: ['unregistered@example.test'] }); thief.server = free
+    expect((await thief.post('/api/auth/signup', { email: 'unregistered@example.test', name: 'x', password: pw })).status).toBe(409); await free.close()
+    const { c, email } = await join_(); c.server = managed; await complete(c, course.stages[0].id)
+    const id = (await c.get('/api/me')).body.user.id; expect((await c.get('/api/me')).body.user.admin).toBeUndefined()
+    for (const r of [await c.get('/api/admin/users'), await c.get(`/api/admin/users/${id}`), await c.post(`/api/admin/users/${id}/password`, { current: 'correct horse battery' })]) expect(r.status).toBe(403)
+    const anon = new Client(); anon.server = managed; expect((await anon.get('/api/admin/users')).status).toBe(401)
+
+    expect((await boss.get('/api/me')).body.user.admin).toBe(true)
+    const p = (await boss.get<PathView>('/api/path')).body, last = course.stages.at(-1)!
+    expect(p.completed).toBe(0); expect(p.modules.every((m) => m.state === 'open')).toBe(true); expect(p.current!.id).toBe(course.stages[0].id)
+    expect((await boss.stage(last.id)).steps.every((x) => x.state === 'open')).toBe(true); expect((await complete(boss, last.id)).passed).toBe(true)
+    expect((await boss.get<PathView>('/api/path')).body.completed).toBe(1); expect((await c.get(`/api/stage?id=${last.id}`)).status).toBe(403)
+
+    const list = (await boss.get(`/api/admin/users?search=${encodeURIComponent(email.toUpperCase())}`)).body
+    expect(list.users).toHaveLength(1); expect(list.matches).toBe(1); expect(list.total).toBeGreaterThan(2); expect(list.users[0]).toMatchObject({ id, email, completed: 1, exams: 0, admin: false }); expect(JSON.stringify(list)).not.toContain('scrypt')
+    expect((await boss.get('/api/admin/users?search=%25')).body.users).toHaveLength(0)
+    const one = (await boss.get(`/api/admin/users/${id}`)).body; expect(one.path.completed).toBe(1); expect(one.path.modules[1].state).toBe('locked'); expect(one.history.length).toBeGreaterThan(0)
+    expect((await boss.get('/api/admin/users/nope')).status).toBe(422); expect((await boss.get('/api/admin/users/00000000-0000-4000-8000-000000000000')).status).toBe(404)
+
+    expect((await boss.post(`/api/admin/users/${id}/password`, { current: 'wrong' })).status).toBe(401); expect((await c.get('/api/path')).status).toBe(200)
+    const t = (await boss.post(`/api/admin/users/${id}/password`, { current: pw })).body.password; expect(t).toMatch(/^([a-z2-9]{4}-){3}[a-z2-9]{4}$/)
+    expect((await c.get('/api/path')).status).toBe(401); expect((await c.post('/api/auth/login', { email, password: 'correct horse battery' })).status).toBe(401); expect((await c.post('/api/auth/login', { email, password: t })).status).toBe(200)
+    expect((await boss.post(`/api/admin/users/${(await boss.get('/api/me')).body.user.id}/password`, { current: pw })).status).toBe(409)
   })
 })
