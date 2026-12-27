@@ -2,7 +2,7 @@ import type { ComponentType } from 'react'
 import type { Fig } from '../../../shared/api.ts'
 import { CaptureFig, Delivery, Encapsulation, Header, Osi, Packets, Topologies } from './models.tsx'
 import { Flow, Seq, TerminalFig } from './network.tsx'
-import { Airtime, Channels, Drill, Ipv6, LinkBudget, Wildcard, ZoneEditor } from './extra.tsx'
+import { Airtime, Channels, Drill, Ipv6, LinkBudget, RuleChecker, Wildcard, ZoneEditor } from './extra.tsx'
 import { Bits, Signal, Split, Subnet, Transfer, Vlsm } from './numbers.tsx'
 import { Inline } from '../ui/Markdown.tsx'
 
@@ -10,7 +10,7 @@ import { Inline } from '../ui/Markdown.tsx'
 export const FIGURES: Record<string, { title: string; C: ComponentType<{ opts: Record<string, string> }>; sim?: boolean }> = {
   flow: { title: 'Packet flow', C: Flow, sim: true }, terminal: { title: 'Terminal', C: TerminalFig, sim: true }, seq: { title: 'Protocol sequence', C: Seq }, capture: { title: 'Packet analysis', C: CaptureFig },
   subnet: { title: 'Subnet visualiser', C: Subnet }, bits: { title: 'Binary switchboard', C: Bits }, transfer: { title: 'Transfer time calculator', C: Transfer }, signal: { title: 'Signals', C: Signal },
-  split: { title: 'Subnet division', C: Split }, vlsm: { title: 'VLSM planner', C: Vlsm }, drill: { title: 'Subnetting drill', C: Drill }, ipv6: { title: 'IPv6 explorer', C: Ipv6 }, wildcard: { title: 'Wildcard matcher', C: Wildcard }, zone: { title: 'DNS zone editor', C: ZoneEditor }, link: { title: 'Link budget calculator', C: LinkBudget }, airtime: { title: 'Airtime calculator', C: Airtime }, channels: { title: 'Wi-Fi channels', C: Channels },
+  split: { title: 'Subnet division', C: Split }, vlsm: { title: 'VLSM planner', C: Vlsm }, drill: { title: 'Subnetting drill', C: Drill }, ipv6: { title: 'IPv6 explorer', C: Ipv6 }, wildcard: { title: 'Wildcard matcher', C: Wildcard }, zone: { title: 'DNS zone editor', C: ZoneEditor }, rules: { title: 'Rule set checker', C: RuleChecker }, link: { title: 'Link budget calculator', C: LinkBudget }, airtime: { title: 'Airtime calculator', C: Airtime }, channels: { title: 'Wi-Fi channels', C: Channels },
   osi: { title: 'Layer explorer', C: Osi }, encapsulation: { title: 'Encapsulation', C: Encapsulation }, header: { title: 'Header explorer', C: Header },
   topologies: { title: 'Topologies', C: Topologies }, packets: { title: 'Packet switching', C: Packets }, delivery: { title: 'Delivery modes', C: Delivery },
 }

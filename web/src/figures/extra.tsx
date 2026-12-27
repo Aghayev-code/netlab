@@ -4,6 +4,7 @@ import { fmtIp, parseIp, toBinary } from '../../../shared/ip.ts'
 import { parseZone, queryZone, ZONES, ZONE_TYPES } from '../../../shared/zone.ts'
 import { eui64, full6, network6, parse6, short6, solicited6, type6 } from '../../../shared/ip6.ts'
 
+import { analyse, decide, firstDifference, parseRules, readPacket, RULE_SETS, showPacket } from '../../../shared/acl.ts'
 import { airtime, BANDS, ENVIRONMENTS, linkBudget, MCS, TURN_OVERHEAD, WALLS, type Band } from '../../../shared/radio.ts'
 
 type Opts = Record<string, string>
@@ -133,6 +134,23 @@ export function Airtime({ opts }: { opts: Opts }) {
       <div className="table-wrap"><table className="data"><thead><tr><th>Client</th><th>Data rate</th><th>Time per turn</th><th>Share of airtime</th><th>Real throughput</th></tr></thead><tbody>
         {r.rows.map((x, i) => <tr key={i}><td>{i + 1}</td><td><select aria-label={`Data rate of client ${i + 1}`} value={x.rate} onChange={(e) => setRates(rates.map((y, k) => (k === i ? +e.target.value : y)))}>{RATES.map((y) => <option key={y} value={y}>{y} Mbit/s</option>)}</select></td><td className="mono">{x.micros < 1000 ? `${x.micros.toFixed(0)} µs` : `${(x.micros / 1000).toFixed(1)} ms`}</td><td className="mono">{(x.share * 100).toFixed(1)} %</td><td className="mono">{x.mbps.toFixed(1)} Mbit/s</td></tr>)}</tbody></table></div>
       <p role="status"><b>{r.total.toFixed(1)} Mbit/s</b> for all clients together. Each turn costs {TURN_OVERHEAD} µs for waiting, preamble and acknowledgement, no matter how much data follows.</p>
+    </div>
+  )
+}
+
+export function RuleChecker({ opts }: { opts: Opts }) {
+  const start = RULE_SETS[opts.id ?? 'clean'] ?? RULE_SETS.clean, compare = opts.compare === '1'
+  const [text, setText] = useState(start.text), [p, setP] = useState({ proto: opts.proto ?? 'tcp', src: opts.src ?? '198.51.100.20', dst: opts.dst ?? '172.16.0.80', port: opts.port ?? '443' })
+  const { rules, errors } = useMemo(() => parseRules(text), [text]), findings = useMemo(() => [...errors, ...analyse(rules)].sort((a, b) => a.line - b.line), [rules, errors]), original = useMemo(() => parseRules(start.text).rules, [start])
+  const diff = useMemo(() => (compare && !errors.length ? firstDifference(original, rules) : null), [compare, errors, original, rules]), pkt = readPacket(p.proto, p.src, p.dst, p.port), d = pkt && decide(rules, pkt), lines = text.split('\n').length
+  const inp = (label: string, k: 'src' | 'dst' | 'port', size: number) => <label>{label}<input className="mono" size={size} maxLength={size} value={p[k]} spellCheck={false} onChange={(e) => setP({ ...p, [k]: e.target.value.trim() })} /></label>
+  return (
+    <div className="zone">
+      <div className="zone-edit"><pre aria-hidden="true">{Array.from({ length: lines }, (_, i) => i + 1).join('\n')}</pre><textarea aria-label="Rule set" className="mono" spellCheck={false} wrap="off" rows={Math.min(lines + 1, 26)} maxLength={5000} value={text} onChange={(e) => setText(e.target.value)} /></div>
+      <div role="status">{findings.length === 0 ? <p className="ok-text">{rules.length} rules, no findings.</p> : <><b>{rules.length} rules, {findings.length} {findings.length === 1 ? 'finding' : 'findings'}</b><ul className="zone-problems">{findings.map((f, i) => <li key={i}><span className="mono">Line {f.line}</span>{f.text}</li>)}</ul></>}
+        {compare && <p className={errors.length || diff ? 'err' : 'ok-text'}>{errors.length ? 'Correct the unreadable lines before comparing.' : diff ? `Different effect: ${showPacket(diff)} was ${decide(original, diff).action === 'permit' ? 'permitted' : 'denied'} before and is now ${decide(rules, diff).action === 'permit' ? 'permitted' : 'denied'}.` : `Same effect as the original (${original.length} rules).`}</p>}</div>
+      <div className="controls"><label>Test packet<select value={p.proto} onChange={(e) => setP({ ...p, proto: e.target.value })}>{['tcp', 'udp', 'icmp'].map((x) => <option key={x}>{x}</option>)}</select></label>{inp('Source', 'src', 15)}{inp('Destination', 'dst', 15)}{p.proto !== 'icmp' && inp('Port', 'port', 5)}<button className="btn ghost small" onClick={() => setText(start.text)}>Restore original</button></div>
+      <p role="status">{!d ? 'Enter two addresses and a port.' : d.rule ? <><b>{d.action === 'permit' ? 'Permitted' : 'Denied'}</b> by line {d.rule.line}: <code>{d.rule.text}</code></> : <><b>Denied</b>, because no rule matches.</>}</p>
     </div>
   )
 }
