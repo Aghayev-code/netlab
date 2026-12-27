@@ -5,6 +5,7 @@ import { parseIp, subnetInfo } from '../shared/ip.ts'
 import { PRESETS } from '../shared/presets.ts'
 import { SEQUENCES } from '../shared/protocols.ts'
 import { LABS } from '../content/labs.ts'
+import { net } from '../shared/sim/build.ts'
 import { Net } from '../shared/sim/engine.ts'
 import { exec } from '../shared/sim/terminal.ts'
 import type { Topology } from '../shared/sim/types.ts'
@@ -89,5 +90,30 @@ describe('trunk options, isolation and DHCP snooping', () => {
   it('snooping stops servers behind untrusted ports', () => {
     expect(on('services', (t) => { dev(t, 'SW1').snooping = true }).leases.size).toBe(0)
     expect(on('services', (t) => { dev(t, 'SW1').snooping = true; port(t, 'SW1', 'fa0/3').trusted = true }).leases.size).toBe(2)
+  })
+})
+
+describe('floating static, null routes and VRRP', () => {
+  const r = (t: Topology, d: string) => dev(t, d).routes ??= []
+  it('distance decides per destination, OSPF is 110', () => {
+    const n = on('ospf', (t) => { r(t, 'R1').push({ dest: '10.3.0.0/24', nextHop: '10.0.13.2', distance: 200 }) })
+    expect(n.routes(n.find('R1')!).filter((x) => x.dest === '10.3.0.0/24').map((x) => x.source)).toEqual(['O'])
+    const m = on('ospf', (t) => { r(t, 'R1').push({ dest: '10.3.0.0/24', nextHop: '10.0.13.2' }) })
+    expect(m.routes(m.find('R1')!).filter((x) => x.dest === '10.3.0.0/24').map((x) => x.source)).toEqual(['S'])
+  })
+  it('null0 discards and reports', () => {
+    const n = on('internet', (t) => { r(t, 'R1').push({ dest: '198.51.100.7/32', nextHop: 'null0' }) }), p = n.ping('PC1', '198.51.100.7')
+    expect(p.ok).toBe(false); expect(p.trace.some((s) => s.text.includes('Null0'))).toBe(true); expect(n.ping('PC1', '198.51.100.53').ok).toBe(true)
+  })
+  const pair = (f?: (t: Topology) => void) => { const t = net().add('pc', 'PC', 0, 0, { ip: '10.0.0.10/24', gateway: '10.0.0.1' }).add('switch', 'SW', 0, 0).add('switch', 'CORE', 0, 0).add('server', 'SRV', 0, 0, { ip: '10.9.0.10/24', gateway: '10.9.0.1' })
+    .add('router', 'R1', 0, 0, { ips: { 'g0/0': '10.0.0.2/24', 'g0/1': '10.9.0.2/24' }, ports: { 'g0/0': { vrrp: { ip: '10.0.0.1', priority: 110, track: 'g0/1' } }, 'g0/1': { vrrp: { ip: '10.9.0.1', priority: 110, track: 'g0/0' } } } })
+    .add('router', 'R2', 0, 0, { ips: { 'g0/0': '10.0.0.3/24', 'g0/1': '10.9.0.3/24' }, ports: { 'g0/0': { vrrp: { ip: '10.0.0.1', priority: 100 } }, 'g0/1': { vrrp: { ip: '10.9.0.1', priority: 100 } } } })
+    .wire('PC SW', 'R1:g0/0 SW', 'R2:g0/0 SW', 'R1:g0/1 CORE', 'R2:g0/1 CORE', 'SRV CORE').done(); f?.(t); return new Net(t) }
+  it('VRRP: the backup takes over, also when only the tracked uplink fails', () => {
+    const hop = (n: Net) => n.traceroute('PC', '10.9.0.10').hops[0]
+    expect(hop(pair())).toBe('10.0.0.2')
+    expect(hop(pair((t) => { t.links = t.links.filter((l) => l.a[0] !== 'R1') }))).toBe('10.0.0.3')
+    const n = pair((t) => { port(t, 'R1', 'g0/1').up = false }); expect(hop(n)).toBe('10.0.0.3'); expect(n.ping('PC', '10.9.0.10').ok).toBe(true)
+    expect(exec(pair(), 'R1', 'show vrrp').out.join()).toContain('Master')
   })
 })

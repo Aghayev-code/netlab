@@ -17,7 +17,9 @@ const MAX_EVENTS = 4000
 interface Lease { ip: string; prefix: number; gateway?: string; dns?: string; server?: string }
 interface QueueItem { dev: Device; iface: Iface; frame: Frame; t: number }
 interface Pending { dev: Device; iface: Iface; nextHop: string; pkt: IpPacket; t: number }
-export interface RouteEntry { dest: string; net: number; prefix: number; nextHop?: string; iface: Iface; source: 'C' | 'S' | 'O'; metric?: number }
+export interface RouteEntry { dest: string; net: number; prefix: number; nextHop?: string; iface: Iface; source: 'C' | 'S' | 'O'; metric?: number; distance?: number }
+const NULL0: Iface = { id: 'Null0', mac: '', up: true }
+const vmac = (ip: string) => `00:00:5E:00:01:${(parseIp(ip)! & 255).toString(16).padStart(2, '0').toUpperCase()}`
 export interface NatEntry { dev: string; proto: string; inside: string; global: string; remote: string; port?: number; gport?: number }
 
 export class Net {
@@ -61,7 +63,15 @@ export class Net {
   }
   gatewayOf(d: Device) { return d.dhcp ? this.leases.get(d.id)?.gateway : d.gateway }
   dnsOf(d: Device) { return d.dhcp ? this.leases.get(d.id)?.dns : d.dns }
-  owns(d: Device, ip: string) { return d.ifaces.some((i) => this.addr(d, i)?.ip === ip) }
+  owns(d: Device, ip: string) { return d.ifaces.some((i) => this.addr(d, i)?.ip === ip || this.vrrpActive(d, i) === ip) }
+  vrrpPriority(d: Device, i: Iface) { const tr = i.vrrp?.track && d.ifaces.find((x) => x.id === i.vrrp!.track); return (i.vrrp?.priority ?? 0) - (tr && !this.linkState(d, tr).up ? 30 : 0) }
+  /** The virtual address this interface currently answers for. The router with the highest priority wins, then the higher address. */
+  vrrpActive(d: Device, i: Iface): string | undefined {
+    if (!i.vrrp || !this.addr(d, i) || !this.linkState(d, i).up) return undefined
+    const mine = this.vrrpPriority(d, i), rank = (x: Iface) => parseIp(x.ip ?? '0.0.0.0')!
+    const better = this.topo.devices.some((o) => isRouter(o) && o.ifaces.some((x) => x !== i && x.vrrp?.ip === i.vrrp!.ip && this.addr(o, x) && this.linkState(o, x).up && (this.vrrpPriority(o, x) > mine || (this.vrrpPriority(o, x) === mine && rank(x) > rank(i)))))
+    return better ? undefined : i.vrrp.ip
+  }
 
   linkOf(dev: string, iface: string) { return this.topo.links.find((l) => (l.a[0] === dev && l.a[1] === iface) || (l.b[0] === dev && l.b[1] === iface)) }
   /** Is the link usable, and if not, why? */
@@ -91,13 +101,15 @@ export class Net {
     const statics = isHost(d) ? (this.gatewayOf(d) ? [{ dest: '0.0.0.0/0', nextHop: this.gatewayOf(d)! }] : []) : (d.routes ?? [])
     const connected = [...out]
     for (const r of statics) {
-      const c = parseCidr(r.dest), nh = parseIp(r.nextHop)
+      const c = parseCidr(r.dest), nh = parseIp(r.nextHop), distance = ('distance' in r ? (r.distance as number | undefined) : undefined) ?? 1
+      if (c && r.nextHop === 'null0') out.push({ dest: `${fmtIp(networkOf(c.ip, c.prefix))}/${c.prefix}`, net: networkOf(c.ip, c.prefix), prefix: c.prefix, nextHop: 'null0', iface: NULL0, source: 'S', distance })
       if (!c || nh === null) continue
       const via = connected.find((x) => sameSubnet(nh, x.net, x.prefix)) // a route is only usable if its next hop is directly reachable
-      if (via) out.push({ dest: `${fmtIp(networkOf(c.ip, c.prefix))}/${c.prefix}`, net: networkOf(c.ip, c.prefix), prefix: c.prefix, nextHop: r.nextHop, iface: via.iface, source: 'S' })
+      if (via) out.push({ dest: `${fmtIp(networkOf(c.ip, c.prefix))}/${c.prefix}`, net: networkOf(c.ip, c.prefix), prefix: c.prefix, nextHop: r.nextHop, iface: via.iface, source: 'S', distance })
     }
-    if (d.ospf) { this.ospf ??= ospfRoutes(this); for (const r of this.ospf.get(d.id) ?? []) if (!out.some((x) => x.dest === r.dest)) out.push(r) }
-    return out.sort((a, b) => b.prefix - a.prefix || a.net - b.net)
+    if (d.ospf) { this.ospf ??= ospfRoutes(this); for (const r of this.ospf.get(d.id) ?? []) out.push({ ...r, distance: 110 }) }
+    // per destination only the source with the lowest administrative distance enters the table
+    return out.filter((r) => !out.some((x) => x.dest === r.dest && (x.distance ?? 0) < (r.distance ?? 0))).sort((a, b) => b.prefix - a.prefix || a.net - b.net)
   }
   connectedOf(d: Device): RouteEntry[] { return d.ifaces.flatMap((i): RouteEntry[] => { const a = this.addr(d, i); if (!a || !this.linkState(d, i).up) return []; const n = networkOf(parseIp(a.ip)!, a.prefix); return [{ dest: `${fmtIp(n)}/${a.prefix}`, net: n, prefix: a.prefix, iface: i, source: 'C' }] }) }
   lookup(d: Device, dst: string): RouteEntry | undefined { const n = parseIp(dst)!; return this.routes(d).find((r) => sameSubnet(n, r.net, r.prefix)) }
@@ -173,7 +185,8 @@ export class Net {
     const sub = frame.vlan === undefined ? undefined : dev.ifaces.find((x) => x.parent === iface.id && x.vlan === frame.vlan && x.up)
     if (sub) { this.log(t, dev, 2, 'info', `${dev.name} reads VLAN tag ${frame.vlan} and hands the frame to sub-interface ${sub.id}.`, { frame }); iface = sub }
     else if (frame.vlan !== undefined) { this.log(t, dev, 2, 'drop', `${dev.name} does not expect a VLAN tag on this port and discards the frame.`, { frame }); return }
-    if (frame.dst !== iface.mac && frame.dst !== BROADCAST) { this.log(t, dev, 2, 'ignore', `${dev.name} ignores the frame: destination MAC is not its own.`, { frame }); return }
+    const vip = this.vrrpActive(dev, iface)
+    if (frame.dst !== iface.mac && frame.dst !== BROADCAST && !(vip && frame.dst === vmac(vip))) { this.log(t, dev, 2, 'ignore', `${dev.name} ignores the frame: destination MAC is not its own.`, { frame }); return }
     if (frame.arp) return this.onArp(dev, iface, frame, t)
     if (frame.ip) return this.onIp(dev, iface, frame.ip, t)
   }
@@ -181,12 +194,12 @@ export class Net {
   // ---------------------------------------------------------------- ARP and IP
 
   private onArp(d: Device, i: Iface, frame: Frame, t: number) {
-    const a = frame.arp!, own = this.addr(d, i), mapped = own && d.nat?.outside === i.id && d.nat.statics.some((x) => x.ext === a.tip), mine = mapped ? { ...own, ip: a.tip } : own
+    const a = frame.arp!, own = this.addr(d, i), mapped = own && d.nat?.outside === i.id && d.nat.statics.some((x) => x.ext === a.tip), shared = own && this.vrrpActive(d, i) === a.tip, mine = mapped || shared ? { ...own, ip: a.tip } : own, mac = shared ? vmac(a.tip) : i.mac
     if (!mine || a.tip !== mine.ip) { this.log(t, d, 2, 'ignore', `${d.name} reads the ARP request for ${a.tip}: not its address, so it stays silent.`, { frame }); return }
     if (a.sip !== '0.0.0.0') this.arp.get(d.id)!.set(a.sip, a.smac)
     if (a.op === 'request') {
-      this.log(t, d, 2, 'arp', `${d.name} owns ${a.tip}. It remembers ${a.sip} = ${a.smac} and answers with its MAC.`, { frame })
-      this.transmit(d, i, { uid: this.uid++, src: i.mac, dst: a.smac, arp: { op: 'reply', sip: mine.ip, smac: i.mac, tip: a.sip, tmac: a.smac } }, t)
+      this.log(t, d, 2, 'arp', `${d.name} owns ${a.tip}. It remembers ${a.sip} = ${a.smac} and answers with ${shared ? `the virtual MAC ${mac}` : 'its MAC'}.`, { frame })
+      this.transmit(d, i, { uid: this.uid++, src: mac, dst: a.smac, arp: { op: 'reply', sip: mine.ip, smac: mac, tip: a.sip, tmac: a.smac } }, t)
     } else {
       this.log(t, d, 2, 'arp', `${d.name} stores ${a.sip} = ${a.smac} in its ARP cache.`, { frame })
       const ready = this.pending.filter((p) => p.dev === d && p.nextHop === a.sip)
@@ -209,6 +222,7 @@ export class Net {
       this.log(t, d, 3, 'drop', reason)
       return { code, reason }
     }
+    if (r.nextHop === 'null0') { const reason = `${d.name}: the best match for ${pkt.dst} is ${r.dest} to Null0, so the packet is discarded on purpose.`; this.log(t, d, 3, 'drop', reason); return { code: 'null', reason } }
     const nh = r.nextHop ?? pkt.dst
     if (!quiet) this.log(t, d, 3, 'route', isHost(d)
       ? (r.nextHop ? `${d.name}: ${pkt.dst} is outside ${this.routes(d).find((x) => x.source === 'C')?.dest}, so the packet goes to the default gateway ${nh}.` : `${d.name}: ${pkt.dst} is in the local subnet ${r.dest}, so it can be delivered directly.`)
@@ -250,6 +264,7 @@ export class Net {
     const out = this.lookup(d, pkt.dst)
     if (!out) { this.log(t, d, 3, 'drop', `${d.name} has no route to ${pkt.dst} and discards the packet.`); this.icmpError(d, i, pkt, 'unreachable', 'net', t); return }
     const err = this.sendIp(d, d.nat && out.iface.id === d.nat.outside && i.id !== d.nat.outside ? this.natOut(d, next, t) : next, t)
+    if (err?.code === 'null') this.icmpError(d, i, pkt, 'unreachable', 'net', t)
     if (err?.code === 'frag') this.icmpError(d, i, pkt, 'unreachable', 'frag', t)
   }
 

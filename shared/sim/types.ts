@@ -9,9 +9,10 @@ export interface Iface {
   parent?: string // router sub-interface: tagged with `vlan` on the parent port
   mtu?: number // IP MTU, default 1500
   helper?: string // DHCP relay target
+  vrrp?: { ip: string; priority: number; track?: string } // shared gateway address; `track`: priority falls by 30 while that interface is down
   cost?: number; area?: number; passive?: boolean // OSPF; `cost` is also the Spanning Tree path cost of a switch port
 }
-export interface Route { dest: string; nextHop: string } // dest in CIDR
+export interface Route { dest: string; nextHop: string; distance?: number } // dest in CIDR; nextHop may be "null0"; distance default 1
 export interface AclRule { action: 'permit' | 'deny'; proto: 'any' | 'icmp' | 'tcp' | 'udp'; src: string; dst: string; port?: number }
 export interface DhcpPool { start: string; end: string; prefix: number; gateway?: string; dns?: string }
 export interface NatStatic { ext: string; extPort?: number; int: string; intPort?: number }

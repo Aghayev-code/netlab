@@ -23,6 +23,7 @@ export type Check =
   | { is: 'linked'; a: string; b: string }
   | { is: 'vlan'; dev: string; vlan: number }                       // the switch port this host is plugged into
   | { is: 'trunk'; a: string; b: string; vlans: number[]; not?: number[] } // both ends of the link between two switches agree and carry these VLANs
+  | { is: 'survives'; down?: string; cut?: [string, string]; from: string; to: string } // still reachable after a device or link fails
   | { is: 'static'; dev: string }                                   // address set by hand, not leased
   | { is: 'ran'; dev: string; cmd: string }                         // a command matching this pattern was run on the device
   | { is: 'choice'; answer: string }                                // written diagnosis, see LabTask.options
@@ -89,6 +90,13 @@ function run(c: Check, topo: Topology, sub: LabSubmission, taskId: string): stri
         if (yes) return `${e.d.name} ${e.i.id} still carries VLAN ${yes}.`
       }
       return null
+    }
+    case 'survives': {
+      const t = structuredClone(topo), gone = c.down && dev(c.down)?.id, [x, y] = c.cut?.map((n) => dev(n)?.id) ?? []
+      t.links = t.links.filter((l) => { const e = [l.a[0], l.b[0]]; return !(gone && e.includes(gone)) && !(x && y && e.includes(x) && e.includes(y)) })
+      const n = new Net(t), a = dev(c.from), b = dev(c.to); if (!a || !b) return missing(!a ? c.from : c.to)
+      const ip = firstAddr(n, n.device(b.id)!); if (!ip) return `${c.to} has no IP address.`
+      const r = n.ping(a.id, ip); return r.ok ? null : `If ${c.down ?? `the link ${c.cut!.join('–')}`} fails, ${c.from} no longer reaches ${c.to}. ${r.reason}`
     }
     case 'static': { const d = dev(c.dev); return !d ? missing(c.dev) : d.dhcp ? `${c.dev} still takes its address from DHCP.` : null }
     case 'ran': { const d = dev(c.dev), re = new RegExp(c.cmd, 'i'); return d && sub.log.some((l) => l.dev === d.id && re.test(l.cmd)) ? null : `Run the command from ${c.dev}'s terminal first.` }

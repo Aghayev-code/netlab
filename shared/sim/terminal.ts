@@ -9,7 +9,7 @@ export interface TermResult { out: string[]; op?: OpResult; clear?: boolean }
 const col = (s: string | number, n: number) => String(s).padEnd(n)
 const WIN = ['ping', 'tracert', 'ipconfig', 'nslookup', 'arp', 'netstat', 'curl', 'hostname', 'help', 'cls']
 const LIN = ['ping', 'traceroute', 'ip', 'ifconfig', 'dhclient', 'nslookup', 'arp', 'ss', 'netstat', 'curl', 'hostname', 'help', 'clear']
-const IOS = ['ping', 'traceroute', 'show ip route', 'show ip interface brief', 'show ip ospf neighbor', 'show ip nat translations', 'show arp', 'help', 'clear']
+const IOS = ['ping', 'traceroute', 'show ip route', 'show ip interface brief', 'show ip ospf neighbor', 'show vrrp', 'show ip nat translations', 'show arp', 'help', 'clear']
 const SW = ['show mac address-table', 'show vlan brief', 'show interfaces status', 'show interfaces trunk', 'show spanning-tree', 'help', 'clear']
 
 export const promptOf = (d: Device) => (!isHost(d) ? `${d.name}#` : d.os === 'windows' ? 'C:\\>' : `student@${d.name.toLowerCase()}:~$`)
@@ -135,8 +135,9 @@ function ip(net: Net, d: Device, a: string[]): TermResult | null {
 }
 function show(net: Net, d: Device, what: string): TermResult | null {
   if (isRouter(d)) {
-    if (what === 'ip route') { const r = net.routes(d); return { out: ['Codes: C - connected, S - static, O - OSPF', '', ...(r.length ? r.map((x) => `${x.source}${x.prefix === 0 ? '*' : ' '}   ${col(x.dest, 20)}${x.source === 'C' ? 'is directly connected' : `[${x.source === 'O' ? `110/${x.metric}` : '1/0'}] via ${x.nextHop}`}, ${x.iface.id}`) : ['(no routes)'])] } }
+    if (what === 'ip route') { const r = net.routes(d); return { out: ['Codes: C - connected, S - static, O - OSPF', '', ...(r.length ? r.map((x) => `${x.source}${x.prefix === 0 ? '*' : ' '}   ${col(x.dest, 20)}${x.source === 'C' ? 'is directly connected' : `[${x.source === 'O' ? `110/${x.metric}` : `${x.distance ?? 1}/0`}] via ${x.nextHop}`}, ${x.iface.id}`) : ['(no routes)'])] } }
     if (what === 'ip interface brief') return { out: [col('Interface', 12) + col('IP-Address', 18) + col('Status', 24) + 'Protocol', ...d.ifaces.map((i) => col(i.id, 12) + col(i.ip ?? 'unassigned', 18) + col(i.up ? 'up' : 'administratively down', 24) + (net.linkState(d, i).up ? 'up' : 'down'))] }
+    if (what === 'vrrp') { const v = d.ifaces.filter((i) => i.vrrp); return { out: v.length ? [col('Interface', 12) + col('Priority', 10) + col('State', 10) + 'Virtual address', ...v.map((i) => col(i.id, 12) + col(net.vrrpPriority(d, i), 10) + col(net.vrrpActive(d, i) ? 'Master' : net.linkState(d, i).up ? 'Backup' : 'Init', 10) + i.vrrp!.ip)] : ['% VRRP is not configured on this router.'] } }
     if (what === 'ip ospf neighbor') { const n = ospfNeighbors(net, d); return { out: !d.ospf ? ['% OSPF is not enabled on this router.'] : [col('Neighbor', 14) + col('State', 10) + col('Address', 18) + 'Interface', ...n.map((x) => col(x.peer.name, 14) + col('FULL', 10) + col(x.ip, 18) + x.iface.id), ...(n.length ? [] : ['(no neighbors)'])] } }
     if (what === 'ip nat translations') { const e = net.nat.filter((x) => x.dev === d.id), p = (ip: string, n?: number) => (n ? `${ip}:${n}` : ip); return { out: !d.nat ? ['% NAT is not configured on this router.'] : [col('Pro', 6) + col('Inside global', 24) + col('Inside local', 24) + 'Outside', ...d.nat.statics.map((x) => col('---', 6) + col(p(x.ext, x.extPort), 24) + col(p(x.int, x.intPort ?? x.extPort), 24) + '(static)'), ...e.map((x) => col(x.proto.toLowerCase(), 6) + col(p(x.global, x.gport), 24) + col(p(x.inside, x.port), 24) + x.remote)] } }
     if (what === 'arp') { const e = [...net.arp.get(d.id)!]; return { out: e.length ? e.map(([i, m]) => `Internet  ${col(i, 18)}${m.toLowerCase()}  ARPA`) : ['(ARP table is empty)'] } }

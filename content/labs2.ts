@@ -210,4 +210,59 @@ export const MORE_LABS: Lab[] = [
     ],
     debrief: 'Two wrong access ports, one port switched off, two incomplete allowed lists and one different native VLAN. Every fault affected only one VLAN, which is typical: the pattern of what works leads to the place faster than reading four configurations.',
   },
+  {
+    id: 'branch-backup', title: 'A branch with automatic fallback', minutes: 26,
+    scenario: 'The branch router BR is connected to HQ by fibre (10.255.1.0/30) and, over the provider router LTE, by a second path (10.255.2.0/30 and 10.255.3.0/30). The main path works. The backup is cabled and addressed, but no route uses it.',
+    objectives: ['Add floating static routes on both sides', 'Complete the backup path', 'Prove the switchover'],
+    start: net().add('pc', 'TILL1', 70, 200, { ip: '10.20.1.10/24', gateway: '10.20.1.1' }).add('router', 'BR', 240, 200, { ips: { 'g0/0': '10.20.1.1/24', 'g0/1': '10.255.1.1/30', 'g0/2': '10.255.2.1/30' }, routes: [{ dest: '10.20.0.0/24', nextHop: '10.255.1.2' }] })
+      .add('router', 'LTE', 400, 360, { ips: { 'g0/0': '10.255.2.2/30', 'g0/1': '10.255.3.1/30' } }).add('router', 'HQ', 560, 200, { ips: { 'g0/0': '10.20.0.1/24', 'g0/1': '10.255.1.2/30', 'g0/2': '10.255.3.2/30' }, routes: [{ dest: '10.20.1.0/24', nextHop: '10.255.1.1' }] }).add('server', 'ERP', 730, 200, { ip: '10.20.0.10/24', gateway: '10.20.0.1', services: { http: true } })
+      .wire('TILL1 BR:g0/0', 'BR:g0/1 HQ:g0/1', 'BR:g0/2 LTE:g0/0', 'LTE:g0/1 HQ:g0/2', 'HQ:g0/0 ERP').done(),
+    palette: [], locked: ['TILL1', 'ERP'], tools: ['Device settings', 'Terminal'],
+    tasks: [
+      { id: 't1', text: 'Look at the routing table of BR.', checks: [{ is: 'ran', dev: 'BR', cmd: '^sh(ow)?\\s+ip\\s+route' }] },
+      { id: 't2', text: 'Give LTE the routes to both LANs, so that the backup path is complete.', hint: '10.20.0.0/24 via HQ, 10.20.1.0/24 via BR.', checks: [{ is: 'pingIp', from: 'LTE', ip: '10.20.0.10' }, { is: 'pingIp', from: 'LTE', ip: '10.20.1.10' }] },
+      { id: 't3', text: 'If the fibre BR–HQ fails, TILL1 still reaches ERP and vice versa.', hint: 'The second route needs a higher distance, and both sides need one.', checks: [{ is: 'survives', cut: ['BR', 'HQ'], from: 'TILL1', to: 'ERP' }, { is: 'survives', cut: ['BR', 'HQ'], from: 'ERP', to: 'TILL1' }] },
+      { id: 't4', text: 'In normal operation, traffic takes only the fibre.', checks: [{ is: 'path', from: 'TILL1', to: 'ERP', via: ['BR', 'HQ'] }, { is: 'path', from: 'ERP', to: 'TILL1', via: ['HQ', 'BR'] }] },
+      { id: 't5', text: 'The fibre is severed behind the provider’s modem, and all interfaces stay up. What happens with this configuration?', options: ['Traffic is lost, because the main route stays valid', 'The backup takes over after three seconds', 'Both paths are used', 'HQ informs BR'], checks: [{ is: 'choice', answer: 'Traffic is lost, because the main route stays valid' }], explain: 'A static route only notices whether its own link is up. For failures further away you need tracking or a routing protocol.' },
+    ],
+    debrief: 'Four routes, two of them invisible in normal operation. Try switching off the port g0/1 on BR and looking at the routing table: the floating route appears. In reality, tracking would be added, because most failures happen behind the modem.',
+  },
+  {
+    id: 'vrrp-gateway', title: 'A gateway that may fail', minutes: 24,
+    scenario: 'All computers in the office use the gateway 10.40.0.1. Until now this was the address of a single router. Now R1 (10.40.0.2) and R2 (10.40.0.3) are installed, and 10.40.0.1 belongs to nobody. R1 is to be used normally. ISP already knows both routers.',
+    objectives: ['Set up a virtual gateway address', 'Choose priorities', 'Track the uplink'],
+    start: net().add('pc', 'DESK1', 70, 120, { ip: '10.40.0.21/24', gateway: '10.40.0.1' }).add('pc', 'DESK2', 70, 320, { ip: '10.40.0.22/24', gateway: '10.40.0.1' }).add('switch', 'SW1', 210, 220)
+      .add('router', 'R1', 370, 110, { ips: { 'g0/0': '10.40.0.2/24', 'g0/1': '203.0.113.2/30' }, routes: [{ dest: '0.0.0.0/0', nextHop: '203.0.113.1' }] }).add('router', 'R2', 370, 330, { ips: { 'g0/0': '10.40.0.3/24', 'g0/1': '203.0.113.6/30' }, routes: [{ dest: '0.0.0.0/0', nextHop: '203.0.113.5' }] })
+      .add('router', 'ISP', 560, 220, { ips: { 'g0/0': '203.0.113.1/30', 'g0/1': '203.0.113.5/30', 'g0/2': '198.51.100.1/24' }, routes: [{ dest: '10.40.0.0/24', nextHop: '203.0.113.2' }, { dest: '10.40.0.0/24', nextHop: '203.0.113.6', distance: 10 }] }).add('server', 'WEB', 720, 220, { ip: '198.51.100.7/24', gateway: '198.51.100.1', services: { http: true } })
+      .wire('DESK1 SW1', 'DESK2 SW1', 'SW1 R1:g0/0', 'SW1 R2:g0/0', 'R1:g0/1 ISP:g0/0', 'R2:g0/1 ISP:g0/1', 'ISP:g0/2 WEB').done(),
+    palette: [], locked: ['DESK1', 'DESK2', 'ISP', 'WEB'], tools: ['Device settings', 'Terminal'],
+    tasks: [
+      { id: 't1', text: 'Set up 10.40.0.1 as the VRRP address on both routers. The office reaches WEB again.', hint: 'Router → interface g0/0 → More settings.', checks: [{ is: 'http', from: 'DESK1', target: 'WEB' }, { is: 'ping', from: 'DESK2', to: 'WEB' }] },
+      { id: 't2', text: 'In normal operation the traffic goes through R1.', checks: [{ is: 'path', from: 'DESK1', to: 'WEB', via: ['R1', 'ISP'] }, { is: 'ran', dev: 'R1', cmd: '^sh(ow)?\\s+vrrp' }] },
+      { id: 't3', text: 'If R1 fails completely, R2 takes over.', checks: [{ is: 'survives', down: 'R1', from: 'DESK1', to: 'WEB' }] },
+      { id: 't4', text: 'If only the line R1–ISP fails, R2 takes over as well.', hint: 'R1 must notice the loss of its uplink. In the simulator, tracking lowers the priority by 30.', checks: [{ is: 'survives', cut: ['R1', 'ISP'], from: 'DESK1', to: 'WEB' }, { is: 'survives', cut: ['R1', 'ISP'], from: 'DESK2', to: 'WEB' }] },
+      { id: 't5', text: 'If R2 fails, nothing changes for the office.', checks: [{ is: 'survives', down: 'R2', from: 'DESK2', to: 'WEB' }] },
+    ],
+    debrief: 'No setting was changed on the computers. The decisive part was the fourth task: without tracking, R1 remains master and loses every packet, although a working router stands next to it. If the difference in priority were greater than 30, tracking would have no effect.',
+  },
+  {
+    id: 'routing-faults', title: 'Three of four destinations fail', minutes: 26, quietFeedback: true,
+    scenario: 'PC1 should reach S3, S4, S5 and S6. Only S3 (10.50.3.10) works. The other three (10.50.4.10, 10.50.5.10, 10.50.6.10) fail for three different reasons. There are only static routes. Find each cause before you change anything.',
+    objectives: ['Tell loop, black hole and missing return path apart', 'Read traceroute patterns', 'Repair without new exceptions'],
+    start: net().add('pc', 'PC1', 60, 220, { ip: '10.50.1.10/24', gateway: '10.50.1.1' }).add('router', 'R1', 200, 220, { ips: { 'g0/0': '10.50.1.1/24', 'g0/1': '10.0.12.1/30' }, routes: ['3', '4', '5', '6'].map((n) => ({ dest: `10.50.${n}.0/24`, nextHop: '10.0.12.2' })) })
+      .add('router', 'R2', 370, 220, { ips: { 'g0/0': '10.0.12.2/30', 'g0/1': '10.0.23.1/30', 'g0/2': '10.0.24.1/30' }, routes: [{ dest: '10.50.1.0/24', nextHop: '10.0.12.1' }, { dest: '10.50.3.0/24', nextHop: '10.0.23.2' }, { dest: '10.50.4.0/24', nextHop: '10.0.12.1' }, { dest: '10.50.5.0/24', nextHop: '10.0.24.2' }, { dest: '10.50.6.0/24', nextHop: '10.0.24.2' }, { dest: '10.50.6.0/27', nextHop: 'null0' }] })
+      .add('router', 'R3', 540, 110, { ips: { 'g0/0': '10.0.23.2/30', 'g0/1': '10.50.3.1/24', 'g0/2': '10.50.4.1/24' }, routes: [{ dest: '10.50.1.0/24', nextHop: '10.0.23.1' }] }).add('router', 'R4', 540, 330, { ips: { 'g0/0': '10.0.24.2/30', 'g0/1': '10.50.5.1/24', 'g0/2': '10.50.6.1/24' }, routes: [{ dest: '10.50.0.0/24', nextHop: '10.0.24.1' }, { dest: '10.0.12.0/30', nextHop: '10.0.24.1' }] })
+      .add('server', 'S3', 720, 60, { ip: '10.50.3.10/24', gateway: '10.50.3.1' }).add('server', 'S4', 720, 170, { ip: '10.50.4.10/24', gateway: '10.50.4.1' }).add('server', 'S5', 720, 280, { ip: '10.50.5.10/24', gateway: '10.50.5.1' }).add('server', 'S6', 720, 390, { ip: '10.50.6.10/24', gateway: '10.50.6.1' })
+      .wire('PC1 R1:g0/0', 'R1:g0/1 R2:g0/0', 'R2:g0/1 R3:g0/0', 'R2:g0/2 R4:g0/0', 'R3:g0/1 S3', 'R3:g0/2 S4', 'R4:g0/1 S5', 'R4:g0/2 S6').done(),
+    palette: [], locked: ['PC1', 'S3', 'S4', 'S5', 'S6'], tools: ['Terminal', 'Packet view', 'Device settings'],
+    tasks: [
+      { id: 't1', text: 'Trace the path from PC1 to 10.50.4.10.', checks: [{ is: 'ran', dev: 'PC1', cmd: '^tracert\\s+10\\.50\\.4\\.10' }] },
+      { id: 't2', text: 'What is wrong with S4?', options: ['R1 and R2 send the packets to each other', 'S4 is switched off', 'R3 has no route back', 'A null route discards them'], checks: [{ is: 'choice', answer: 'R1 and R2 send the packets to each other' }], explain: 'Two alternating addresses in the traceroute are the picture of a loop.' },
+      { id: 't3', text: 'PC1 reaches S4.', checks: [{ is: 'ping', from: 'PC1', to: 'S4' }] },
+      { id: 't4', text: 'PC1 reaches S5.', checks: [{ is: 'ping', from: 'PC1', to: 'S5' }] },
+      { id: 't5', text: 'PC1 reaches S6.', checks: [{ is: 'ping', from: 'PC1', to: 'S6' }] },
+      { id: 't6', text: 'S3 still works, and no router received more routes than it had.', checks: [{ is: 'ping', from: 'PC1', to: 'S3' }, { is: 'routeCount', dev: 'R1', max: 4 }, { is: 'routeCount', dev: 'R2', max: 6 }, { is: 'routeCount', dev: 'R4', max: 2 }] },
+    ],
+    debrief: 'S4: a loop between R1 and R2. S5: the request arrived, but R4 knew 10.50.0.0/24 instead of 10.50.1.0/24, so there was no way back. S6: a forgotten null route, more specific than the right one. The third one is also affected by the missing return path: whoever repaired S5 first had already solved half of it.',
+  },
 ]
