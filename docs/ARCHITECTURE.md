@@ -6,8 +6,8 @@ One TypeScript code base: a Fastify API, a React client, and shared code that ru
 |---|---|
 | Curriculum order | `content/curriculum.ts` |
 | Lessons, questions | `content/modules/*.md` |
-| Plans of unpublished modules | `content/outline/*.md` |
-| Labs | `content/labs.ts` |
+| Plans of unpublished modules, if any | `content/outline/*.md` |
+| Labs | `content/labs.ts`, `content/labs2.ts` |
 | Pass marks | `content/policy.ts` |
 | Parsing and validation of content | `content/load.ts` |
 | Progression engine | `shared/progress.ts` |
@@ -37,9 +37,30 @@ A lab consists of a start topology, permitted equipment, locked devices, and tas
 
 ## Simulator
 
-An event-driven model of Ethernet, ARP, hubs, switches with VLANs and trunks, access points, IPv4 with static routing and TTL, ICMP errors, a stateful firewall, DHCP, DNS and TCP connection set-up. Every operation returns a trace, which drives the animation, the log and the frame details.
+An event-driven model of the network. Every operation returns a trace, which drives the animation, the log and the frame details.
 
-Not modelled: timing and bandwidth, spanning tree (loops are detected and reported), NAT, dynamic routing, router sub-interfaces, IPv6. The protocol sequences (NAT, TCP loss and so on) are separate scripted walk-throughs with selectable faults.
+| Layer | Modelled |
+|---|---|
+| 1–2 | links, hubs, switches with VLANs, trunks (allowed list, native VLAN), port isolation, DHCP snooping, access points with SSID and key, Spanning Tree with root, costs and blocked ports |
+| 3 | IPv4, ARP, TTL, ICMP errors, MTU and fragmentation, static routes with administrative distance and `null0`, sub-interfaces, OSPF with costs, areas as a neighbour condition, passive interfaces and default origination, VRRP with tracking |
+| 4–7 | TCP connection set-up, NAT (overload and static, with ports), stateful firewall rules, DHCP with relay, pools and reservations, DNS, HTTP, SSH as a port |
+
+Spanning Tree, OSPF and VRRP live in `shared/sim/control.ts`. They are computed as results: there are no hello packets and no timers, so a change takes effect at once.
+
+Not modelled: timing and bandwidth, convergence, IPv6 forwarding, link aggregation, layer 3 switches, BGP, radio strength, VPN tunnels, logins on devices. The protocol sequences are separate scripted walk-throughs with selectable faults.
+
+## Other engines
+
+| File | Purpose |
+|---|---|
+| `shared/pcap.ts` | reads pcap and pcapng, dissects packets, finds TCP problems, follows streams, writes pcap |
+| `shared/samples.ts` | practice captures built as real bytes; compared with `tshark` during development |
+| `shared/captures.ts` | older teaching captures and the display filter language |
+| `shared/qos.ts` | packet-level queue simulation |
+| `shared/zone.ts`, `acl.ts`, `flowtable.ts` | parsers and checkers for zone files, firewall rules, flow rules |
+| `shared/radio.ts`, `metrics.ts`, `fabric.ts`, `ip6.ts`, `drill.ts` | calculators |
+
+Capture files opened by a learner stay in the browser; no server route accepts them.
 
 ## Database
 

@@ -25,7 +25,7 @@ export function Tool() {
     </div>
   )
 }
-export const SimNote = () => <p className="muted small simnote">This is a teaching simulation, not an emulator: it models addressing, ARP, switching, VLANs, Spanning Tree, static routing, OSPF, NAT, firewall rules, DHCP, DNS and TCP connections. It calculates the settled state of a network and leaves out timing, convergence, IPv6 and real device software. For those, continue in Packet Tracer, GNS3 or on hardware.</p>
+export const SimNote = () => <p className="muted small simnote">This is a teaching simulation, not an emulator: it models addressing, ARP, switching, VLANs, Spanning Tree, static routing, OSPF, shared gateways (VRRP), NAT, firewall rules, DHCP, DNS and TCP connections. It calculates the settled state of a network and leaves out timing, convergence, IPv6 and real device software. For those, continue in Packet Tracer, GNS3 or on hardware.</p>
 const PALETTE: DeviceType[] = ['pc', 'laptop', 'server', 'switch', 'hub', 'router', 'firewall', 'ap'], EMPTY = () => ({ devices: [], links: [] })
 function Sandbox() {
   const { ws, update, save } = useWorkspace('sandbox', EMPTY)

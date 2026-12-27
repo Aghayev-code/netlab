@@ -5,8 +5,8 @@ A networking course with a simulator in every lesson. Learn a concept, prove you
 | | |
 |---|---|
 | Curriculum | 21 modules, 210 submodules, every lesson with a stated outcome |
-| Playable now | Modules 1–4: 80 lessons, 40 challenges, 4 final assessments, 14 labs |
-| In preparation | Modules 5–21: complete plans, shown as such and not playable |
+| Content | 420 lessons, 210 challenges, 21 final assessments, over 2,500 questions, about 140 hours |
+| Practice | 49 graded labs in the network simulator, 27 tools, ten packet captures and an analyser for your own `.pcap` files |
 
 ## Run it
 
@@ -27,12 +27,13 @@ Production: set `DATABASE_URL` (see `.env.example`), then `npm run build` and `n
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md): how the parts fit, database, progression, simulator, limits
-- [Curriculum](docs/CURRICULUM.md): all modules and the delivery plan
+- [Curriculum](docs/CURRICULUM.md): all modules with their submodules
 - [Writing content](docs/CONTENT.md): file format for lessons, questions and labs
 
 ## Known limits
 
-- The simulator is a teaching model. It does not run device software and leaves out timing, spanning tree, NAT, routing protocols, router sub-interfaces and IPv6.
-- Packet analysis uses prepared captures. Importing pcap files is planned for Module 20.
+- The simulator is a teaching model. It computes the settled state of a network and does not run device software. Timing, convergence, IPv6 forwarding, link aggregation, layer 3 switches, BGP and VPN tunnels are not simulated; the lessons cover them with other tools and with step-by-step sequences.
+- The capture analyser reads up to 5,000 packets and 30 MB, supports the common protocols and a documented subset of Wireshark’s display filters.
+- The texts were checked by automated tests and by calculation, not yet by an independent networking expert. Plan such a review before selling the course.
 - No emails are sent, so there is no address verification and no password reset. Add both before a public launch.
 - No admin interface; content is edited as text files.

@@ -53,17 +53,26 @@ Each submodule needs at least two lessons and ends with a challenge (a quiz or a
 |---|---|
 | `flow` | `net`, `from`, `to`, `ttl`, `op=http`, `table=<switch>` |
 | `terminal` | `net`, `dev` |
-| `seq` | `id` = arp, handshake, reliability, udp, dhcp, dns, nat, http, vlan |
-| `capture` | `id` = web, lan, lease, trouble |
+| `seq` | `id` = arp, handshake, reliability, udp, dhcp, dns, nat, http, vlan, igmp, autoneg, ndp, slaac, ospf, bgp, tls, wpa, dot1x, relay, vpn, smtp |
+| `capture` | `id` = web, lan, lease, trouble, ipv6, slow, attack, morning, page, beacon; `filter="…"` without spaces |
+| `import` | `sample` = morning, page, beacon |
+| `zone` | `id` = clean, broken, empty; `name`, `type` |
+| `rules` | `id` = clean, shadow, grown; `compare=1`, `proto`, `src`, `dst`, `port` |
+| `flowtable` | none |
+| `qos` | `line`, `load=voice,video,web,backup`, `buffer`, `mode` = fifo, priority, llq |
+| `fabric` | `servers`, `dual`, `speed`, `leaf`, `up`, `upspeed`, `spine` |
+| `load`, `counter` | `id` = burst, busy, backup, `window` · `first second seconds speed bits` |
+| `link`, `airtime`, `channels` | `band d tx gtx grx env walls width` · `rates frames mode` · `ch width` |
+| `split`, `vlsm`, `drill`, `ipv6`, `wildcard` | see `web/src/figures/` |
 | `subnet`, `bits`, `signal`, `transfer` | `cidr` · `value` · `bits` · `size rate rtt` |
 | `osi`, `encapsulation`, `header` | `mode=compare` · `model=osi/tcpip` · `name` |
 | `topologies`, `packets`, `delivery` | none |
 
-Networks are defined in `shared/presets.ts`.
+`header` accepts ethernet, dot1q, ipv4, ipv6, tcp, udp, mpls and vxlan. Networks are defined in `shared/presets.ts`.
 
 ## Labs
 
-Add the lab to `content/labs.ts` and a reference solution to `tests/solutions.ts`. The tests insist that every lab is unsolved at the start and solved by its reference solution.
+Add the lab to `content/labs2.ts` and a reference solution to `tests/solutions.ts`. The tests insist that every lab is unsolved at the start and solved by its reference solution.
 
 ## Outline file
 
