@@ -375,4 +375,56 @@ export const MORE_LABS: Lab[] = [
     ],
     debrief: 'TOM: the record was missing (non-existent domain). WIM: wrong DNS server (timeout). UTA: wrong gateway, the name resolved perfectly. VERA: the web service on CRM was off (connection refused). Three commands separate the cases: nslookup, ping, curl.',
   },
+  {
+    id: 'static-publish', title: 'Publish two servers, protect the third', minutes: 22,
+    scenario: 'The provider has assigned the block 203.0.113.0/29 on the link: ISP is .1, R1 is .2. WEB (10.12.0.80) is to appear as 203.0.113.3, MAIL (10.12.0.25) as 203.0.113.4. DB (10.12.0.90) must remain unreachable from outside, but may use the Internet with R1’s own address.',
+    objectives: ['Set up 1:1 mappings', 'Combine them with PAT', 'Verify from outside'],
+    start: net().add('server', 'WEB', 80, 90, { ip: '10.12.0.80/24', gateway: '10.12.0.1', services: { http: true } }).add('server', 'MAIL', 80, 220, { ip: '10.12.0.25/24', gateway: '10.12.0.1', services: { http: true, ssh: true } }).add('server', 'DB', 80, 350, { ip: '10.12.0.90/24', gateway: '10.12.0.1', services: { http: true } }).add('switch', 'SW1', 240, 220)
+      .add('router', 'R1', 400, 220, { ips: { 'g0/0': '10.12.0.1/24', 'g0/1': '203.0.113.2/29' }, routes: [{ dest: '0.0.0.0/0', nextHop: '203.0.113.1' }] }).add('router', 'ISP', 560, 220, { ips: { 'g0/0': '203.0.113.1/29', 'g0/1': '198.51.100.1/24' } }).add('pc', 'VISITOR', 720, 120, { ip: '198.51.100.77/24', gateway: '198.51.100.1' }).add('server', 'PARTNER', 720, 330, { ip: '198.51.100.9/24', gateway: '198.51.100.1', services: { http: true } }).add('switch', 'NET', 650, 220)
+      .wire('WEB SW1', 'MAIL SW1', 'DB SW1', 'SW1 R1:g0/0', 'R1:g0/1 ISP:g0/0', 'ISP:g0/1 NET', 'VISITOR NET', 'PARTNER NET').done(),
+    palette: [], locked: ['WEB', 'MAIL', 'DB', 'ISP', 'VISITOR', 'PARTNER'], tools: ['Device settings', 'Terminal', 'Packet view'],
+    tasks: [
+      { id: 't1', text: 'Enable NAT on R1 with g0/1 as the outside interface. DB reaches PARTNER and appears there as 203.0.113.2.', checks: [{ is: 'natted', from: 'DB', to: 'PARTNER', as: '203.0.113.2' }] },
+      { id: 't2', text: 'VISITOR opens WEB at 203.0.113.3.', hint: 'A static entry without ports maps the entire address.', checks: [{ is: 'http', from: 'VISITOR', target: '203.0.113.3' }] },
+      { id: 't3', text: 'MAIL is reachable from outside at 203.0.113.4 and also appears with this address when it starts a connection itself.', checks: [{ is: 'http', from: 'VISITOR', target: '203.0.113.4' }, { is: 'natted', from: 'MAIL', to: 'PARTNER', as: '203.0.113.4' }] },
+      { id: 't4', text: 'Look at the translation table of R1.', checks: [{ is: 'ran', dev: 'R1', cmd: '^sh(ow)?\\s+ip\\s+nat' }] },
+      { id: 't5', text: 'DB is not reachable from outside at any of the public addresses.', checks: [{ is: 'http', from: 'VISITOR', target: '203.0.113.2', ok: false }, { is: 'natted', from: 'DB', to: 'PARTNER', as: '203.0.113.2' }] },
+      { id: 't6', text: 'VISITOR also reaches SSH on MAIL (port 22) at 203.0.113.4. Why?', options: ['1:1 NAT maps all ports, a filter is missing', 'SSH is always permitted', 'R1 forwards port 22 to all servers', 'VISITOR knows the password'], checks: [{ is: 'choice', answer: '1:1 NAT maps all ports, a filter is missing' }], explain: 'Translation is not permission. An access rule must restrict what may be reached.' },
+    ],
+    debrief: 'Two addresses appear on no interface, and yet R1 answers ARP requests for them. DB is protected only because no entry exists for it. In a real network you would add rules: 80/443 to WEB, 25 to MAIL, nothing else.',
+  },
+  {
+    id: 'camera-one-name', title: 'One name, inside and outside', minutes: 24,
+    scenario: 'The workshop’s web service on CAM (192.168.7.90) is to be reachable by everyone under cam.shop.test: from outside through R1’s only public address 203.0.113.18, from inside on the direct path. PUBDNS serves the Internet, INDNS the office. OFFICE uses INDNS, CLIENT uses PUBDNS. R1 does not support hairpin NAT.',
+    objectives: ['Write a port forwarding rule', 'Provide split DNS', 'Publish no more than necessary'],
+    start: net().add('pc', 'OFFICE', 80, 90, { ip: '192.168.7.20/24', gateway: '192.168.7.1', dns: '192.168.7.5' }).add('server', 'INDNS', 80, 210, { ip: '192.168.7.5/24', gateway: '192.168.7.1', services: { dns: { 'cam.shop.test': '203.0.113.18' } } }).add('server', 'CAM', 80, 350, { ip: '192.168.7.90/24', gateway: '192.168.7.1', services: { http: true, ssh: true } }).add('switch', 'SW1', 240, 220)
+      .add('router', 'R1', 390, 220, { ips: { 'g0/0': '192.168.7.1/24', 'g0/1': '203.0.113.18/30' }, routes: [{ dest: '0.0.0.0/0', nextHop: '203.0.113.17' }], nat: { outside: 'g0/1', overload: true, statics: [] } }).add('router', 'ISP', 540, 220, { ips: { 'g0/0': '203.0.113.17/30', 'g0/1': '198.51.100.1/24' } }).add('switch', 'NET', 640, 220).add('server', 'PUBDNS', 730, 100, { ip: '198.51.100.53/24', gateway: '198.51.100.1', services: { dns: { 'www.example.test': '198.51.100.7' } } }).add('pc', 'CLIENT', 730, 340, { ip: '198.51.100.60/24', gateway: '198.51.100.1', dns: '198.51.100.53' })
+      .wire('OFFICE SW1', 'INDNS SW1', 'CAM SW1', 'SW1 R1:g0/0', 'R1:g0/1 ISP:g0/0', 'ISP:g0/1 NET', 'PUBDNS NET', 'CLIENT NET').done(),
+    palette: [], locked: ['OFFICE', 'CAM', 'ISP', 'CLIENT'], tools: ['Device settings', 'Terminal', 'Packet view'],
+    tasks: [
+      { id: 't1', text: 'Forward TCP 80 of the public address to CAM. CLIENT opens http://203.0.113.18.', checks: [{ is: 'http', from: 'CLIENT', target: '203.0.113.18' }] },
+      { id: 't2', text: 'CLIENT opens the page as cam.shop.test.', hint: 'Which DNS server does CLIENT ask?', checks: [{ is: 'http', from: 'CLIENT', target: 'cam.shop.test' }] },
+      { id: 't3', text: 'OFFICE uses the same name, but the public address does not work from inside. Why?', options: ['R1 only translates packets arriving on the outside interface', 'CAM refuses internal visitors', 'The name does not exist', 'OFFICE has the wrong gateway'], checks: [{ is: 'choice', answer: 'R1 only translates packets arriving on the outside interface' }], explain: 'That is the hairpin problem. The rule applies to visitors from outside.' },
+      { id: 't4', text: 'OFFICE opens cam.shop.test on the direct path.', checks: [{ is: 'resolve', from: 'OFFICE', name: 'cam.shop.test', answer: '192.168.7.90' }, { is: 'http', from: 'OFFICE', target: 'cam.shop.test' }] },
+      { id: 't5', text: 'SSH on CAM cannot be reached from outside.', checks: [{ is: 'http', from: 'CLIENT', target: '203.0.113.18', port: 22, ok: false }, { is: 'http', from: 'CLIENT', target: '203.0.113.18' }] },
+    ],
+    debrief: 'One rule for one port, and two DNS views. Split DNS requires the external and internal port to be the same, as DNS does not know any ports. For a real camera, which only your own people need to see, a VPN would be the better choice: then nothing is published at all.',
+  },
+  {
+    id: 'nat-faults', title: 'Translation or routing?', minutes: 26, quietFeedback: true,
+    scenario: 'A new router R1 was installed. Nobody has Internet access, and the web server SHOP (10.14.0.80), which should be reachable at 203.0.113.35, is not accessible either. According to the plan: outside interface g0/1 (203.0.113.34/29), provider .33, PAT for all, 1:1 for SHOP. Four independent faults are waiting.',
+    objectives: ['Work through a checklist', 'Tell missing translation from missing routes', 'Verify inbound and outbound separately'],
+    start: net().add('pc', 'PC1', 80, 100, { ip: '10.14.0.10/24', gateway: '10.14.0.1' }).add('server', 'SHOP', 80, 340, { ip: '10.14.0.80/24', gateway: '10.14.0.254', services: { http: true } }).add('switch', 'SW1', 240, 220)
+      .add('router', 'R1', 400, 220, { ips: { 'g0/0': '10.14.0.1/24', 'g0/1': '203.0.113.34/29' }, routes: [{ dest: '0.0.0.0/0', nextHop: '203.0.113.43' }], nat: { outside: 'g0/0', overload: true, statics: [{ ext: '203.0.113.35', int: '10.14.0.8' }] } }).add('router', 'ISP', 560, 220, { ips: { 'g0/0': '203.0.113.33/29', 'g0/1': '198.51.100.1/24' } }).add('server', 'WEB', 730, 220, { ip: '198.51.100.7/24', gateway: '198.51.100.1', services: { http: true } })
+      .wire('PC1 SW1', 'SHOP SW1', 'SW1 R1:g0/0', 'R1:g0/1 ISP:g0/0', 'ISP:g0/1 WEB').done(),
+    palette: [], locked: ['PC1', 'ISP', 'WEB'], tools: ['Terminal', 'Device settings', 'Packet view'],
+    tasks: [
+      { id: 't1', text: 'R1 itself reaches WEB (198.51.100.7). Check this first: without routing there is no translation.', checks: [{ is: 'pingIp', from: 'R1', ip: '198.51.100.7' }] },
+      { id: 't2', text: 'PC1 opens the page on WEB, translated to 203.0.113.34.', checks: [{ is: 'http', from: 'PC1', target: 'WEB' }, { is: 'natted', from: 'PC1', to: 'WEB', as: '203.0.113.34' }] },
+      { id: 't3', text: 'SHOP appears outside as 203.0.113.35.', checks: [{ is: 'natted', from: 'SHOP', to: 'WEB', as: '203.0.113.35' }] },
+      { id: 't4', text: 'WEB opens the shop at 203.0.113.35.', checks: [{ is: 'http', from: 'WEB', target: '203.0.113.35' }] },
+      { id: 't5', text: 'Look at the translation table. What does an empty table after an attempt by PC1 mean?', options: ['The packet was never translated: route, marking or list', 'The remote server is off', 'The reply was lost', 'PC1 has no cable'], checks: [{ is: 'choice', answer: 'The packet was never translated: route, marking or list' }, { is: 'ran', dev: 'R1', cmd: '^sh(ow)?\\s+ip\\s+nat' }], explain: 'If the server were off or the reply lost, there would nevertheless be an entry.' },
+    ],
+    debrief: 'Wrong next hop, wrong outside interface, wrong internal address in the static entry, wrong gateway on the server. The last one only affects the server: its replies went to an address that does not exist. Checking in the order route, marking, entry, way back finds all four without guessing.',
+  },
 ]
