@@ -83,6 +83,26 @@ Add the lab to `content/labs2.ts` and a reference solution to `tests/solutions.t
 
 A missing lesson or a different number of lines stops the server at start-up.
 
+## Exercises inside the lessons
+
+`content/try/<module-id>.md` holds short exercises. The number is the position of the `###` section in the lesson (`@example` sections do not count).
+
+    == submodule/lesson 2 | wireshark:capture-id | Title
+    Optional sentence about what to do first
+    > display filter
+    = 6
+    ! What to look at and what it means
+
+    == submodule/lesson 3 | powershell | Title
+    > command
+    = printed line (only if the result is the same on every computer)
+    ! What to look at and what it means
+
+- `= 6` after a filter is the number of packets left over in the capture. Without a capture there is no number.
+- Write for Windows PowerShell 5.1: no `&&`, `??` or `? :`. Names of new commands go into the list in `tests/try.test.ts`.
+- What an exercise changes, it must also undo.
+- `tests/try.test.ts` compares counts with `tshark` and printed lines with `pwsh`, if these programs are installed.
+
 ## Labs with real tools
 
 `content/field/<module-id>.md`. The lab is done on the learner's own computer; the questions check what was found.

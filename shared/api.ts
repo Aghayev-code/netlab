@@ -9,7 +9,9 @@ export interface OutlineLesson { title: string; goal: string }
 export interface SubView { id: string; title: string; summary: string; state: State; stages: StageLink[]; outline?: { lessons: OutlineLesson[]; practice: string } }
 export interface ModuleView { id: string; num: number; title: string; level: string; summary: string; ready: boolean; state: State; done: number; total: number; field: FieldLink[]; subs: SubView[]; exam?: StageLink }
 export interface PathView { modules: ModuleView[]; current?: { id: string; title: string; module: string; sub: string; kind: string }; completed: number; available: number }
-export interface TheorySection { id: string; title: string; body: string; plain?: Plain }
+export interface TheorySection { id: string; title: string; body: string; plain?: Plain; tries?: TryIt[] }
+/** A short exercise under a theory section. `count`: packets the filter leaves over in the capture; `output`: what the commands print. */
+export interface TryIt { tool: 'wireshark' | 'powershell'; title: string; intro?: string; commands: { text: string; count?: number }[]; output?: string; note: string; capture?: string }
 export interface Plain { simple: string; example: string }
 /** A lab with a real program on the learner's own computer. Optional, never locked. */
 export interface FieldLink { id: string; title: string; minutes: number; tools: string[]; capture?: string; done: boolean }

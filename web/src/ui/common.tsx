@@ -29,5 +29,5 @@ export const KIND: Record<string, string> = { check: 'Knowledge check', practice
 export const attemptLink = (r: { stage: string; kind: string }) => (r.kind === 'field' ? `/${r.stage}` : `/learn/${r.stage}?step=${r.kind}`)
 /** A visible way back to the page above. Always the same target, whatever the browser history holds. */
 export const Back = ({ to, children }: { to: string; children: ReactNode }) => <p className="back"><Link className="btn small" to={to}><ArrowLeft aria-hidden="true" /> {children}</Link></p>
-export const PlainNote = ({ p }: { p: Plain }) => <aside className="plain"><p><b>In plain words</b> <Inline text={p.simple} /></p><p><b>From everyday life</b> <Inline text={p.example} /></p></aside>
+export const PlainNote = ({ p }: { p: Plain }) => <aside className="plain"><p><b>In plain words</b> <Inline text={p.simple} /></p><p className="life"><b>From everyday life</b> <Inline text={p.example} /></p></aside>
 export const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })

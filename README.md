@@ -7,6 +7,7 @@ A networking course with a simulator in every lesson. Learn a concept, prove you
 | Curriculum | 21 modules, 210 submodules, every lesson with a stated outcome |
 | Content | 420 lessons, 210 challenges, 21 final assessments, over 2,500 questions, about 140 hours |
 | Real tools | 65 labs with Wireshark, the command line, Packet Tracer, Nmap, iperf3, Docker, Python and the browser; one ready capture file per module |
+| Exercises inside the lessons | 429 short exercises under single theory sections: 147 with Wireshark, 282 with PowerShell, at least one in every submodule |
 | Plain words | A simple explanation and an everyday example under each of the 1,366 theory sections |
 | Practice | 49 graded labs in the network simulator, 27 tools, ten packet captures and an analyser for your own `.pcap` files |
 
@@ -41,6 +42,7 @@ Sign up on the site, then set `ADMIN_EMAIL` to that address (several are separat
 ## Known limits
 
 - The simulator is a teaching model. It computes the settled state of a network and does not run device software. Timing, convergence, IPv6 forwarding, link aggregation, layer 3 switches, BGP and VPN tunnels are not simulated; the lessons cover them with other tools and with step-by-step sequences.
+- PowerShell exercises that calculate are run by the tests and their output is compared. Commands that exist only on Windows (Get-NetAdapter and others) are only checked for syntax and name.
 - The capture analyser reads up to 5,000 packets and 30 MB, supports the common protocols and a documented subset of Wireshark’s display filters.
 - The texts were checked by automated tests and by calculation, not yet by an independent networking expert. Plan such a review before selling the course.
 - No emails are sent, so there is no address verification, and learners cannot reset a password themselves; an administrator can do it for them.

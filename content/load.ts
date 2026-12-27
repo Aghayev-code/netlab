@@ -5,7 +5,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { hash, type Question } from '../shared/questions.ts'
-import type { Fig, OutlineLesson, Plain, TheorySection } from '../shared/api.ts'
+import type { Fig, OutlineLesson, Plain, TheorySection, TryIt } from '../shared/api.ts'
 import type { StepKind } from '../shared/progress.ts'
 import { CURRICULUM, type ModuleMeta } from './curriculum.ts'
 import { LABS } from './labs.ts'
@@ -162,6 +162,31 @@ function addPlain(mod: Module, src: string) {
   }
   if (lessons.size) throw new Error(`plain/${mod.id}: missing ${[...lessons.keys()].join(', ')}`)
 }
+/** content/try/<module>.md: short Wireshark and PowerShell exercises under single theory sections. */
+function addTries(mod: Module, src: string) {
+  const lessons = new Map(mod.subs.flatMap((s) => s.stages.filter((x) => x.kind === 'lesson').map((x) => [x.id.slice(mod.id.length + 1), x] as const)))
+  for (const part of src.split(/^== /m).slice(1)) {
+    const [head, ...lines] = part.split('\n').map((x) => x.trim()).filter(Boolean), [at, how, title] = head.split('|').map((x) => x.trim()), [id, n] = at.split(' '), [tool, capture] = how.split(':'), where = `try/${mod.id}: ${at}`
+    const sec = lessons.get(id)?.steps[0].sections!.filter((s) => !s.title.startsWith('In practice'))[+n - 1]
+    if (!sec) throw new Error(`${where}: unknown lesson or section`)
+    if (tool !== 'wireshark' && tool !== 'powershell') throw new Error(`${where}: unknown tool ${tool}`)
+    if (capture && (tool !== 'wireshark' || !FIELD_CAPTURES[capture])) throw new Error(`${where}: unknown capture ${capture}`)
+    const t: TryIt = { tool, title, commands: [], note: '', capture }, output: string[] = [], intro: string[] = []
+    for (const l of lines) {
+      const text = l.slice(2)
+      if (l.startsWith('> ')) t.commands.push({ text })
+      else if (l.startsWith('! ')) t.note = text
+      else if (!l.startsWith('= ')) intro.push(l)
+      else if (tool === 'powershell') output.push(text)
+      else { const c = t.commands.at(-1); if (!c || !capture || !/^\d+$/.test(text)) throw new Error(`${where}: packet count without filter or capture`); c.count = +text }
+    }
+    if (!title || !t.commands.length || !t.note) throw new Error(`${where}: title, command or explanation missing`)
+    if (capture && t.commands.some((c) => c.count === undefined)) throw new Error(`${where}: packet count missing`)
+    if (intro.length) t.intro = intro.join(' ')
+    if (output.length) t.output = output.join('\n')
+    ;(sec.tries ??= []).push(t)
+  }
+}
 /** content/field/<module>.md: labs with real programs. */
 function parseField(module: string, src: string): FieldLab[] {
   return src.split(/^%% /m).slice(1).map((chunk) => {
@@ -181,6 +206,7 @@ export function loadCourse(dir: string): Course {
     if (!existsSync(full)) return parseOutline(meta, readFileSync(out, 'utf8'))
     const mod = parseModule(meta, readFileSync(full, 'utf8'))
     addPlain(mod, readFileSync(join(dir, 'plain', `${meta.id}.md`), 'utf8'))
+    addTries(mod, readFileSync(join(dir, 'try', `${meta.id}.md`), 'utf8'))
     return mod
   })
   const stages = modules.flatMap((m) => [...m.subs.flatMap((s) => s.stages), ...(m.exam ? [m.exam] : [])])

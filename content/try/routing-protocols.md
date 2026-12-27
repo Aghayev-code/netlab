@@ -1,0 +1,92 @@
+== dynamic-concepts/why-dynamic 1 | powershell | Where do your routes come from?
+> Get-NetRoute -AddressFamily IPv4 | Group-Object Protocol
+! *Local* the PC knows by itself, *NetMgmt* was entered, *Dhcp* handed over. A router has more sources here: OSPF, BGP and so on.
+
+== dynamic-concepts/convergence 1 | powershell | How long is the interruption?
+> $down = $null; while ($true) { if (Test-Connection 10.0.2.20 -Count 1 -Quiet) { if ($down) { "back after $([math]::Round(((Get-Date) - $down).TotalSeconds, 1)) s"; $down = $null } } elseif (-not $down) { $down = Get-Date; "lost at $down" }; Start-Sleep -Milliseconds 300 }
+! Use a host behind your lab routers and switch off a link. The time contains all four phases: detect, tell, calculate, install.
+
+== rip/spreading-distances 2 | powershell | Watch it count to infinity
+> $a = 1; $b = 2; while ($a -lt 16) { $a = $b + 1; $b = [math]::Min($a + 1, 16); "A: $([math]::Min($a, 16))  B: $b" }
+= A: 3  B: 4
+= A: 5  B: 6
+= A: 7  B: 8
+= A: 9  B: 10
+= A: 11  B: 12
+= A: 13  B: 14
+= A: 15  B: 16
+= A: 16  B: 16
+! Each router trusts the other’s old information. Without split horizon this takes many exchanges, every 30 seconds one more.
+
+== eigrp/metric-and-successors 1 | powershell | Calculate the metric
+> $bw = 100000; $delay = 5100
+> 256 * ([math]::Floor(10000000 / $bw) + $delay / 10)
+= 156160
+! The slowest link is 100 Mbit/s, all delays together are 5,100 microseconds. The result must match the value in `show ip route`.
+
+== ospf-basics/hello-and-adjacency 1 | wireshark:ospf-hello | From stranger to partner
+> ospf.hello.active_neighbor
+= 8
+! In these packets a router lists whom it has already heard. If you find your own name in there, the greeting has worked in both directions.
+
+== ospf-basics/hello-and-adjacency 2 | wireshark:ospf-hello | Who does not fit?
+> ospf.hello.hello_interval == 10
+= 8
+> ospf.hello.hello_interval != 10
+= 8
+! Two routers greet every 10 seconds, one every 5. With different values they never become neighbours, and no error message appears.
+
+== ospf-basics/spf-and-cost 3 | powershell | Cost, old and new
+> foreach ($m in 10, 100, 1000, 10000) { "$m Mbit/s: default $([math]::Max(1, [math]::Floor(100 / $m)))  with reference 100000: $(100000 / $m)" }
+= 10 Mbit/s: default 10  with reference 100000: 10000
+= 100 Mbit/s: default 1  with reference 100000: 1000
+= 1000 Mbit/s: default 1  with reference 100000: 100
+= 10000 Mbit/s: default 1  with reference 100000: 10
+! With the old reference, everything from 100 Mbit/s costs 1. OSPF then regards a fast and a very fast line as equal.
+
+== ospf-areas/areas-and-abrs 2 | wireshark:ospf-hello | Which area is it?
+> ospf.area_id == 0.0.0.0
+= 16
+! All 16 hellos belong to area 0. If the area IDs on both sides differed, they would ignore each other.
+
+== ospf-troubleshooting/stuck-states 3 | powershell | Test the MTU between two routers
+> foreach ($s in 1400, 1472, 1473) { "$s  $((ping -f -l $s -n 1 10.0.2.20) -match 'TTL=' | Measure-Object | Select-Object -ExpandProperty Count)" }
+! 1 means that this size gets through. Hellos are small and always pass. The database description fills the packet, which is why the state stops at *ExStart*.
+
+== ospf-troubleshooting/dr-and-segments 1 | wireshark:ospf-hello | Who is the speaker?
+> ospf.hello.designated_router
+= 16
+> ospf.hello.router_priority
+= 16
+! Open *OSPF Hello Packet*. Designated router, backup and priority are in it. 0 as priority means: “do not elect me”.
+
+== bgp-basics/as-and-policy 3 | powershell | Which networks do you cross?
+> $ip = @(Resolve-DnsName example.com -Type A)[0].IPAddress
+> (Invoke-RestMethod "https://stat.ripe.net/data/network-info/data.json?resource=$ip").data
+! The answer names the prefix and the AS that announces it. The site belongs to RIPE, the European registry for addresses.
+
+== bgp-basics/sessions-and-prefixes 3 | powershell | How does the world see a prefix?
+> (Invoke-RestMethod 'https://stat.ripe.net/data/routing-status/data.json?resource=193.0.0.0/21').data.visibility.v4
+! Number of observing routers, and how many of them see the prefix. If few see yours, you have a problem that you do not notice from inside.
+
+== bgp-path-selection/leaks-hijacks-rpki 2 | powershell | Check a signature
+> (Invoke-RestMethod 'https://stat.ripe.net/data/rpki-validation/data.json?resource=3333&prefix=193.0.0.0/21').data.status
+! *valid*: this AS may announce the prefix. Change 3333 to another number, and the answer is *invalid_asn*.
+
+== redistribution/tagging-and-choice 2 | powershell | Compare before and after
+> Get-Content routes-before.txt | Where-Object { $_ -match '^O E2' } | Measure-Object -Line
+> Compare-Object (Get-Content routes-before.txt) (Get-Content routes-after.txt)
+! Save `show ip route` twice as text. External routes that suddenly come from the other side are the first sign of a loop.
+
+== isis/levels-and-net 3 | powershell | From IP address to NET
+> $ip = '10.0.0.7'
+> $d = -join ($ip.Split('.') | ForEach-Object { $_.PadLeft(3, '0') })
+> "49.0001.$($d.Substring(0, 4)).$($d.Substring(4, 4)).$($d.Substring(8, 4)).00"
+= 49.0001.0100.0000.0007.00
+! Fill each octet up to three digits, then cut the twelve digits into three groups of four. So every router gets a unique name out of its loopback address.
+
+== isis/levels-and-net 2 | wireshark | Really no IP
+Record on your own lab link between two IS-IS routers.
+> isis
+> isis.hello
+! Look between Ethernet and IS-IS: there is no IP header. Without such a lab, the result is empty, since home networks do not use this protocol.

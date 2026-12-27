@@ -83,6 +83,17 @@ try {
   // ---- labs with real tools, plain words, ways back
   const lesson = course.stages.filter((s) => s.kind === 'lesson')[1]; await page.goto(`${base}/learn/${lesson.id}?step=theory`); await page.locator('.theory').waitFor()
   assert.equal(await page.locator('.plain').count(), lesson.steps[0].sections!.filter((x) => x.plain).length); await page.locator('.plain').first().scrollIntoViewIfNeeded(); await shot('plain')
+  // the two explanations stand side by side on every width; exercises can be copied and their capture downloaded
+  const withTry = course.stages.find((s) => s.kind === 'lesson' && (['wireshark', 'powershell'] as const).every((k) => s.steps[0].sections!.some((x) => x.tries?.some((e) => e.tool === k && (k === 'powershell' || e.capture)))))!, tries = withTry.steps[0].sections!.flatMap((x) => x.tries ?? [])
+  for (const [n, p] of [['try', page], ['try-mobile', small]] as const) {
+    await p.goto(`${base}/learn/${withTry.id}?step=theory`); await p.locator('.try').first().waitFor(); assert.equal(await p.locator('.try').count(), tries.length)
+    const [l, r] = await Promise.all([0, 1].map((i) => p.locator('.plain').first().locator('p').nth(i).boundingBox())); assert(l && r && Math.abs(l.y - r.y) < 1 && r.x > l.x + l.width && Math.abs(l.height - r.height) < 1, `${n}: explanations are not side by side`)
+    await p.locator('.plain').first().scrollIntoViewIfNeeded(); await shot(n, p, true)
+  }
+  await page.goto(`${base}/learn/${withTry.id}?step=theory`); await page.context().grantPermissions(['clipboard-read', 'clipboard-write']); const ps = tries.find((x) => x.tool === 'powershell')!, cap = tries.find((x) => x.capture)!
+  await page.locator('.try', { hasText: ps.title }).getByRole('button', { name: 'Copy commands' }).click(); await page.getByRole('button', { name: 'Copied' }).waitFor(); assert.equal(await page.evaluate(() => navigator.clipboard.readText()), ps.commands.map((c) => c.text).join('\n'))
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: `netlab-${cap.capture}.pcap` }).first().click()]); assert.equal(file.suggestedFilename(), `netlab-${cap.capture}.pcap`); log('explanations side by side, exercises copied and downloaded')
+  await page.goto(`${base}/learn/${lesson.id}?step=theory`); await page.locator('.theory').waitFor()
   await page.locator('.back a').first().click(); await page.waitForURL(`${base}/path/${lesson.module}`)
   const back: [string, string][] = [['/tools/subnet', '/tools'], ['/field/dns/dns-mix', '/path/dns'], [`/path/${m1.id}`, '/path']]
   for (const [from, to] of back) { await page.goto(base + from); await page.locator('.back a').first().click(); await page.waitForURL(base + to) }
