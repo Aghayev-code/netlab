@@ -31,6 +31,10 @@ No lesson is named in the engine. Content can be inserted or reordered without a
 
 The browser never receives correct answers. It gets shuffled options with opaque ids; the server grades and returns explanations. The shuffle and the exam's question draw depend on learner, step and attempt number, so each retry differs, yet the server can rebuild exactly what was shown. A submission carries its attempt number, which stops the same attempt being submitted twice.
 
+## Labs with real tools
+
+These labs (`content/field/`) are outside the stage list: they are open from the start and never lock or unlock a lesson. A passed lab is stored like any other step, as `field/<module>/<slug>#field`. The server cannot see the learner's computer, so it checks only the answers. Captures are built by code and served from `/api/captures/<id>.pcap` to signed-in users.
+
 ## Labs
 
 A lab consists of a start topology, permitted equipment, locked devices, and tasks with declarative checks (`ping`, `http`, `resolve`, `leased`, `vlan`, `ran` …). The server rebuilds the learner's network and runs the checks in a fresh simulation, so a result cannot be claimed by the client. One exception: "command was run" checks trust the command log sent by the browser.

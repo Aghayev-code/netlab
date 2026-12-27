@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import type { AdminDetail, AdminUsers } from '../../../shared/api.ts'
 import { api, type ApiFailure } from '../api.ts'
-import { Failure, KIND, Loading, moduleState, useApi, useTitle, when } from '../ui/common.tsx'
+import { attemptLink, Back, Failure, KIND, Loading, moduleState, useApi, useTitle, when } from '../ui/common.tsx'
 
 export function Admin() {
   const [text, setText] = useState(''), [q, setQ] = useState({ search: '', page: 0 }), a = useApi<AdminUsers>(`/api/admin/users?search=${encodeURIComponent(q.search)}&page=${q.page}`), d = a.data
@@ -12,9 +12,9 @@ export function Admin() {
       {d && <dl className="figures">{([['Users', d.total], ['New in the last 7 days', d.fresh], ['Active in the last 7 days', d.active]] as const).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
       <form className="controls" role="search" onSubmit={(e) => { e.preventDefault(); setQ({ search: text.trim(), page: 0 }) }}><label>Name or email<input type="search" value={text} maxLength={200} onChange={(e) => setText(e.target.value)} /></label><button className="btn">Search</button>{q.search && <button type="button" className="btn" onClick={() => { setText(''); setQ({ search: '', page: 0 }) }}>Show all</button>}</form>
       {!d ? a.error ? <Failure e={a.error} retry={a.reload} /> : <Loading /> : <>
-        <div className="table-wrap" tabIndex={0}><table className="data people"><thead><tr><th>Name</th><th>Email</th><th>Signed up</th><th>Last active</th><th>Stages completed</th><th>Final assessments</th><th>Attempts</th></tr></thead>
-          <tbody>{d.users.map((u) => <tr key={u.id}><td><Link to={`/admin/${u.id}`}>{u.name}</Link>{u.admin && <small className="muted"> Administrator</small>}</td><td>{u.email}</td><td>{when(u.createdAt)}</td><td>{when(u.lastActive)}</td><td>{u.completed} of {d.stages}</td><td>{u.exams} of {d.modules}</td><td>{u.attempts}</td></tr>)}
-            {!d.users.length && <tr><td colSpan={7} className="muted">No user matches this search.</td></tr>}</tbody></table></div>
+        <div className="table-wrap" tabIndex={0}><table className="data people"><thead><tr><th>Name</th><th>Email</th><th>Signed up</th><th>Last active</th><th>Stages completed</th><th>Final assessments</th><th>Real-tool labs</th><th>Attempts</th></tr></thead>
+          <tbody>{d.users.map((u) => <tr key={u.id}><td><Link to={`/admin/${u.id}`}>{u.name}</Link>{u.admin && <small className="muted"> Administrator</small>}</td><td>{u.email}</td><td>{when(u.createdAt)}</td><td>{when(u.lastActive)}</td><td>{u.completed} of {d.stages}</td><td>{u.exams} of {d.modules}</td><td>{u.field}</td><td>{u.attempts}</td></tr>)}
+            {!d.users.length && <tr><td colSpan={8} className="muted">No user matches this search.</td></tr>}</tbody></table></div>
         {d.matches > 50 && <div className="actions"><button className="btn" disabled={!q.page} onClick={() => setQ({ ...q, page: q.page - 1 })}>Previous</button><span className="muted">{q.page * 50 + 1} to {Math.min(d.matches, (q.page + 1) * 50)} of {d.matches}</span><button className="btn" disabled={(q.page + 1) * 50 >= d.matches} onClick={() => setQ({ ...q, page: q.page + 1 })}>Next</button></div>}</>}
     </div>
   )
@@ -25,12 +25,12 @@ export function AdminUserPage() {
   if (!d) return a.error ? <Failure e={a.error} retry={a.reload} /> : <Loading />
   const begun = d.path.modules.filter((m) => m.done > 0 || m.state === 'started')
   return (
-    <div className="page"><p className="crumbs"><Link to="/admin">Administration</Link> › User</p>
+    <div className="page"><Back to="/admin">All users</Back>
       <header className="page-head"><h1>{d.user.name}</h1><p className="muted">{d.user.email}. Signed up {when(d.user.createdAt)}, last active {when(d.user.lastActive)}.</p></header>
       <section className="panel"><h2>Progress</h2><progress max={d.path.available} value={d.path.completed} aria-label="Overall progress" /><p className="muted">{d.path.completed} of {d.path.available} stages completed.{d.path.current && ` Current: ${d.path.current.title} (${d.path.current.module}).`}</p>
         {begun.length > 0 && <ul className="rows">{begun.map((m) => <li key={m.id}><span>{m.num}. {m.title}</span><span className="muted">{m.done} of {m.total}, {moduleState(m).toLowerCase()}</span></li>)}</ul>}</section>
       {d.user.admin ? <section className="panel"><h2>Password</h2><p>This is an administrator. Administrators change their password on their own <Link to="/account">account page</Link>.</p></section> : <Reset id={d.user.id} name={d.user.name} />}
-      <section><h2>Results</h2>{!d.history.length ? <p className="muted">Nothing submitted yet.</p> : <>{d.history.length === 200 && <p className="muted">The latest 200 attempts.</p>}<div className="table-wrap" tabIndex={0}><table className="data"><thead><tr><th>Date</th><th>Title</th><th>Module</th><th>Type</th><th>Score</th><th>Result</th></tr></thead><tbody>{d.history.map((r) => <tr key={r.id}><td>{when(r.at)}</td><td>{r.title}</td><td>{r.module}</td><td>{KIND[r.kind]}</td><td>{r.score}/{r.total}</td><td className={r.passed ? 'good' : 'warn'}>{r.passed ? 'Passed' : 'Not passed'}</td></tr>)}</tbody></table></div></>}</section>
+      <section><h2>Results</h2>{!d.history.length ? <p className="muted">Nothing submitted yet.</p> : <>{d.history.length === 200 && <p className="muted">The latest 200 attempts.</p>}<div className="table-wrap" tabIndex={0}><table className="data"><thead><tr><th>Date</th><th>Title</th><th>Module</th><th>Type</th><th>Score</th><th>Result</th></tr></thead><tbody>{d.history.map((r) => <tr key={r.id}><td>{when(r.at)}</td><td><Link to={attemptLink(r)}>{r.title}</Link></td><td>{r.module}</td><td>{KIND[r.kind]}</td><td>{r.score}/{r.total}</td><td className={r.passed ? 'good' : 'warn'}>{r.passed ? 'Passed' : 'Not passed'}</td></tr>)}</tbody></table></div></>}</section>
     </div>
   )
 }

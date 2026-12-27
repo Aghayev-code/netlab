@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Lock } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, Lock } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import type { PublicLab } from '../../../shared/labs.ts'
@@ -6,7 +6,7 @@ import type { StageView, StepView, SubmitResult } from '../../../shared/api.ts'
 import { api, type ApiFailure } from '../api.ts'
 import { Figure } from '../figures/index.tsx'
 import { useWorkspace, Workspace } from '../sim/Workspace.tsx'
-import { Failure, Loading, useApi, useTitle } from '../ui/common.tsx'
+import { Back, Failure, PlainNote, Loading, useApi, useTitle } from '../ui/common.tsx'
 import { Inline, Markdown } from '../ui/Markdown.tsx'
 import { QuestionSet } from '../ui/Questions.tsx'
 import { StateIcon } from './Path.tsx'
@@ -21,10 +21,12 @@ export function Stage() {
   if (!d) return s.error ? <Failure e={s.error} retry={s.reload} /> : <Loading />
   const wanted = d.steps.find((x) => x.kind === (q.get('step') ?? auto.current!.kind) && x.state !== 'locked') ?? d.steps.find((x) => x.state !== 'locked')!, i = d.steps.indexOf(wanted)
   const open = (k: string) => setQ({ step: k }), nextStep = d.steps[i + 1]
+  const prevStep = d.steps[i - 1]
   const footer = (r: SubmitResult, retry?: () => void) => (r.passed ? <>{r.stageDone ? (r.next ? <Link className="btn primary" to={`/learn/${r.next.id}`}>Next: {r.next.title} <ArrowRight /></Link> : <Link className="btn primary" to="/">Back to the dashboard</Link>) : nextStep && <button className="btn primary" onClick={() => open(nextStep.kind)}>Continue: {nextStep.title} <ArrowRight /></button>}</>
     : <>{retry && <button className="btn primary" onClick={retry}>Try again</button>}{d.steps[0].kind === 'theory' && <button className="btn" onClick={() => open('theory')}>Back to the theory</button>}</>)
   return (
     <div className={`page lesson ${wanted.kind === 'lab' ? 'wide' : ''}`}>
+      <Back to={`/path/${d.module.id}`}>Module {d.module.num}: {d.module.title}</Back>
       <p className="crumbs"><Link to="/path">Learning path</Link> › <Link to={`/path/${d.module.id}`}>{d.module.num}. {d.module.title}</Link>{d.sub ? ` › ${d.sub.title}` : ''}</p>
       <header className="page-head"><h1>{d.title}</h1><p className="muted">{d.state === 'done' ? 'Completed. ' : ''}About {d.minutes} minutes</p></header>
       {d.steps.length > 1 && <nav className="steps" aria-label="Steps of this lesson">{d.steps.map((x, k) => <button key={x.id} disabled={x.state === 'locked'} aria-current={x === wanted ? 'step' : undefined} className={x.state} onClick={() => open(x.kind)}><b>{x.state === 'done' ? <Check /> : x.state === 'locked' ? <Lock /> : k + 1}</b><span>{x.title}</span></button>)}</nav>}
@@ -33,8 +35,9 @@ export function Stage() {
           {wanted.kind === 'theory' ? <Theory step={wanted} next={nextStep} onDone={async () => { await s.reload(); if (nextStep) open(nextStep.kind) }} />
             : wanted.kind === 'lab' ? <Lab step={wanted} lab={wanted.lab!} onDone={() => void s.reload()} footer={footer} />
               : <>{wanted.intro && <div className="intro"><Markdown src={wanted.intro} /></div>}{wanted.fig && <Figure fig={wanted.fig} />}{wanted.kind === 'exam' && <p className="note">You can refer to your lessons at any time. Drafts are kept in this browser tab until you submit.</p>}{wanted.best && <p className="muted small">{wanted.attempts} {wanted.attempts === 1 ? 'attempt' : 'attempts'} so far, best result {wanted.best.score} of {wanted.best.total}.</p>}<QuestionSet step={wanted} onDone={() => void s.reload()} footer={footer} /></>}
+          <nav className="pager" aria-label="Previous and next">{prevStep ? <button className="btn" onClick={() => open(prevStep.kind)}><ArrowLeft aria-hidden="true" /> Back: {prevStep.title}</button> : d.prev ? <Link className="btn" to={`/learn/${d.prev.id}`}><ArrowLeft aria-hidden="true" /> Previous: {d.prev.title}</Link> : <Link className="btn" to={`/path/${d.module.id}`}><ArrowLeft aria-hidden="true" /> Back to the module</Link>}{d.next && d.next.state !== 'locked' && <Link className="btn" to={`/learn/${d.next.id}`}>Next: {d.next.title} <ArrowRight aria-hidden="true" /></Link>}</nav>
         </div>
-        {wanted.kind !== 'lab' && d.siblings.length > 1 && <aside className="rail"><h2>{d.sub?.title}</h2><ul>{d.siblings.map((x) => <li key={x.id} className={x.id === d.id ? 'here' : ''}>{x.state === 'locked' ? <span><StateIcon s={x.state} />{x.title}</span> : <Link to={`/learn/${x.id}`} aria-current={x.id === d.id ? 'page' : undefined}><StateIcon s={x.state} />{x.title}</Link>}</li>)}</ul></aside>}
+        {wanted.kind !== 'lab' && d.siblings.length > 1 && <aside className="rail"><h2>{d.sub?.title}</h2><ul>{d.siblings.map((x) => <li key={x.id} className={x.id === d.id ? 'here' : ''}>{x.state === 'locked' ? <span><StateIcon s={x.state} />{x.title}</span> : <Link to={`/learn/${x.id}`} aria-current={x.id === d.id ? 'page' : undefined}><StateIcon s={x.state} />{x.title}</Link>}</li>)}</ul><Link className="btn small" to={`/path/${d.module.id}`}>Real-tool labs of this module</Link></aside>}
       </div>
     </div>
   )
@@ -52,7 +55,7 @@ function Theory({ step, next, onDone }: { step: StepView; next?: StepView; onDon
   return (
     <article ref={root} className="theory">
       <section className="goals"><h2>After this lesson you can</h2><ul>{step.goals!.map((g) => <li key={g}><Inline text={g} /></li>)}</ul></section>
-      {secs.map((s) => { const ex = s.title.startsWith('In practice'); return <section key={s.id} id={s.id} className={ex ? 'example' : ''}><h2><Inline text={s.title} /></h2><Markdown src={s.body} /><i data-end={s.id} /></section> })}
+      {secs.map((s) => { const ex = s.title.startsWith('In practice'); return <section key={s.id} id={s.id} className={ex ? 'example' : ''}><h2><Inline text={s.title} /></h2><Markdown src={s.body} />{s.plain && <PlainNote p={s.plain} />}<i data-end={s.id} /></section> })}
       <section className="terms"><h2>Key terms</h2><dl>{step.terms!.map(([t, x]) => <div key={t}><dt>{t}</dt><dd><Inline text={x} /></dd></div>)}</dl></section>
       <div className="submit"><button className="btn primary big" disabled={busy || missing.length > 0} onClick={go}>{next ? `Continue: ${next.title}` : 'Finish'} <ArrowRight /></button>
         {missing.length > 0 && <p className="muted">Not read yet: {missing.map((m, i) => <span key={m.id}>{i > 0 && ', '}<a href={`#${m.id}`} onClick={(e) => { e.preventDefault(); document.getElementById(m.id)?.scrollIntoView() }}>{m.title.replace(/[`*]/g, '')}</a></span>)}</p>}{err && <p className="err" role="alert">{err}</p>}</div>

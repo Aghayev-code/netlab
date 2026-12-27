@@ -226,3 +226,8 @@ input::file-selector-button { font: inherit; font-size: .88rem; color: var(--tex
 .secret { font-size: 1.15rem; padding: 6px 10px; user-select: all; }
 .people td { white-space: nowrap; } .people td, .people th { padding-right: 18px; } p:has(> .secret) { margin: 10px 0; } .secret { display: inline-block; }
 @media (max-width: 420px) { .side nav a:first-child:nth-last-child(n+7), .side nav a:first-child:nth-last-child(n+7) ~ a { font-size: .63rem; } }
+.back { margin-bottom: -14px; } .back .btn { text-decoration: none; }
+.pager { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; padding-top: 18px; border-top: 1px solid var(--line); } .pager .btn { text-align: left; }
+.plain { display: grid; gap: 8px; margin-top: 16px; padding: 14px 18px; border-radius: 8px; background: var(--raised); font-size: .97rem; } .plain p { margin: 0; max-width: 68ch; } .plain b { display: block; font-size: .84rem; font-weight: 600; color: var(--accent); }
+.realtool-list { display: grid; gap: 10px; } .realtool-list li { display: flex; justify-content: space-between; align-items: start; gap: 16px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); } .realtool-list h3 { font-size: 1rem; } .realtool-list .btn { flex: none; } .steps-text ol { display: grid; gap: 10px; } .panel.realtools { justify-items: start; }
+@media (max-width: 640px) { .realtool-list li { flex-direction: column; } .pager .btn { width: 100%; } }

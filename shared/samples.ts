@@ -2,13 +2,13 @@
 import type { Capture } from './capture-types.ts'
 import { analyse, writePcap, type Frame } from './pcap.ts'
 
-const enc = (s: string) => Uint8Array.from(s, (c) => c.charCodeAt(0)), cat = (...p: (Uint8Array | number[])[]) => Uint8Array.from(p.flatMap((x) => Array.from(x))), w = (n: number) => [(n >> 8) & 255, n & 255], d = (n: number) => [...w(n >>> 16), ...w(n & 0xffff)]
-const ip = (a: string) => a.split('.').map(Number), mac = (a: string) => a.split(':').map((x) => parseInt(x, 16))
-const sum = (b: Uint8Array) => { let s = 0; for (let i = 0; i < b.length; i += 2) s += (b[i] << 8) + (b[i + 1] ?? 0); while (s > 0xffff) s = (s & 0xffff) + (s >>> 16); return ~s & 0xffff }
-type Host = { ip: string; mac: string; ttl?: number }
+export const enc = (s: string) => Uint8Array.from(s, (c) => c.charCodeAt(0)), cat = (...p: (Uint8Array | number[])[]) => Uint8Array.from(p.flatMap((x) => Array.from(x))), w = (n: number) => [(n >> 8) & 255, n & 255], d = (n: number) => [...w(n >>> 16), ...w(n & 0xffff)]
+export const ip = (a: string) => a.split('.').map(Number), mac = (a: string) => a.split(':').map((x) => parseInt(x, 16))
+export const sum = (b: Uint8Array) => { let s = 0; for (let i = 0; i < b.length; i += 2) s += (b[i] << 8) + (b[i + 1] ?? 0); while (s > 0xffff) s = (s & 0xffff) + (s >>> 16); return ~s & 0xffff }
+export type Host = { ip: string; mac: string; ttl?: number }
 const GWM = '02:00:5E:00:00:01', host = (a: string, last?: number): Host => ({ ip: a, mac: last === undefined ? GWM : `02:00:5E:00:00:${last.toString(16).padStart(2, '0')}`, ttl: last === undefined ? 56 : 64 })
 
-class Wire {
+export class Wire {
   frames: Frame[] = []; now = 0; private id = 0x1000
   at(s: number) { this.now = s; return this }
   raw(data: Uint8Array, ms: number) { this.now += ms / 1000; const b = data.length < 60 ? cat(data, new Uint8Array(60 - data.length)) : data; this.frames.push({ time: this.now, data: b, len: b.length, link: 1 }); return this }
@@ -28,7 +28,7 @@ class Wire {
   }
 }
 /** One TCP connection with correct counters on both sides. */
-class Conn {
+export class Conn {
   s: number; c: number; x: Wire; a: Host; sp: number; b: Host; dp: number; rtt: number
   constructor(x: Wire, a: Host, sp: number, b: Host, dp: number, rtt: number) { this.x = x; this.a = a; this.sp = sp; this.b = b; this.dp = dp; this.rtt = rtt; this.c = 0x1a000000 + sp * 7; this.s = 0x5c000000 + sp * 13 }
   syn(ms = 0.3) { this.x.tcp(this.a, this.sp, this.b, this.dp, 2, this.c, 0, null, ms); return this }
@@ -46,6 +46,8 @@ const get = (h: string, u: string, extra = '') => enc(`GET ${u} HTTP/1.1\r\nHost
 const fill = (n: number) => enc('Station;Reading;Unit\n'.repeat(Math.ceil(n / 21)).slice(0, n))
 
 const PC = host('192.168.1.10', 10), GW = host('192.168.1.1', 1), NS1 = host('192.168.1.5', 5), NAS = host('192.168.1.20', 20)
+
+export { host, hello, serverHello, appData, get, res, fill }
 
 function morning(): Wire {
   const x = new Wire(), web = host('198.51.100.20'), api = host('203.0.113.40'), dead = host('203.0.113.99'), log = host('192.168.1.30', 30)

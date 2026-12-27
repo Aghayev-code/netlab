@@ -5,6 +5,7 @@ import type { User } from '../../shared/api.ts'
 import { api, whenSignedOut } from './api.ts'
 import { Account, Auth } from './pages/Account.tsx'
 import { Admin, AdminUserPage } from './pages/Admin.tsx'
+import { Field } from './pages/Field.tsx'
 import { Dashboard, Results } from './pages/Dashboard.tsx'
 import { Labs, ModulePage, Path } from './pages/Path.tsx'
 import { Stage } from './pages/Stage.tsx'
@@ -34,11 +35,11 @@ export function App() {
       <a className="skip" href="#main">Skip to content</a>
       <div className="shell">
         <aside className="side"><Link to="/" aria-label="NETLAB dashboard"><Logo /></Link>
-          <nav aria-label="Main">{[...NAV, ...(user.admin ? [['/admin', 'Admin', ShieldCheck] as const] : [])].map(([to, label, I]) => <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => (isActive || (to === '/path' && loc.pathname.startsWith('/learn')) ? 'active' : '')}><I aria-hidden="true" /><span>{label}</span></NavLink>)}</nav>
+          <nav aria-label="Main">{[...NAV, ...(user.admin ? [['/admin', 'Admin', ShieldCheck] as const] : [])].map(([to, label, I]) => <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => (isActive || (to === '/path' && loc.pathname.startsWith('/learn')) || (to === '/labs' && loc.pathname.startsWith('/field')) ? 'active' : '')}><I aria-hidden="true" /><span>{label}</span></NavLink>)}</nav>
         </aside>
         <main id="main" tabIndex={-1}><Boundary key={loc.pathname}><Routes>
           <Route path="/" element={<Dashboard />} /><Route path="/path" element={<Path />} /><Route path="/path/:id" element={<ModulePage />} /><Route path="/learn/*" element={<Stage />} />
-          <Route path="/labs" element={<Labs />} /><Route path="/tools" element={<Tools />} /><Route path="/tools/:id" element={<Tool />} /><Route path="/results" element={<Results />} /><Route path="/account" element={<Account />} />
+          <Route path="/labs" element={<Labs />} /><Route path="/field/*" element={<Field />} /><Route path="/tools" element={<Tools />} /><Route path="/tools/:id" element={<Tool />} /><Route path="/results" element={<Results />} /><Route path="/account" element={<Account />} />
           {user.admin && <><Route path="/admin" element={<Admin />} /><Route path="/admin/:id" element={<AdminUserPage />} /></>}
           <Route path="/signin" element={<Navigate to="/" replace />} /><Route path="/signup" element={<Navigate to="/" replace />} />
           <Route path="*" element={<div className="panel failure"><h1>Page not found</h1><p>This address does not exist.</p><Link className="btn primary" to="/">Go to the dashboard</Link></div>} />

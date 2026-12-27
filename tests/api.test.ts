@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { loadCourse } from '../content/load.ts'
 import { buildApp } from '../server/app.ts'
 import { openDb, type Db } from '../server/db.ts'
-import type { PathView, StageView, StepView, SubmitResult } from '../shared/api.ts'
+import type { FieldView, PathView, StageView, StepView, SubmitResult } from '../shared/api.ts'
 import { hash, type Answer, type Question } from '../shared/questions.ts'
 import { solve } from './solutions.ts'
 
@@ -13,7 +13,7 @@ beforeAll(async () => { db = await openDb(process.env.TEST_DATABASE_URL); if (pr
 afterAll(async () => { await app.close(); await managed.close(); await db.close() })
 
 /** Answers from the authored content, looked up by question id – the way a perfect learner would answer. */
-const bank = new Map<string, Question>(course.stages.flatMap((s) => s.steps.flatMap((x) => x.questions ?? [])).map((q) => [q.id, q]))
+const bank = new Map<string, Question>([...course.stages.flatMap((s) => s.steps.flatMap((x) => x.questions ?? [])), ...[...course.fields.values()].flatMap((f) => f.step.questions!)].map((q) => [q.id, q]))
 function right(id: string): Answer {
   const q = bank.get(id)!, o = (t: string) => hash(`${q.id}|${t}`)
   switch (q.type) {
@@ -120,6 +120,24 @@ describe('learning', () => {
     expect((await c.req('PUT', '/api/workspace/unknown-lab', sub)).status).toBe(404)
     const bad = structuredClone(sub) as any; bad.net.devices[0].evil = '<script>'; expect((await c.req('PUT', '/api/workspace/sandbox', bad)).status).toBe(422)
     bad.net = structuredClone(sub.net); bad.net.devices[1].name = bad.net.devices[0].name; expect((await c.req('PUT', '/api/workspace/sandbox', bad)).status).toBe(422)
+  })
+})
+
+describe('labs with real tools', () => {
+  const lab = [...course.fields.values()].find((f) => f.module === course.modules.at(-1)!.id && f.capture)!, url = `/api/field?id=${encodeURIComponent(lab.id)}`
+  it('are open from the start, are marked and do not touch the learning path', async () => {
+    const { c } = await join_(), d = (await c.get<FieldView>(url)).body
+    expect(d.done).toBe(false); expect(d.others.length).toBeGreaterThanOrEqual(3); expect(JSON.stringify(d)).not.toContain('correct'); expect(JSON.stringify(d)).not.toContain('accept')
+    const bad = (await c.submit(d.step, wrong)).body; expect(bad.passed).toBe(false); expect((await c.get<FieldView>(url)).body.done).toBe(false)
+    const ok = (await c.submit((await c.get<FieldView>(url)).body.step, right)).body; expect(ok.passed).toBe(true); expect((await c.get<FieldView>(url)).body.done).toBe(true)
+    const p = (await c.get<PathView>('/api/path')).body; expect(p.completed).toBe(0); expect(p.current!.id).toBe(course.stages[0].id)
+    expect(p.modules.at(-1)!.field.filter((f) => f.done).map((f) => f.id)).toEqual([lab.id]); expect(p.modules.flatMap((m) => m.field)).toHaveLength(course.fields.size)
+    expect((await c.get('/api/field?id=field/none/none')).status).toBe(404); expect((await c.get('/api/field')).status).toBe(404)
+  })
+  it('hand out the capture files to signed-in learners only', async () => {
+    const { c } = await join_(), file = `/api/captures/${lab.capture}.pcap`, r = await app.inject({ url: file, headers: { cookie: c.cookie } })
+    expect(r.statusCode).toBe(200); expect(r.headers['content-disposition']).toBe(`attachment; filename="netlab-${lab.capture}.pcap"`); expect(r.rawPayload.readUInt32BE(0)).toBe(0xa1b2c3d4)
+    expect((await app.inject({ url: file })).statusCode).toBe(401); expect((await c.get('/api/captures/constructor')).status).toBe(404); expect((await c.get('/api/captures/..%2f..%2fpackage.json')).status).toBe(404)
   })
 })
 

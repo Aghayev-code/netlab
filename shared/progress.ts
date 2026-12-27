@@ -10,7 +10,7 @@
  *
  * Because state is derived, content can be inserted or reordered without migrations and can never contradict itself.
  */
-export type StepKind = 'theory' | 'check' | 'practice' | 'lab' | 'challenge' | 'exam'
+export type StepKind = 'theory' | 'check' | 'practice' | 'lab' | 'challenge' | 'exam' | 'field'
 export interface StepRef { id: string; kind: StepKind }
 export interface StageRef { id: string; module: string; sub: string; steps: StepRef[] }
 export type State = 'locked' | 'open' | 'started' | 'done'

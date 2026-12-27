@@ -74,6 +74,29 @@ Each submodule needs at least two lessons and ends with a challenge (a quiz or a
 
 Add the lab to `content/labs2.ts` and a reference solution to `tests/solutions.ts`. The tests insist that every lab is unsolved at the start and solved by its reference solution.
 
+## Plain words
+
+`content/plain/<module-id>.md` holds one line for every `###` theory section, in the same order. `@example` sections have none.
+
+    == submodule-slug/lesson-slug
+    The idea in simple words. || An example from everyday life.
+
+A missing lesson or a different number of lines stops the server at start-up.
+
+## Labs with real tools
+
+`content/field/<module-id>.md`. The lab is done on the learner's own computer; the questions check what was found.
+
+    %% slug | Title | minutes | tools, separated by commas | capture id (optional)
+    Introduction
+    @steps
+    1. Numbered steps
+    @plain Simple words || Everyday example
+    @quiz
+    (questions)
+
+Tools and download pages are in `shared/realtools.ts`, capture files are generated in `shared/field-captures.ts`. `tests/field.test.ts` opens each capture with `tshark` (skipped if it is not installed) and compares every typed answer with what it reads, so a new typed question needs an entry in `TYPED`.
+
 ## Outline file
 
     %% slug | Submodule title | Summary

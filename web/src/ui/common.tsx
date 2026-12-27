@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useState } from 'react'
+import { ArrowLeft } from 'lucide-react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import type { ModuleView, StageLink } from '../../../shared/api.ts'
+import type { ModuleView, Plain, StageLink } from '../../../shared/api.ts'
 import type { State } from '../../../shared/progress.ts'
 import { api, type ApiFailure } from '../api.ts'
+import { Inline } from './Markdown.tsx'
 
 export function useApi<T>(url: string) {
   const [s, setS] = useState<{ url: string; data?: T; error?: ApiFailure }>({ url })
@@ -23,5 +25,9 @@ export function Faceplate({ m, big }: { m: ModuleView; big?: boolean }) {
 }
 export const moduleState = (m: ModuleView) => (m.ready ? STATE[m.state] : 'In preparation')
 export const stageKind = (s: { kind: StageLink['kind']; lab?: boolean }) => (s.kind === 'exam' ? 'Final assessment' : s.kind === 'challenge' ? 'Challenge' : s.lab ? 'Lesson with lab' : 'Lesson')
-export const KIND: Record<string, string> = { check: 'Knowledge check', practice: 'Practice', lab: 'Lab', challenge: 'Challenge', exam: 'Final assessment', theory: 'Theory' }
+export const KIND: Record<string, string> = { check: 'Knowledge check', practice: 'Practice', lab: 'Lab', challenge: 'Challenge', exam: 'Final assessment', theory: 'Theory', field: 'Real-tool lab' }
+export const attemptLink = (r: { stage: string; kind: string }) => (r.kind === 'field' ? `/${r.stage}` : `/learn/${r.stage}?step=${r.kind}`)
+/** A visible way back to the page above. Always the same target, whatever the browser history holds. */
+export const Back = ({ to, children }: { to: string; children: ReactNode }) => <p className="back"><Link className="btn small" to={to}><ArrowLeft aria-hidden="true" /> {children}</Link></p>
+export const PlainNote = ({ p }: { p: Plain }) => <aside className="plain"><p><b>In plain words</b> <Inline text={p.simple} /></p><p><b>From everyday life</b> <Inline text={p.example} /></p></aside>
 export const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })

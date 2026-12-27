@@ -1,0 +1,105 @@
+== qos/classification-queuing
+Priority helps only when there is a queue. It creates no extra capacity. || At an empty till “let me go first” makes no difference.
+Voice needs punctuality, files need quantity. Each class gets what matters to it. || Ice cream has to arrive quickly, gravel may take its time.
+Mark at the entrance, where you know the device, and trust the mark from then on. || At the hospital entrance you get a coloured wristband. Nobody examines you again at each door.
+Different queues: one for all, one always first, or shares for each. || One queue, a lane for emergencies, or “three from the left, one from the right”.
+The priority lane must remain small, otherwise it is no longer one. || If every second car has a blue light, no ambulance gets through.
+== qos/shaping-policing
+One lets the surplus wait, the other throws it away. || “Please wait outside” or “sorry, full” – the club can do either.
+Slow down yourself before the provider does it blindly. || Better to brake yourself before the bend than to be braked by the wall.
+What has already arrived you can no longer sort. Only the sender can go slower. || You cannot tidy the letter box before the postman throws everything in.
+Give an early warning before the queue is full. || The petrol lamp comes on before the tank is empty and not after that.
+== mpls/labels-lsp
+The first router sticks on a label, and the others look only at the label. || At the airport the suitcase gets a strip with a code. Nobody reads your address after that.
+The core needs no knowledge about customers and can steer traffic deliberately. || The baggage belt does not know who you are. That is exactly why it works for everyone.
+Different protocols distribute the labels. Newer ones do with fewer. || The luggage tags are printed by the airline, by the airport, or already at home.
+Several labels: the outer one leads through the network, the inner one to the customer. || The container has a number for the ship, the box inside one for the shop.
+== mpls/l3vpn-te
+Two customers may use the same addresses, because an extra number keeps them apart. || Two classes both have a pupil number 7. With the class name in front, it is clear.
+The packet gets two labels, crosses the core, and is ordinary again at the end. || Your letter travels in the bag to Rome, in the box for the south, and there it is again just a letter.
+Traffic can be led over a longer but free way. || The navigation app sends some of the cars over the country road, though the motorway would be shorter.
+== sd-wan/overlay-selection
+Several lines are used at once, and the best one at the moment is chosen for each application. || For the date you take the taxi, for the shopping the bus, depending on what is running well today.
+A rule says: which program, which quality, which order, and what if nothing is good enough. || “Take the train. If it is more than ten minutes late, the bus. If neither runs, ring me.”
+The device is only plugged in and fetches its settings by itself. || A new phone: log in, and your contacts are there.
+It makes no bad line good, and two cables in one trench are still one. || Two umbrellas do not help if both are in the same lost bag.
+== sd-wan/migration-mpls
+Include everything: licences, second line, work. Only then compare. || The printer is cheap. Then you look at the price of the ink.
+Step by step: first the centre, then a few branches, then the rest. || You put one toe in the water first and do not jump in with your clothes on.
+During the change both worlds exist. Watch out for loops, sizes and forgotten exceptions. || While the kitchen is being rebuilt you cook in the living room, and somebody always trips over a cable.
+Agree beforehand when it is a success. || Before the diet you write down your weight. Afterwards everybody would otherwise remember a different one.
+== vxlan-evpn/vxlan
+VLANs run out of numbers, block links and become too large. VXLAN solves this with a tunnel over IP. || The old block of flats has three-digit door numbers. For a whole city that is not enough.
+A complete frame travels inside an IP packet, with a number for its network. || The whole car stands on the ferry, including its number plate and passengers.
+The wrapping needs 50 bytes. So the network below must allow larger packets. || If you put the picture in a frame, it no longer fits in the same box.
+The local VLAN number and the global number are linked at each switch. || In every branch the drawer is a different one, but the article number is the same everywhere.
+== vxlan-evpn/evpn
+Instead of asking everybody, the switches tell each other who is where. || The school sends round a class list. Nobody has to shout “Is Tom with you?” any more.
+Different messages: where a device is, who takes part, which networks there are. || On the notice board: who lives where, who is coming to the party, which rooms are open.
+Every switch is the gateway, with the same address. So nobody has to take a detour. || On each floor there is a coffee machine instead of only one in the basement.
+== datacenter-fabrics/clos-ecmp
+In the past traffic went mostly out and in, today mostly from server to server. The old design is too narrow for that. || The road to the town centre is wide, but now everyone wants to go from suburb to suburb.
+Every lower switch is connected to every upper one. So every way is equally long. || From each village there is a road to each market. Wherever you go, you change only once.
+Each connection is assigned to a way by calculation. One alone cannot use several. || Each family takes one of the four doors. It does not split up.
+If one of four upper switches fails, a quarter of the capacity is missing, but nothing is cut off. || With four tills, one closed is annoying. With only one, it is a disaster.
+== datacenter-fabrics/sizing
+Count server ports, uplinks and the ratio between them. || How many guests, how many waiters, how many tables per waiter?
+The number of ports on the upper switch limits the size of the whole thing. || The power strip has six sockets. No matter how large the room is, there will be six devices.
+Consider also a failure, the optics, the cables and the power. || With the car you also count tax, insurance and tyres.
+== cloud-networking/vpc
+In the cloud there are the same things as in your building, only with other names. || In another country the supermarket has different brands, but milk is still milk.
+A subnet is public because of its route, not because of its name. || A door with the sign “exit” that leads to a wall is no exit.
+Go through five points in order: route, address, group, list, program. || Television dark: plug, socket, remote control, input, channel.
+One protects the single machine and remembers, the other protects the subnet and forgets. || The flat door knows its residents. The gate in the yard checks everyone each time, in both directions.
+What goes out costs money. So the design decides on the bill. || With the mobile tariff calls within the family are free, abroad they are expensive. You choose accordingly.
+== cloud-networking/hybrid
+Over the Internet quickly and cheaply, or by a line of your own, steadily and expensively. || Bus or company car: one is available today, the other you order.
+If A knows B and B knows C, A still does not reach C. A hub connects them all. || My friend’s friend does not have my key. For that, we would need a common caretaker.
+If both use the same addresses, it does not work. Plan the ranges before clicking. || Two trains with the same number at the same platform. Nobody gets on the right one.
+Names must be found from both sides. This is often forgotten. || Two companies merge, but each still has only its own phone book.
+== sdn/planes
+Three tasks: forward, decide, operate. In SDN the deciding moves to one central place. || In the past each traffic light decided for itself. Now there is a control centre that sees the whole city.
+Switches get simple rules: if this, then that, with an order. || A recipe card: “If the light is red: stop. Otherwise: go.”
+In practice there are controllers that set up normal devices, in many different forms. || Hardly anyone builds a self-driving car. But nearly everyone has a parking assistant.
+You say what you want, and the controller works out how. || You tell the taxi driver “to the station” and not “second left, then right”.
+== sdn/controller-failure
+If the controller fails, the network usually goes on. It just cannot be changed. || If the architect is on holiday, the house still stands. You only cannot extend it.
+If every new connection has to ask, the centre is quickly overloaded. || If every employee had to ask the boss before each phone call, nobody would work any more.
+Several controllers vote, and they need a majority. So take three or five. || With two people voting there is a tie. With three someone always wins.
+One wrong click now reaches all devices at once. So: preview, stages, a way back. || An e-mail “to all” with a mistake is read by all. Send it to yourself first.
+== network-automation/data-apis
+The same data can be written in different ways. Programs need it orderly. || A recipe as a list or as a table: the cake is the same.
+A few verbs are enough: read, create, replace, change, delete. || With a list of contacts you do nothing else either.
+A short script does the same thing on all devices and never forgets one. || You write the invitation once and let the computer print the names.
+You describe the target, not the steps. If it is already right, nothing happens. || The thermostat is set to 21 degrees. If it is already warm enough, the heating stays off.
+Begin with reading. It harms nothing and shows results at once. || As an apprentice you watch first and hand over the tools before you do the wiring yourself.
+Passwords do not belong in the script but in a safe. || You do not write the PIN on the bank card.
+== network-automation/source-of-truth
+Decide on one place that is right. Everything else is only a copy. || On which calendar does the dentist’s appointment count: the phone, the fridge, or Dad’s memory?
+Every change takes the same way: proposal, automatic check, second person, try out, apply. || A new dish: idea, tasting, second cook, small portion, and then onto the menu.
+If you do not confirm, the device goes back by itself. That saves you if you lock yourself out. || The alarm clock rings again after five minutes unless you really switch it off.
+Compare target and reality every night. Differences are either mistakes or missing knowledge. || In the evening you compare the till with the receipts and not only at the end of the year.
+== container-networking/bridges-namespaces
+In a computer with many virtual machines there is a switch made of software. || In a department store with many shops you do not go out into the street to change from one to the other.
+A container is a normal program that sees only its own small network world. || A child in a play tent: it has its own house, though it is in the living room.
+With -p you connect a port of the computer to one of the container. Think about who may use it. || You cut a cat flap in the door. The neighbour’s cat can come in too.
+Use names, because the addresses change every time. || You look for your friend at the festival by name and not by “third tent on the left”, for tents move.
+In a container “localhost” means itself and not the computer around it. || “At my place” means something different for each person who says it.
+A few commands let you look inside the container’s network. || A small window in the oven door: you see what is happening without opening it.
+== container-networking/kubernetes
+Every pod has its own address and reaches every other one directly. How, a plug-in takes care of. || Everyone in the company has a direct extension. How the lines run does not interest anyone.
+A service has a fixed name in front of pods that come and go. || “Table service” stays, even if a different waiter is working today.
+From outside, a request passes several stations, each with its own task. || Main gate, reception, department, person: that is how a visitor gets to your desk.
+By default everyone may talk to everyone. Rules have to be added. || A new open-plan office without doors: nice, until someone discusses salaries.
+Search from the inside out: pod, service, name, entrance. || No light on the balcony: first the bulb, then the switch, then the fuse, and not the other way round.
+== resilience-capstone/availability
+Each additional nine costs much more. Short repairs help as much as rare faults. || A car that breaks down rarely, or a garage round the corner that is quick: both get you to work.
+In a chain all must work. So the whole is worse than its weakest part. || Bus, train, underground: if one is late, you are late.
+Two in parallel are far better, because both would have to fail at the same time. || Two alarm clocks: it is very unlikely that both fail on the same morning.
+This is true only if they do not share a cause. || Both alarm clocks are plugged into the same socket. In a power cut both are silent.
+If each line is more than half full, one alone is not enough. || Two people carry a wardrobe. If one lets go, the other cannot hold it.
+== resilience-capstone/failure-domains
+Borders keep a fault small. || Fire doors in the corridor: one room burns, but not the hotel.
+Simple solutions fail less often and can be repaired at night. || A bicycle can be mended by the roadside, a sports car cannot.
+Test the reserve by really pulling the cable, announced and in daylight. || Whether the spare tyre has air in it, you do not want to find out in the rain on the motorway.
+Before the panel explain why you decided this way and what you left out. || The architect does not say “here is a wall” but why it stands there and not somewhere else.

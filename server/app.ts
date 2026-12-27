@@ -7,6 +7,7 @@ import { existsSync } from 'node:fs'
 import { z } from 'zod'
 import type { Course } from '../content/load.ts'
 import type { AdminDetail, AdminUser, AdminUsers, User } from '../shared/api.ts'
+import { FIELD_CAPTURES, fieldPcap } from '../shared/field-captures.ts'
 import type { LabSubmission } from '../shared/labs.ts'
 import { createSession, dropAllSessions, dropOtherSessions, dropSession, DUMMY, hashPassword, Limiter, SESSION_DAYS, sessionUser as storedUser, temporaryPassword, verifyPassword } from './auth.ts'
 import type { Db } from './db.ts'
@@ -98,6 +99,13 @@ export async function buildApp({ db, course, webDir, secure, trustProxy, clientI
   app.get('/api/path', async (req) => learn.path(learner(await auth(req))))
   app.get('/api/history', async (req) => learn.history((await auth(req)).id))
   app.get<{ Querystring: { id?: string } }>('/api/stage', async (req) => learn.stage(learner(await auth(req)), String(req.query.id ?? '')))
+  app.get<{ Querystring: { id?: string } }>('/api/field', async (req) => learn.field(learner(await auth(req)), String(req.query.id ?? '')))
+  app.get<{ Params: { file: string } }>('/api/captures/:file', async (req, rep) => {
+    await auth(req)
+    const id = req.params.file.replace(/\.pcap$/, '')
+    if (!Object.hasOwn(FIELD_CAPTURES, id)) throw new ApiError(404, 'not_found', 'This capture does not exist.')
+    return rep.type('application/vnd.tcpdump.pcap').header('Content-Disposition', `attachment; filename="netlab-${id}.pcap"`).send(Buffer.from(fieldPcap(id)))
+  })
   app.post<{ Querystring: { id?: string } }>('/api/step/:kind', async (req) => {
     const u = await auth(req), id = String(req.query.id ?? ''), kind = (req.params as { kind: string }).kind
     limit(submits, u.id)

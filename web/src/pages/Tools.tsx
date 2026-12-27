@@ -2,7 +2,7 @@ import { Link, useParams } from 'react-router-dom'
 import type { DeviceType } from '../../../shared/sim/types.ts'
 import { FIGURES } from '../figures/index.tsx'
 import { useWorkspace, Workspace } from '../sim/Workspace.tsx'
-import { Loading, useTitle } from '../ui/common.tsx'
+import { Back, Loading, useTitle } from '../ui/common.tsx'
 
 const ALL: [string, [string, string, string][]][] = [
   ['Build and test', [['sandbox', 'Network sandbox', 'Place devices, cable and configure them, then test with real commands. Saved to your account.'], ['flow', 'Packet flow visualiser', 'Send a ping or web request through a ready-made network and follow every frame.'], ['terminal', 'Troubleshooting terminal', 'ping, tracert, ipconfig, ip, arp, nslookup, netstat and ss on simulated hosts and routers.']]],
@@ -19,7 +19,7 @@ export function Tool() {
   if (!t) return <div className="panel failure"><h1>Tool not found</h1><Link className="btn primary" to="/tools">All tools</Link></div>
   const sim = ['sandbox', 'flow', 'terminal'].includes(id)
   return (
-    <div className="page wide"><p className="crumbs"><Link to="/tools">Tools</Link> › {t[1]}</p><header className="page-head"><h1>{t[1]}</h1><p className="muted">{t[2]}</p></header>
+    <div className="page wide"><Back to="/tools">All tools</Back><header className="page-head"><h1>{t[1]}</h1><p className="muted">{t[2]}</p></header>
       {id === 'sandbox' ? <Sandbox /> : <div className="figure"><F opts={id === 'osi' ? { mode: 'compare' } : {}} /></div>}
       {sim && <SimNote />}
     </div>

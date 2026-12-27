@@ -1,0 +1,83 @@
+%% ipv6-join | Wireshark: a PC joins an IPv6 network | 30 | wireshark | ipv6-join
+Nobody configured anything, and after two seconds the PC has a global address. Follow how it happened.
+@steps
+1. Open the file. In packet 1, look at the source address. Why can it not have one yet?
+2. Read the target address in packet 1. The PC asks whether someone else already uses it.
+3. Packet 2 asks for routers, packet 3 answers. Open packet 3 down to *ICMPv6 Option (Prefix information)*.
+4. In the same packet read *MTU* and the two flags *Managed* and *Other*.
+5. Packet 4 checks the new global address. Compare its second half with the first address.
+6. Packets 5 and 6 replace what ARP does in IPv4. Note the *Hop Limit* of all these messages.
+7. Filter for `icmpv6.type == 134` to see only router advertisements.
+@plain The router announces the first half of the address, and the PC adds the second half itself. || You move into a new house. The sign at the street corner tells you the street; the number on the door you choose yourself, after asking whether it is taken.
+@quiz
+?input From which source address is the very first packet sent?
++ ::
+= The unspecified address. The PC may not use its own before the check is finished.
+?input Which prefix does the router announce? Give it with its length.
++ 2001:db8:50:1::/64
+= The option “Prefix information” in packet 3.
+?input Which hop limit do all neighbour discovery messages have?
++ 255
+= A router would subtract one. 255 proves that the sender is on the same link.
+?input Which MTU does the router announce?
++ 1492
+= A typical value for DSL with PPPoE.
+
+%% own-ipv6 | Command line: do you have IPv6? | 15 | terminal, browser
+@steps
+1. Show your addresses: `ipconfig` or `ip -6 addr` or `ifconfig`.
+2. Mark `fe80::` (link-local), `fd…` (unique local) and `2…` or `3…` (global). Often there are several global ones.
+3. Show the neighbours: Windows `netsh interface ipv6 show neighbors`, Linux `ip -6 neigh`, macOS `ndp -an`.
+4. Try `ping -6 example.com` on Windows and Linux, `ping6 example.com` on macOS.
+5. Compare with `ping -4 example.com`.
+6. In the browser, open the developer tools, *Network*, and show the column *Remote address*. Which sites are reached over IPv6?
+@plain Many networks speak both languages, and the computer chooses one without telling you. || A family that speaks two languages at home: you only notice which one they are using if you listen.
+@quiz
+? You only see addresses that begin with fe80. What does that mean?
++ IPv6 works on your own link, but no router has announced a prefix
+- You have full IPv6 access to the Internet
+- IPv6 is switched off :: Then there would be no fe80 address either.
+- The address was given by DHCP
+= Link-local addresses are created without any router.
+? Why does a computer often have two global addresses with the same prefix?
++ One is stable, the other changes regularly to protect privacy
+- One is for sending, the other for receiving
+- One of them is wrong
+- One belongs to the router
+= Outgoing connections normally use the temporary one.
+? Sites load slowly at first, then normally. `ping -6` fails, `ping -4` works. What do you suspect?
++ IPv6 is configured but does not work, and programs try it first
+- The DNS server is slow
+- IPv4 is overloaded
+- The browser is out of date
+= A half-working IPv6 is worse than none.
+
+%% packet-tracer-slaac | Packet Tracer: let the router hand out the prefix | 30 | packettracer
+@steps
+1. Connect two PCs, a switch and a **2911** router.
+2. On the router: `configure terminal`, `interface g0/0`, `ipv6 address 2001:db8:10:1::1/64`, `no shutdown`.
+3. On PC0: **IP Configuration › IPv6 › Automatic**. Wait. It gets no global address.
+4. Now on the router in global mode: `ipv6 unicast-routing`. Set PC0 to automatic again.
+5. Read its address and its gateway. What kind of address is the gateway?
+6. Repeat on PC1 and ping between the PCs, then the router: `ping 2001:db8:10:1::1`.
+7. On the router: `show ipv6 interface brief` and `show ipv6 neighbors`.
+@plain One missing line, and the router keeps silent although its own address is right. || The new teacher stands in the classroom but has not introduced themselves. Nobody knows whom to ask.
+@quiz
+? Why did PC0 get no address in step 3?
++ Without `ipv6 unicast-routing` the router sends no router advertisements
+- The prefix must be shorter than /64
+- The PC needs a DHCPv6 server :: SLAAC works without one.
+- The switch does not support IPv6
+= The interface is configured, but the device does not act as an IPv6 router yet.
+? Which kind of address does the PC use as its gateway?
++ The router’s link-local address
+- 2001:db8:10:1::1
+- The multicast address ff02::1
+- The router’s IPv4 address
+= It comes from the source address of the router advertisement.
+? What does `show ipv6 neighbors` correspond to in IPv4?
++ To the ARP table
+- To the routing table
+- To the MAC table of the switch
+- To the DHCP leases
+= It lists IPv6 addresses with their MAC addresses.

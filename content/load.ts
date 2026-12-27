@@ -5,19 +5,22 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { hash, type Question } from '../shared/questions.ts'
-import type { Fig, OutlineLesson, TheorySection } from '../shared/api.ts'
+import type { Fig, OutlineLesson, Plain, TheorySection } from '../shared/api.ts'
 import type { StepKind } from '../shared/progress.ts'
 import { CURRICULUM, type ModuleMeta } from './curriculum.ts'
 import { LABS } from './labs.ts'
 import { PASS } from './policy.ts'
+import { FIELD_CAPTURES } from '../shared/field-captures.ts'
+import { REAL_TOOLS } from '../shared/realtools.ts'
 
 export interface Step { id: string; kind: StepKind; title: string; threshold: number; sections?: TheorySection[]; goals?: string[]; terms?: [string, string][]; intro?: string; fig?: Fig; questions?: Question[]; lab?: string }
 export interface Stage { id: string; kind: 'lesson' | 'challenge' | 'exam'; title: string; minutes: number; module: string; sub: string; steps: Step[] }
 export interface Sub { id: string; title: string; summary: string; stages: Stage[]; outline?: { lessons: OutlineLesson[]; practice: string } }
 export interface Module extends ModuleMeta { ready: boolean; subs: Sub[]; exam?: Stage }
-export interface Course { modules: Module[]; stages: Stage[]; byStage: Map<string, Stage>; byStep: Map<string, { stage: Stage; step: Step }> }
+export interface FieldLab { id: string; module: string; title: string; minutes: number; tools: string[]; capture?: string; intro: string; how: string; plain: Plain; step: Step }
+export interface Course { fields: Map<string, FieldLab>; modules: Module[]; stages: Stage[]; byStage: Map<string, Stage>; byStep: Map<string, { stage: Stage; step: Step }> }
 
-const STEP_TITLE: Record<StepKind, string> = { theory: 'Learn', check: 'Knowledge check', practice: 'Practise', lab: 'Lab', challenge: 'Challenge', exam: 'Final assessment' }
+const STEP_TITLE: Record<StepKind, string> = { theory: 'Learn', check: 'Knowledge check', practice: 'Practise', lab: 'Lab', challenge: 'Challenge', exam: 'Final assessment', field: 'What did you find?' }
 
 export function parseFig(s: string, caption?: string): Fig {
   const [name, ...rest] = s.trim().split(/\s+/)
@@ -146,10 +149,39 @@ function parseOutline(meta: ModuleMeta, src: string): Module {
   return { ...meta, ready: false, subs }
 }
 
+const plainText = (s: string, where: string): Plain => { const [simple, example, ...more] = s.split('||').map((x) => x.trim()); if (!simple || !example || more.length) throw new Error(`${where}: expected “plain words || everyday example”, got “${s.slice(0, 60)}”`); return { simple, example } }
+/** content/plain/<module>.md: one line per theory section, in the order of the sections. */
+function addPlain(mod: Module, src: string) {
+  const lessons = new Map(mod.subs.flatMap((s) => s.stages.filter((x) => x.kind === 'lesson').map((x) => [x.id.slice(mod.id.length + 1), x] as const)))
+  for (const part of src.split(/^== /m).slice(1)) {
+    const [id, ...rest] = part.split('\n').map((x) => x.trim()), lines = rest.filter(Boolean), l = lessons.get(id)
+    if (!l) throw new Error(`plain/${mod.id}: unknown or repeated lesson ${id}`)
+    const secs = l.steps[0].sections!.filter((s) => !s.title.startsWith('In practice'))
+    if (secs.length !== lines.length) throw new Error(`plain/${mod.id}: ${id} has ${secs.length} sections, but ${lines.length} explanations`)
+    secs.forEach((s, i) => { s.plain = plainText(lines[i], `plain/${id}`) }); lessons.delete(id)
+  }
+  if (lessons.size) throw new Error(`plain/${mod.id}: missing ${[...lessons.keys()].join(', ')}`)
+}
+/** content/field/<module>.md: labs with real programs. */
+function parseField(module: string, src: string): FieldLab[] {
+  return src.split(/^%% /m).slice(1).map((chunk) => {
+    const [head, ...lines] = chunk.split('\n'), [slug, title, min, tools, capture] = head.split('|').map((x) => x.trim()), id = `field/${module}/${slug}`, part = (a: string, b?: string) => { const i = a ? lines.indexOf(a) + 1 : 0, j = b ? lines.findIndex((l) => l.startsWith(b)) : lines.length; if ((a && !i) || j < i) throw new Error(`${id}: ${a || b} missing`); return lines.slice(i, j) }
+    const list = tools.split(',').map((x) => x.trim()), plain = lines.find((l) => l.startsWith('@plain '))
+    for (const t of list) if (!REAL_TOOLS[t]) throw new Error(`${id}: unknown tool ${t}`)
+    if (capture && FIELD_CAPTURES[capture]?.module !== module) throw new Error(`${id}: unknown capture ${capture}`)
+    if (!plain) throw new Error(`${id}: @plain missing`)
+    const questions = parseQuestions(part('@quiz'), `${id}#field`)
+    return { id, module, title, minutes: +min, tools: list, capture: capture || undefined, intro: part('', '@steps').join('\n').trim(), how: part('@steps', '@plain').join('\n').trim(), plain: plainText(plain.slice(7), id), step: { id: `${id}#field`, kind: 'field', title: STEP_TITLE.field, threshold: PASS.field, questions } }
+  })
+}
+
 export function loadCourse(dir: string): Course {
   const modules = CURRICULUM.map((meta) => {
     const full = join(dir, 'modules', `${meta.id}.md`), out = join(dir, 'outline', `${meta.id}.md`)
-    return existsSync(full) ? parseModule(meta, readFileSync(full, 'utf8')) : parseOutline(meta, readFileSync(out, 'utf8'))
+    if (!existsSync(full)) return parseOutline(meta, readFileSync(out, 'utf8'))
+    const mod = parseModule(meta, readFileSync(full, 'utf8'))
+    addPlain(mod, readFileSync(join(dir, 'plain', `${meta.id}.md`), 'utf8'))
+    return mod
   })
   const stages = modules.flatMap((m) => [...m.subs.flatMap((s) => s.stages), ...(m.exam ? [m.exam] : [])])
   const byStage = new Map<string, Stage>(), byStep = new Map<string, { stage: Stage; step: Step }>(), qs = new Set<string>()
@@ -162,5 +194,6 @@ export function loadCourse(dir: string): Course {
       for (const q of step.questions ?? []) { if (qs.has(q.id)) throw new Error(`duplicate question ${q.prompt}`); qs.add(q.id) }
     }
   }
-  return { modules, stages, byStage, byStep }
+  const fields = new Map(modules.filter((m) => m.ready).flatMap((m) => parseField(m.id, readFileSync(join(dir, 'field', `${m.id}.md`), 'utf8'))).map((f) => [f.id, f]))
+  return { modules, stages, byStage, byStep, fields }
 }

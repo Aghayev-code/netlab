@@ -15,7 +15,7 @@ const browser = await chromium.launch(), SHOTS = process.env.SHOTS, problems: st
 const open = async (o = {}) => { const c = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce', deviceScaleFactor: +(process.env.SCALE ?? 1), ...o }), p = await c.newPage(); p.setDefaultTimeout(8000); p.on('pageerror', (e: Error) => problems.push(`${p.url()}: ${e.message}`)); p.on('console', (m: any) => { if (m.type() === 'error' && !/40[139]/.test(m.text())) problems.push(`${p.url()}: ${m.text()}`) }); return p }
 const page = await open(), log = (s: string) => console.log(`ok  ${s}`)
 const shot = async (n: string, p = page, full = false) => { if (SHOTS) await p.screenshot({ path: join(SHOTS, `${n}.png`), fullPage: full }) }
-const bank = new Map<string, Question>(course.stages.flatMap((s) => s.steps.flatMap((x) => x.questions ?? [])).map((q) => [q.prompt.replace(/[`*]/g, ''), q]))
+const bank = new Map<string, Question>([...course.stages.flatMap((s) => s.steps.flatMap((x) => x.questions ?? [])), ...[...course.fields.values()].flatMap((f) => f.step.questions!)].map((q) => [q.prompt.replace(/[`*]/g, ''), q]))
 /** Answers the visible question set by operating the controls. `right=false` makes the first choice question wrong. */
 async function answer(right = true) {
   let spoil = !right
@@ -72,7 +72,7 @@ try {
   // ---- every page, tool and lesson step renders
   await passUntil('')
   const other = course.modules[7].id
-  const routes: [string, string][] = [['dashboard', '/'], ['path', '/path'], ['module', `/path/${m1.id}`], ['outline', `/path/${other}`], ['labs', '/labs'], ['tools', '/tools'], ['results', '/results'], ['account', '/account'], ...['sandbox', 'flow', 'terminal', 'subnet', 'split', 'vlsm', 'bits', 'transfer', 'seq', 'capture', 'osi', 'encapsulation', 'header', 'import', 'flowtable', 'qos', 'fabric', 'load', 'counter', 'rules', 'zone', 'link', 'airtime', 'drill', 'ipv6', 'wildcard', 'channels'].map((t): [string, string] => [`tool-${t}`, `/tools/${t}`])]
+  const routes: [string, string][] = [['dashboard', '/'], ['path', '/path'], ['module', `/path/${m1.id}`], ['outline', `/path/${other}`], ['labs', '/labs'], ['field', '/field/dns/dns-mix'], ['field-docker', '/field/dns/docker-dns-server'], ['tools', '/tools'], ['results', '/results'], ['account', '/account'], ...['sandbox', 'flow', 'terminal', 'subnet', 'split', 'vlsm', 'bits', 'transfer', 'seq', 'capture', 'osi', 'encapsulation', 'header', 'import', 'flowtable', 'qos', 'fabric', 'load', 'counter', 'rules', 'zone', 'link', 'airtime', 'drill', 'ipv6', 'wildcard', 'channels'].map((t): [string, string] => [`tool-${t}`, `/tools/${t}`])]
   const small = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, storageState: await page.context().storageState() }), tablet = await open({ viewport: { width: 1024, height: 768 }, storageState: await page.context().storageState() })
   const overflow = async (p: any, name: string) => { const o = await p.evaluate((w: number) => document.documentElement.scrollWidth - w, p.viewportSize().width); if (o > 1) problems.push(`${name}: page is ${o}px wider than the screen at ${p.viewportSize().width}px`) }
   await Promise.all(([['', page], ['-mobile', small], ['-tablet', tablet]] as const).map(async ([suffix, p]) => { for (const [n, u] of routes) { await p.goto(base + u); await p.locator('h1').first().waitFor(); await p.waitForFunction(() => !document.querySelector('.loading')); assert.equal(await p.locator('.failure').count(), 0, u); await overflow(p, u); if (suffix !== '-tablet' || ['dashboard', 'tool-sandbox'].includes(n)) await shot(n + suffix, p) } }))
@@ -80,6 +80,17 @@ try {
   const steps = course.stages.flatMap((s) => s.steps.map((x) => [s.id, x.kind] as const)), todo = [...steps]
   const worker = async (o: object) => { const p = await open({ ...o, storageState: await page.context().storageState() }); for (let s = todo.shift(); s; s = todo.shift()) { await p.goto(`${base}/learn/${s[0]}?step=${s[1]}`); await p.locator('.lesson-main .theory, .lesson-main .question, .lesson-main .workspace').first().waitFor(); assert.equal(await p.locator('.failure').count(), 0, s[0]); await overflow(p, s.join('#')) } }
   await Promise.all([worker({}), worker({ viewport: { width: 390, height: 844 } }), worker({}), worker({ viewport: { width: 390, height: 844 } })]); log(`${steps.length} lesson steps render`)
+  // ---- labs with real tools, plain words, ways back
+  const lesson = course.stages.filter((s) => s.kind === 'lesson')[1]; await page.goto(`${base}/learn/${lesson.id}?step=theory`); await page.locator('.theory').waitFor()
+  assert.equal(await page.locator('.plain').count(), lesson.steps[0].sections!.filter((x) => x.plain).length); await page.locator('.plain').first().scrollIntoViewIfNeeded(); await shot('plain')
+  await page.locator('.back a').first().click(); await page.waitForURL(`${base}/path/${lesson.module}`)
+  const back: [string, string][] = [['/tools/subnet', '/tools'], ['/field/dns/dns-mix', '/path/dns'], [`/path/${m1.id}`, '/path']]
+  for (const [from, to] of back) { await page.goto(base + from); await page.locator('.back a').first().click(); await page.waitForURL(base + to) }
+  const field = [...course.fields.values()]
+  for (const f of field) { await small.goto(`${base}/${f.id}`); await small.locator('.question').first().waitFor(); await overflow(small, f.id) }
+  await page.goto(`${base}/${field[0].id}`); const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: /Download netlab-/ }).click()]); assert.equal(dl.suggestedFilename(), `netlab-${field[0].capture}.pcap`)
+  await page.goto(`${base}/tools/import`); await page.getByLabel(/Capture file/).setInputFiles(await dl.path()); await page.getByText(/\d+ of \d+ packets/).waitFor()
+  await page.goto(`${base}/${field[0].id}`); await page.locator('.question').first().waitFor(); await answer(); await page.locator('#outcome.ok').waitFor(); await shot('field-done', page, true); log(`${field.length} real-tool labs, capture download, plain words and back buttons`)
   // ---- tools do what they say
   await page.goto(`${base}/tools/flow`); await page.getByRole('button', { name: 'Send' }).click(); await page.locator('.trace-log li').first().waitFor(); for (let i = 0; i < 9; i++) await page.getByRole('button', { name: 'Next step' }).click(); await shot('flow-running')
   await page.goto(`${base}/tools/subnet`); await page.getByLabel('IPv4 address').fill('172.16.45.200/20'); await page.getByText('172.16.32.0/20').waitFor(); await page.goto(`${base}/tools/vlsm`); await page.getByText('192.168.10.128/26').first().waitFor()
