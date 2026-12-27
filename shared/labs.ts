@@ -1,6 +1,7 @@
 /** Practical lab engine: declarative checks evaluated against a learner's topology by the simulator. */
 import { parseIp, sameSubnet } from './ip.ts'
 import { inVlanList } from './sim/build.ts'
+import { ospfNeighbors } from './sim/control.ts'
 import { Net } from './sim/engine.ts'
 import type { Device, DeviceType, Topology } from './sim/types.ts'
 
@@ -23,6 +24,7 @@ export type Check =
   | { is: 'linked'; a: string; b: string }
   | { is: 'vlan'; dev: string; vlan: number }                       // the switch port this host is plugged into
   | { is: 'trunk'; a: string; b: string; vlans: number[]; not?: number[] } // both ends of the link between two switches agree and carry these VLANs
+  | { is: 'adjacent'; a: string; b: string }                        // OSPF neighbours
   | { is: 'survives'; down?: string; cut?: [string, string]; from: string; to: string } // still reachable after a device or link fails
   | { is: 'static'; dev: string }                                   // address set by hand, not leased
   | { is: 'ran'; dev: string; cmd: string }                         // a command matching this pattern was run on the device
@@ -90,6 +92,10 @@ function run(c: Check, topo: Topology, sub: LabSubmission, taskId: string): stri
         if (yes) return `${e.d.name} ${e.i.id} still carries VLAN ${yes}.`
       }
       return null
+    }
+    case 'adjacent': {
+      const a = dev(c.a), b = dev(c.b); if (!a || !b) return missing(!a ? c.a : c.b)
+      return ospfNeighbors(net, a).some((n) => n.peer.id === b.id) ? null : `${c.a} and ${c.b} are not OSPF neighbours.`
     }
     case 'survives': {
       const t = structuredClone(topo), gone = c.down && dev(c.down)?.id, [x, y] = c.cut?.map((n) => dev(n)?.id) ?? []

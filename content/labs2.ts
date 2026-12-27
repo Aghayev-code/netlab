@@ -265,4 +265,41 @@ export const MORE_LABS: Lab[] = [
     ],
     debrief: 'S4: a loop between R1 and R2. S5: the request arrived, but R4 knew 10.50.0.0/24 instead of 10.50.1.0/24, so there was no way back. S6: a forgotten null route, more specific than the right one. The third one is also affected by the missing return path: whoever repaired S5 first had already solved half of it.',
   },
+  {
+    id: 'ospf-build', title: 'One area, two paths', minutes: 26,
+    scenario: 'Four routers form a ring. The links over R2 are fibre (1 Gbit/s), those over R3 are radio (100 Mbit/s). There are no routes yet. The whole network is to use OSPF in area 0. R4 has a static default route to the provider, ISP.',
+    objectives: ['Bring up OSPF adjacencies', 'Steer paths with cost in both directions', 'Distribute a default route'],
+    start: net().add('pc', 'PC1', 60, 220, { ip: '10.7.1.10/24', gateway: '10.7.1.1' }).add('router', 'R1', 200, 220, { ips: { 'g0/0': '10.7.1.1/24', 'g0/1': '10.255.13.1/30', 'g0/2': '10.255.12.1/30' } }).add('router', 'R2', 370, 90, { ips: { 'g0/0': '10.255.12.2/30', 'g0/1': '10.255.24.1/30' } }).add('router', 'R3', 370, 350, { ips: { 'g0/0': '10.255.13.2/30', 'g0/1': '10.255.34.1/30' } })
+      .add('router', 'R4', 540, 220, { ips: { 'g0/0': '10.255.34.2/30', 'g0/1': '10.255.24.2/30', 'g0/2': '10.7.4.1/24', 'g0/3': '203.0.113.2/30' }, routes: [{ dest: '0.0.0.0/0', nextHop: '203.0.113.1' }] }).add('server', 'SRV', 620, 380, { ip: '10.7.4.10/24', gateway: '10.7.4.1', services: { http: true } })
+      .add('router', 'ISP', 660, 90, { ips: { 'g0/0': '203.0.113.1/30', 'g0/1': '198.51.100.1/24' }, routes: [{ dest: '10.7.0.0/16', nextHop: '203.0.113.2' }] }).add('server', 'WEB', 750, 220, { ip: '198.51.100.7/24', gateway: '198.51.100.1', services: { http: true } })
+      .wire('PC1 R1:g0/0', 'R1:g0/1 R3:g0/0', 'R1:g0/2 R2:g0/0', 'R3:g0/1 R4:g0/0', 'R2:g0/1 R4:g0/1', 'R4:g0/2 SRV', 'R4:g0/3 ISP:g0/0', 'ISP:g0/1 WEB').done(),
+    palette: [], locked: ['PC1', 'SRV', 'ISP', 'WEB'], tools: ['Device settings', 'Terminal'],
+    tasks: [
+      { id: 't1', text: 'Enable OSPF on R1 to R4 and check the neighbours on R1.', checks: [{ is: 'adjacent', a: 'R1', b: 'R2' }, { is: 'adjacent', a: 'R1', b: 'R3' }, { is: 'adjacent', a: 'R4', b: 'R2' }, { is: 'adjacent', a: 'R4', b: 'R3' }, { is: 'ran', dev: 'R1', cmd: '^sh(ow)?\\s+ip\\s+ospf\\s+neighbor' }] },
+      { id: 't2', text: 'With a reference bandwidth of 1 Gbit/s, which costs follow for fibre and radio?', options: ['Fibre 1, radio 10', 'Fibre 10, radio 1', 'Both 1', 'Fibre 1000, radio 100'], checks: [{ is: 'choice', answer: 'Fibre 1, radio 10' }], explain: 'Cost = reference / bandwidth: 1000 / 1000 = 1 and 1000 / 100 = 10.' },
+      { id: 't3', text: 'Set the costs so that PC1 ↔ SRV uses the fibre over R2 in both directions.', hint: 'The cost counts on the outgoing interface. Each radio link has two ends.', checks: [{ is: 'path', from: 'PC1', to: 'SRV', via: ['R1', 'R2', 'R4'] }, { is: 'path', from: 'SRV', to: 'PC1', via: ['R4', 'R2', 'R1'] }] },
+      { id: 't4', text: 'If R2 fails, everything still works over the radio links.', checks: [{ is: 'survives', down: 'R2', from: 'PC1', to: 'SRV' }] },
+      { id: 't5', text: 'PC1 opens the page on WEB. R1, R2 and R3 get no static routes.', hint: 'R4 should advertise its default route.', checks: [{ is: 'http', from: 'PC1', target: 'WEB' }, { is: 'routeCount', dev: 'R1', max: 0 }, { is: 'routeCount', dev: 'R2', max: 0 }, { is: 'routeCount', dev: 'R3', max: 0 }] },
+    ],
+    debrief: 'Not a single route was entered by hand for the internal network, and the backup came for free. If the cost is changed on one side only, the way there uses the fibre and the way back the radio link. A ping does not reveal this; a traceroute from both sides does.',
+  },
+  {
+    id: 'ospf-neighbours', title: 'Five adjacencies, five mismatches', minutes: 26, quietFeedback: true,
+    scenario: 'Six routers in a row, all planned for OSPF area 0, /30 on every link, MTU 1500, advertising towards every neighbour. Not one of the five adjacencies comes up. Each has a different cause. All neighbours can ping each other or nearly so. That proves little.',
+    objectives: ['Compare both ends of a link', 'Recognise five typical mismatches', 'Restore end-to-end reachability'],
+    start: net().add('pc', 'WEST', 70, 380, { ip: '10.61.0.10/24', gateway: '10.61.0.1' }).add('router', 'R1', 70, 200, { ips: { 'g0/0': '10.61.0.1/24', 'g0/1': '10.60.12.1/30' }, ospf: {} }).add('router', 'R2', 205, 120, { ips: { 'g0/0': '10.60.12.2/30', 'g0/1': '10.60.23.1/30' }, ports: { 'g0/0': { area: 1 } }, ospf: {} }).add('router', 'R3', 340, 200, { ips: { 'g0/0': '10.60.23.2/30', 'g0/1': '10.60.34.1/30' }, ports: { 'g0/0': { mtu: 9000 } }, ospf: {} })
+      .add('router', 'R4', 475, 120, { ips: { 'g0/0': '10.60.34.2/29', 'g0/1': '10.60.45.1/30' }, ospf: {} }).add('router', 'R5', 610, 200, { ips: { 'g0/0': '10.60.45.2/30', 'g0/1': '10.60.56.1/30' }, ports: { 'g0/0': { passive: true } }, ospf: {} }).add('router', 'R6', 740, 120, { ips: { 'g0/0': '10.60.56.2/30', 'g0/1': '10.66.0.1/24' } }).add('pc', 'EAST', 740, 380, { ip: '10.66.0.10/24', gateway: '10.66.0.1' })
+      .wire('WEST R1:g0/0', 'R1:g0/1 R2:g0/0', 'R2:g0/1 R3:g0/0', 'R3:g0/1 R4:g0/0', 'R4:g0/1 R5:g0/0', 'R5:g0/1 R6:g0/0', 'R6:g0/1 EAST').done(),
+    palette: [], locked: ['WEST', 'EAST'], tools: ['Terminal', 'Device settings'],
+    tasks: [
+      { id: 't1', text: 'R1 and R2 become neighbours.', checks: [{ is: 'adjacent', a: 'R1', b: 'R2' }] },
+      { id: 't2', text: 'R2 and R3 become neighbours.', checks: [{ is: 'adjacent', a: 'R2', b: 'R3' }] },
+      { id: 't3', text: 'R3 and R4 become neighbours.', checks: [{ is: 'adjacent', a: 'R3', b: 'R4' }] },
+      { id: 't4', text: 'R4 and R5 become neighbours.', checks: [{ is: 'adjacent', a: 'R4', b: 'R5' }] },
+      { id: 't5', text: 'R5 and R6 become neighbours.', checks: [{ is: 'adjacent', a: 'R5', b: 'R6' }] },
+      { id: 't6', text: 'WEST reaches EAST without static routes.', checks: [{ is: 'ping', from: 'WEST', to: 'EAST' }, { is: 'routeCount', dev: 'R1', max: 0 }, { is: 'routeCount', dev: 'R6', max: 0 }] },
+      { id: 't7', text: 'On real routers, one of the five pairs would have hung in ExStart instead of not appearing at all. Which one?', options: ['R2–R3', 'R1–R2', 'R3–R4', 'R4–R5'], checks: [{ is: 'choice', answer: 'R2–R3' }], explain: 'With a different MTU the small hellos get through. Only the exchange of the tables of contents fails.' },
+    ],
+    debrief: 'Area, MTU, prefix length, passive interface, OSPF not enabled: except for the MTU, all of them lead to the same symptom, “no neighbour”. That is why the comparison of both ends, line by line, is quicker than guessing. The simulator shows the settled state only and does not model hello timers or authentication.',
+  },
 ]

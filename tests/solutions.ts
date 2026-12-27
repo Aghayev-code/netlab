@@ -46,6 +46,8 @@ const steps: Record<string, (f: Fix) => unknown> = {
   'branch-backup': (f) => { f.run('BR', 'show ip route').set('LTE', { routes: [{ dest: '10.20.0.0/24', nextHop: '10.255.3.2' }, { dest: '10.20.1.0/24', nextHop: '10.255.2.1' }] }).say('t5', 'Traffic is lost, because the main route stays valid'); f.d('BR').routes!.push({ dest: '10.20.0.0/24', nextHop: '10.255.2.2', distance: 10 }); f.d('HQ').routes!.push({ dest: '10.20.1.0/24', nextHop: '10.255.3.1', distance: 10 }) },
   'vrrp-gateway': (f) => f.port('R1', 'g0/0', { vrrp: { ip: '10.40.0.1', priority: 110, track: 'g0/1' } }).port('R2', 'g0/0', { vrrp: { ip: '10.40.0.1', priority: 100 } }).run('R1', 'show vrrp'),
   'routing-faults': (f) => { f.run('PC1', 'tracert 10.50.4.10').say('t2', 'R1 and R2 send the packets to each other'); const r2 = f.d('R2').routes!; r2.find((r) => r.dest === '10.50.4.0/24')!.nextHop = '10.0.23.2'; f.set('R2', { routes: r2.filter((r) => r.nextHop !== 'null0') }); f.d('R4').routes![0].dest = '10.50.1.0/24' },
+  'ospf-build': (f) => { for (const r of ['R1', 'R2', 'R3']) f.set(r, { ospf: {} }); f.set('R4', { ospf: { originate: true } }).run('R1', 'show ip ospf neighbor').say('t2', 'Fibre 1, radio 10').port('R1', 'g0/1', { cost: 10 }).port('R3', 'g0/0', { cost: 10 }).port('R3', 'g0/1', { cost: 10 }).port('R4', 'g0/0', { cost: 10 }) },
+  'ospf-neighbours': (f) => f.port('R2', 'g0/0', { area: undefined }).port('R3', 'g0/0', { mtu: undefined }).port('R4', 'g0/0', { prefix: 30 }).port('R5', 'g0/0', { passive: undefined }).set('R6', { ospf: {} }).say('t7', 'R2–R3'),
 }
 export const solved = Object.keys(steps)
 export function solve(id: string): LabSubmission { const f = new Fix(id); steps[id](f); return { net: f.t, log: f.log, answers: f.answers } }
