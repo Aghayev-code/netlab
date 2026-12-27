@@ -4,6 +4,7 @@ import { eui64, parse6, short6, solicited6, type6 } from '../shared/ip6.ts'
 import { parseIp, subnetInfo } from '../shared/ip.ts'
 import { PRESETS } from '../shared/presets.ts'
 import { SEQUENCES } from '../shared/protocols.ts'
+import { LABS } from '../content/labs.ts'
 import { Net } from '../shared/sim/engine.ts'
 import { exec } from '../shared/sim/terminal.ts'
 import type { Topology } from '../shared/sim/types.ts'
@@ -62,4 +63,14 @@ describe('helpers', () => {
   })
   it('drill answers are right', () => { let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647; for (const k of Object.keys(DRILLS)) for (let i = 0; i < 300; i++) { const t = drillTask(k, rnd, 17, 30), c = /(\d+\.\d+\.\d+\.\d+)\/(\d+)/.exec(t.text); if (k === 'network') expect(t.answer).toBe(subnetInfo(parseIp(c![1])!, +c![2]).network); if (k === 'fit') { const n = +/\d+/.exec(t.text)![0], p = +t.answer.slice(1); expect(2 ** (32 - p) - 2).toBeGreaterThanOrEqual(n); expect(p === 30 || 2 ** (31 - p) - 2 < n).toBe(true) } expect(sameAnswer(t.answer, t.answer)).toBe(true) } })
   it('every sequence builds for every combination', () => { for (const q of Object.values(SEQUENCES)) { let combos: Record<string, string>[] = [{}]; for (const o of q.options) combos = combos.flatMap((c) => o.values.map(([v]) => ({ ...c, [o.id]: v }))); for (const c of combos) for (const s of q.build(c)) { expect(s.from).toBeLessThan(q.actors.length); expect(s.to).toBeLessThan(q.actors.length) } } })
+})
+
+describe('answers of the Spanning Tree labs', () => {
+  const blocked = (t: Topology) => { const n = new Net(t); return t.links.filter((l) => [l.a, l.b].some(([d, i]) => n.stp.blocked.has(`${d}|${i}`))).map((l) => { const at = [l.a, l.b].find(([d, i]) => n.stp.blocked.has(`${d}|${i}`))!; return `${at[0]}→${(at === l.a ? l.b : l.a)[0]}` }).sort() }
+  it('five switches, before and after', () => {
+    const t = structuredClone(LABS['stp-five'].start)
+    expect(new Net(t).stp.root).toBe('S3'); expect(blocked(t)).toEqual(['S2→S5', 'S4→S2'])
+    t.devices.find((d) => d.id === 'S1')!.stp = 4096; t.devices.find((d) => d.id === 'S2')!.stp = 8192
+    expect(blocked(t)).toEqual(['S4→S2', 'S5→S3'])
+  })
 })

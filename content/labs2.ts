@@ -107,4 +107,37 @@ export const MORE_LABS: Lab[] = [
     ],
     debrief: 'Only PC4 really failed, because its gateway lay outside its own view. The other two faults were hidden by a detour through the router. traceroute between two neighbours is the quickest test: more than zero routers in between means that somebody has the wrong mask.',
   },
+  {
+    id: 'storm-stop', title: 'Stop the storm', minutes: 22, quietFeedback: true,
+    scenario: 'Monday, 8:05: nothing works any more in three buildings. The switches CORE, BLDG-A, BLDG-B and BLDG-C run without Spanning Tree. The link BLDG-A – BLDG-B was laid at the weekend as an additional safeguard. In the conference room, somebody has connected the small unmanaged switch DESK twice. It does not support Spanning Tree and cannot be configured.',
+    objectives: ['Recognise loops from the topology and from frames that return', 'Cut only as much as necessary', 'Make redundancy safe with Spanning Tree'],
+    start: net().add('switch', 'CORE', 380, 90).add('switch', 'BLDG-A', 140, 230).add('switch', 'BLDG-B', 380, 260).add('switch', 'BLDG-C', 630, 230).add('switch', 'DESK', 510, 390)
+      .add('pc', 'ANA', 50, 370, { ip: '10.9.0.11/24' }).add('pc', 'BEN', 280, 390, { ip: '10.9.0.12/24' }).add('pc', 'CIM', 740, 370, { ip: '10.9.0.13/24' }).add('pc', 'GUEST', 640, 460, { ip: '10.9.0.14/24' }).add('server', 'SRV1', 600, 60, { ip: '10.9.0.5/24', services: { http: true } })
+      .wire('CORE BLDG-A', 'CORE BLDG-B', 'CORE BLDG-C', 'BLDG-A BLDG-B', 'BLDG-B DESK', 'BLDG-C DESK', 'BLDG-A ANA', 'BLDG-B BEN', 'BLDG-C CIM', 'DESK GUEST', 'CORE SRV1').done(),
+    palette: [], locked: ['DESK', 'SRV1', 'ANA', 'BEN', 'CIM', 'GUEST'], tools: ['Packet view', 'Terminal', 'Device settings'],
+    tasks: [
+      { id: 't1', text: 'Send a ping from ANA to 10.9.0.5 and look at the hops.', checks: [{ is: 'ran', dev: 'ANA', cmd: '^ping\\s+10\\.9\\.0\\.5' }] },
+      { id: 't2', text: 'How many independent loops does the network contain?', options: ['One', 'Two', 'Three', 'None'], checks: [{ is: 'choice', answer: 'Two' }], explain: 'Five switches need four links for a tree. There are six: two too many.' },
+      { id: 't3', text: 'Remove the loop through DESK. GUEST must remain connected.', hint: 'One of the two cables of DESK is superfluous.', checks: [{ is: 'noLoop' }, { is: 'ping', from: 'GUEST', to: 'SRV1' }, { is: 'ping', from: 'GUEST', to: 'CIM' }] },
+      { id: 't4', text: 'Keep the new link BLDG-A – BLDG-B as a safeguard: with Spanning Tree on the four managed switches and CORE as root.', hint: 'Set a lower priority on CORE than on the others.', checks: [{ is: 'linked', a: 'BLDG-A', b: 'BLDG-B' }, { is: 'root', dev: 'CORE' }, { is: 'noLoop' }, { is: 'ping', from: 'ANA', to: 'BEN' }, { is: 'ping', from: 'ANA', to: 'CIM' }] },
+    ],
+    debrief: 'One cable removed, one kept: whoever pulls both would be safe today and without redundancy tomorrow. Spanning Tree alone would not have helped with DESK, because an unmanaged switch does not take part in it. In practice, BPDU guard on the sockets of the conference room would have limited the event to two ports.',
+  },
+  {
+    id: 'stp-five', title: 'Five switches, one tree', minutes: 24,
+    scenario: 'S1 and S2 are the new core switches, S3, S4 and S5 are on the floors. All links have the cost 19. Somebody once set the priority of S3 to 24576, all others have 32768. The MAC addresses rise with the number of the switch. First calculate on paper, then check with show spanning-tree, and finally place the root properly.',
+    objectives: ['Elect the root by hand', 'Determine root ports and blocked ports', 'Place primary and secondary root'],
+    start: net().add('switch', 'S1', 250, 80, { stp: 32768 }).add('switch', 'S2', 530, 80, { stp: 32768 }).add('switch', 'S3', 120, 290, { stp: 24576 }).add('switch', 'S4', 390, 290, { stp: 32768 }).add('switch', 'S5', 660, 290, { stp: 32768 })
+      .add('pc', 'PC3', 60, 430, { ip: '10.12.0.3/24' }).add('pc', 'PC4', 390, 430, { ip: '10.12.0.4/24' }).add('pc', 'PC5', 720, 430, { ip: '10.12.0.5/24' })
+      .wire('S1 S2', 'S1 S3', 'S1 S4', 'S2 S4', 'S2 S5', 'S3 S5', 'S3 PC3', 'S4 PC4', 'S5 PC5').done(),
+    palette: [], locked: ['PC3', 'PC4', 'PC5'], tools: ['Paper and pencil', 'Terminal', 'Device settings'],
+    tasks: [
+      { id: 't1', text: 'By hand: which switch is root at the beginning?', options: ['S1', 'S2', 'S3', 'S5'], checks: [{ is: 'choice', answer: 'S3' }], explain: 'S3 has the lowest priority. MAC addresses are only compared if priorities are equal.' },
+      { id: 't2', text: 'By hand: which two ends are blocked at the beginning?', options: ['S2 towards S5 and S4 towards S2', 'S1 towards S2 and S4 towards S1', 'S5 towards S2 and S2 towards S4', 'S3 towards S5 and S1 towards S4'], hint: 'Costs to the root: S1 and S5 19, S2 and S4 38. S2 has two equally good paths; the lower bridge ID of the neighbour decides.', checks: [{ is: 'choice', answer: 'S2 towards S5 and S4 towards S2' }], explain: 'S2 takes S1 as its root port because S1 has the lower bridge ID than S5. On the link S2–S5, S5 is nearer to the root. On S2–S4 both have 38, and S2 has the lower ID.' },
+      { id: 't3', text: 'Check your result with show spanning-tree on S2 and S4.', checks: [{ is: 'ran', dev: 'S2', cmd: '^sh(ow)?\\s+span' }, { is: 'ran', dev: 'S4', cmd: '^sh(ow)?\\s+span' }] },
+      { id: 't4', text: 'Make S1 the root and set S2 as its successor. All PCs stay connected.', checks: [{ is: 'root', dev: 'S1' }, { is: 'noLoop' }, { is: 'ping', from: 'PC3', to: 'PC5' }, { is: 'ping', from: 'PC4', to: 'PC5' }] },
+      { id: 't5', text: 'With S1 (4096) as root and S2 (8192) as successor: which way does a frame from PC4 to PC5 take?', options: ['S4 – S1 – S2 – S5', 'S4 – S2 – S5', 'S4 – S1 – S3 – S5', 'S4 – S1 – S5'], checks: [{ is: 'choice', answer: 'S4 – S1 – S2 – S5' }], explain: 'The link S4–S2 is blocked at S4, and S5 reaches the root through S2. The tree guarantees freedom from loops, not the shortest way between two leaves.' },
+    ],
+    debrief: 'Five switches, six links, four active: the arithmetic check always works. Before the change, all traffic between the floors ran through a floor switch; now it runs through the core.',
+  },
 ]
