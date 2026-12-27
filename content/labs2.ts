@@ -521,4 +521,99 @@ export const MORE_LABS: Lab[] = [
     ],
     debrief: 'One port, one rule, and the business kept running. Eradication comes next: reinstall DESK3, change all passwords used on it, close the entry point, and only then restore. In reality, C2 often uses several addresses and names, so block by name in DNS as well.',
   },
+  {
+    id: 'one-pc', title: 'One PC, one service', minutes: 15,
+    scenario: 'NINA cannot open the ERP system (erp.corp.test). OTTO at the next desk can. NINA’s Internet access and the internal DNS server work. Two colleagues have already “checked the firewall”.',
+    objectives: ['Compare a faulty host with a working one', 'Explain why only one destination is affected', 'Change only what is wrong'],
+    start: net().add('pc', 'NINA', 80, 110, { ip: '10.81.1.20/16', gateway: '10.81.1.1', dns: '10.81.1.5' }).add('pc', 'OTTO', 80, 320, { ip: '10.81.1.21/24', gateway: '10.81.1.1', dns: '10.81.1.5' }).add('switch', 'SW1', 250, 210).add('server', 'NS', 250, 60, { ip: '10.81.1.5/24', gateway: '10.81.1.1', services: { dns: { 'erp.corp.test': '10.81.5.10', 'www.example.test': '198.51.100.7' } } })
+      .add('router', 'R1', 430, 210, { ips: { 'g0/0': '10.81.1.1/24', 'g0/1': '10.81.5.1/24', 'g0/2': '198.51.100.1/24' } }).add('server', 'ERP', 660, 110, { ip: '10.81.5.10/24', gateway: '10.81.5.1', services: { http: true } }).add('server', 'WEB', 660, 320, { ip: '198.51.100.7/24', gateway: '198.51.100.1', services: { http: true } })
+      .wire('NINA SW1', 'OTTO SW1', 'NS SW1', 'SW1 R1:g0/0', 'R1:g0/1 ERP', 'R1:g0/2 WEB').done(),
+    palette: [], locked: ['OTTO', 'NS', 'R1', 'ERP', 'WEB'], tools: ['Terminal', 'Device settings', 'Packet view'],
+    tasks: [
+      { id: 't1', text: 'Compare the IP configuration of NINA and OTTO.', checks: [{ is: 'ran', dev: 'NINA', cmd: '^(ipconfig|ip\\s+a)' }, { is: 'ran', dev: 'OTTO', cmd: '^(ipconfig|ip\\s+a)' }] },
+      { id: 't2', text: 'Why does only the ERP system fail for NINA?', hint: 'Would NINA send a packet for 10.81.5.10 to the gateway?', options: ['Because of the mask, NINA considers 10.81.5.10 local and asks by ARP', 'The router has no route to 10.81.5.0/24', 'The DNS server gives NINA a different answer', 'ERP blocks NINA’s address'], checks: [{ is: 'choice', answer: 'Because of the mask, NINA considers 10.81.5.10 local and asks by ARP' }], explain: 'With /16, everything from 10.81.0.0 to 10.81.255.255 is “in the same LAN”. 198.51.100.7 is not, and therefore works.' },
+      { id: 't3', text: 'NINA opens erp.corp.test.', checks: [{ is: 'http', from: 'NINA', target: 'erp.corp.test' }] },
+      { id: 't4', text: 'NINA still reaches the Internet and OTTO, and keeps the address 10.81.1.20.', checks: [{ is: 'http', from: 'NINA', target: 'www.example.test' }, { is: 'ping', from: 'NINA', to: 'OTTO' }, { is: 'pingIp', from: 'OTTO', ip: '10.81.1.20' }] },
+    ],
+    debrief: 'Two outputs side by side, one different number. ERP itself, the firewall and the router were never the problem. Distributing addresses by DHCP prevents this class of fault altogether.',
+  },
+  {
+    id: 'access-faults', title: 'Four faults in the access network', minutes: 22, quietFeedback: true,
+    scenario: 'After a weekend of construction work, the campus is at a standstill. VLAN 10 (10.70.10.0/24) and VLAN 20 (10.70.20.0/24) run across CORE, ACC1 and ACC2. SRV10 and SRV20 are the respective servers. Someone has added a cable between ACC1 and ACC2 “for redundancy”. It may stay, but only safely.',
+    objectives: ['Stop a loop first', 'Check VLANs along the path', 'Verify each repair on its own'],
+    start: net().add('switch', 'CORE', 400, 90, { ports: { 'fa0/1': { mode: 'trunk' }, 'fa0/2': { mode: 'trunk' }, 'fa0/3': { vlan: 10 }, 'fa0/4': { vlan: 20 } } }).add('switch', 'ACC1', 210, 240, { ports: { 'fa0/1': { vlan: 10, up: false }, 'fa0/2': { vlan: 10 }, 'fa0/7': { mode: 'trunk' }, 'fa0/8': { mode: 'trunk' } } }).add('switch', 'ACC2', 590, 240, { ports: { 'fa0/1': { vlan: 10 }, 'fa0/2': { vlan: 20 }, 'fa0/7': { mode: 'trunk', allowed: '10' }, 'fa0/8': { mode: 'trunk', allowed: '10' } } })
+      .add('server', 'SRV10', 280, 40, { ip: '10.70.10.5/24' }).add('server', 'SRV20', 530, 40, { ip: '10.70.20.5/24' }).add('pc', 'ALMA', 110, 390, { ip: '10.70.10.11/24' }).add('pc', 'BORA', 270, 390, { ip: '10.70.20.12/24' }).add('pc', 'CARA', 510, 390, { ip: '10.70.10.13/24' }).add('pc', 'DANA', 680, 390, { ip: '10.70.20.14/24' })
+      .wire('CORE:fa0/1 ACC1:fa0/8', 'CORE:fa0/2 ACC2:fa0/8', 'ACC1:fa0/7 ACC2:fa0/7', 'SRV10 CORE:fa0/3', 'SRV20 CORE:fa0/4', 'ALMA ACC1:fa0/1', 'BORA ACC1:fa0/2', 'CARA ACC2:fa0/1', 'DANA ACC2:fa0/2').done(),
+    palette: [], locked: ['SRV10', 'SRV20', 'ALMA', 'BORA', 'CARA', 'DANA'], tools: ['Terminal', 'Device settings', 'Packet view'],
+    tasks: [
+      { id: 't1', text: 'What do you do first?', options: ['Break the loop', 'Correct BORA’s VLAN', 'Switch on ALMA’s port', 'Restart SRV10'], checks: [{ is: 'choice', answer: 'Break the loop' }], explain: 'As long as frames are circling, no other test result can be trusted.' },
+      { id: 't2', text: 'The network has no loop any more. The additional cable remains connected, with CORE as the root of the Spanning Tree.', checks: [{ is: 'noLoop' }, { is: 'linked', a: 'ACC1', b: 'ACC2' }, { is: 'root', dev: 'CORE' }] },
+      { id: 't3', text: 'ALMA reaches SRV10.', checks: [{ is: 'ping', from: 'ALMA', to: 'SRV10' }] },
+      { id: 't4', text: 'BORA reaches SRV20.', checks: [{ is: 'ping', from: 'BORA', to: 'SRV20' }, { is: 'vlan', dev: 'BORA', vlan: 20 }] },
+      { id: 't5', text: 'DANA reaches SRV20, and CARA still reaches SRV10.', hint: 'show interfaces trunk on ACC2', checks: [{ is: 'ping', from: 'DANA', to: 'SRV20' }, { is: 'ping', from: 'CARA', to: 'SRV10' }] },
+      { id: 't6', text: 'If the cable between CORE and ACC2 fails, DANA still reaches SRV20 over ACC1.', checks: [{ is: 'survives', cut: ['CORE', 'ACC2'], from: 'DANA', to: 'SRV20' }, { is: 'survives', cut: ['CORE', 'ACC1'], from: 'ALMA', to: 'SRV10' }] },
+    ],
+    debrief: 'A loop, a port that was switched off, a wrong access VLAN and an allowed list with a gap. The order matters: a storm distorts everything else. And redundancy only counts if every path carries the same VLANs, which is why the last task tests the failure.',
+  },
+  {
+    id: 'five-sites', title: 'Five sites, seven faults', minutes: 32, quietFeedback: true,
+    scenario: 'Five sites are connected by static routes: HQ in the middle, R2, R3 and R4 directly connected, R5 behind R4. LANs: 10.1.0.0/24 to 10.5.0.0/24. Links: HQ–R2 10.255.0.0/30, HQ–R3 10.255.0.4/30, HQ–R4 10.255.0.8/30, R4–R5 10.255.0.12/30 (the lower address is always on the side closer to HQ). After a change by an external service provider, hardly anything works. Seven faults, no log.',
+    objectives: ['Test there and back separately', 'Read routing tables router by router', 'Prove an MTU fault'],
+    start: net().add('router', 'HQ', 400, 170, { ips: { 'g0/0': '10.1.0.1/24', 'g0/1': '10.255.0.1/30', 'g0/2': '10.255.0.5/30', 'g0/3': '10.255.0.9/30' }, routes: [{ dest: '10.2.0.0/24', nextHop: '10.255.0.2' }, { dest: '10.2.0.128/25', nextHop: '10.255.0.6' }, { dest: '10.4.0.0/24', nextHop: '10.255.0.10' }, { dest: '10.5.0.0/24', nextHop: '10.255.0.10' }] })
+      .add('router', 'R2', 170, 170, { ips: { 'g0/0': '10.2.0.1/24', 'g0/1': '10.255.0.2/30' }, routes: [{ dest: '0.0.0.0/0', nextHop: '10.255.0.3' }] }).add('router', 'R3', 400, 330, { ips: { 'g0/0': '10.3.0.1/24', 'g0/1': '10.255.0.6/30' }, routes: [{ dest: '0.0.0.0/0', nextHop: '10.255.0.5' }], ports: { 'g0/1': { up: false } } })
+      .add('router', 'R4', 580, 170, { ips: { 'g0/0': '10.4.0.1/24', 'g0/1': '10.255.0.10/30', 'g0/2': '10.255.0.13/30' }, routes: [{ dest: '0.0.0.0/0', nextHop: '10.255.0.9' }] }).add('router', 'R5', 700, 310, { ips: { 'g0/0': '10.5.0.1/24', 'g0/1': '10.255.0.14/30' }, routes: [{ dest: '0.0.0.0/0', nextHop: '10.255.0.13' }], ports: { 'g0/1': { mtu: 1300 } } })
+      .add('pc', 'H1', 400, 40, { ip: '10.1.0.10/24', gateway: '10.1.0.1' }).add('pc', 'H2', 60, 290, { ip: '10.2.0.200/24', gateway: '10.2.0.1' }).add('pc', 'H3', 240, 420, { ip: '10.3.0.10/24', gateway: '10.3.0.1' }).add('pc', 'H4', 620, 50, { ip: '10.4.0.10/24', gateway: '10.4.0.1' }).add('pc', 'H5', 560, 430, { ip: '10.5.0.10/24', gateway: '10.5.0.254' })
+      .wire('HQ:g0/0 H1', 'HQ:g0/1 R2:g0/1', 'HQ:g0/2 R3:g0/1', 'HQ:g0/3 R4:g0/1', 'R4:g0/2 R5:g0/1', 'R2:g0/0 H2', 'R3:g0/0 H3', 'R4:g0/0 H4', 'R5:g0/0 H5').done(),
+    palette: [], locked: ['H1', 'H2', 'H3', 'H4'], tools: ['Terminal', 'Device settings', 'Packet view'],
+    tasks: [
+      { id: 't1', text: 'Before you change anything: read the routing table of HQ.', checks: [{ is: 'ran', dev: 'HQ', cmd: '^sh(ow)?\\s+ip\\s+ro' }] },
+      { id: 't2', text: 'H1 and H2 reach each other.', hint: 'Two faults. One is in the way there and concerns only half of the network 10.2.0.0/24.', checks: [{ is: 'ping', from: 'H1', to: 'H2' }, { is: 'ping', from: 'H2', to: 'H1' }] },
+      { id: 't3', text: 'H1 and H3 reach each other.', checks: [{ is: 'ping', from: 'H1', to: 'H3' }, { is: 'ping', from: 'H3', to: 'H1' }] },
+      { id: 't4', text: 'H4 and H5 reach each other.', checks: [{ is: 'ping', from: 'H4', to: 'H5' }, { is: 'ping', from: 'H5', to: 'H4' }] },
+      { id: 't5', text: 'All five sites reach each other: H2 ↔ H5, H3 ↔ H4, H1 ↔ H5.', checks: [{ is: 'ping', from: 'H2', to: 'H5' }, { is: 'ping', from: 'H3', to: 'H4' }, { is: 'ping', from: 'H1', to: 'H5' }, { is: 'ping', from: 'H5', to: 'H3' }] },
+      { id: 't6', text: 'Packets of 1,500 bytes also get from H1 to H5 without fragmentation.', hint: 'ping -f -l 1472', checks: [{ is: 'pingSize', from: 'H1', to: 'H5', size: 1500 }, { is: 'pingSize', from: 'H5', to: 'H1', size: 1500 }] },
+      { id: 't7', text: 'The clean-up: HQ has no more than four static routes, one per remote site.', checks: [{ is: 'routeCount', dev: 'HQ', max: 4 }, { is: 'ping', from: 'H1', to: 'H2' }] },
+    ],
+    debrief: 'A /25 that stole half a network, a default route to a broadcast address, a missing route and an interface that was off, a missing route on R4, a host with the wrong gateway, and an MTU of 1,300. A routing protocol would have avoided four of them. A nightly copy of the routing tables would have shown all of them in one comparison.',
+  },
+  {
+    id: 'ticket-queue', title: 'A morning’s ticket queue', minutes: 26, quietFeedback: true,
+    scenario: '08:30, four tickets. (A) BOSS: “The intranet shows an error since the server was replaced yesterday.” (B) DESK1, DESK2 and others: “No page opens by name.” (C) DESK3, new employee: “I have no network at all.” (D) Customers by telephone: “Your web shop does not open!” (public address 203.0.113.10). INFRA (10.83.0.5) provides DHCP and DNS, INTRA has had the address 10.83.0.81 since yesterday, SHOP is 10.83.0.80.',
+    objectives: ['Order tickets by impact', 'Recognise shared causes', 'Repair at the source instead of on each client'],
+    start: net().add('pc', 'DESK1', 60, 60, { dhcp: true }).add('pc', 'DESK2', 60, 160, { dhcp: true }).add('pc', 'DESK3', 60, 260, { dhcp: true }).add('pc', 'BOSS', 60, 370, { ip: '10.83.0.20/24', gateway: '10.83.0.1', dns: '10.83.0.5' }).add('switch', 'SW1', 260, 210)
+      .add('server', 'INFRA', 260, 50, { ip: '10.83.0.5/24', gateway: '10.83.0.1', services: { dhcp: { start: '10.83.0.100', end: '10.83.0.101', prefix: 24, gateway: '10.83.0.1', dns: '10.83.0.50' }, dns: { 'intra.trade.test': '10.83.0.8', 'www.example.test': '198.51.100.7' } } }).add('server', 'INTRA', 200, 410, { ip: '10.83.0.81/24', gateway: '10.83.0.1', services: { http: true } }).add('server', 'SHOP', 340, 410, { ip: '10.83.0.80/24', gateway: '10.83.0.1', services: { ssh: true } })
+      .add('router', 'R1', 430, 210, { ips: { 'g0/0': '10.83.0.1/24', 'g0/1': '203.0.113.10/29' }, routes: [{ dest: '0.0.0.0/0', nextHop: '203.0.113.9' }], nat: { outside: 'g0/1', overload: true, statics: [{ ext: '203.0.113.10', extPort: 80, int: '10.83.0.80', intPort: 80 }] } }).add('router', 'ISP', 580, 210, { ips: { 'g0/0': '203.0.113.9/29', 'g0/1': '198.51.100.1/24' } }).add('switch', 'NET', 670, 210).add('server', 'WEB', 750, 100, { ip: '198.51.100.7/24', gateway: '198.51.100.1', services: { http: true } }).add('pc', 'CUSTOMER', 750, 320, { ip: '198.51.100.60/24', gateway: '198.51.100.1' })
+      .wire('DESK1 SW1', 'DESK2 SW1', 'DESK3 SW1', 'BOSS SW1', 'INFRA SW1', 'INTRA SW1', 'SHOP SW1', 'SW1 R1:g0/0', 'R1:g0/1 ISP:g0/0', 'ISP:g0/1 NET', 'WEB NET', 'CUSTOMER NET').done(),
+    palette: [], locked: ['DESK1', 'DESK2', 'DESK3', 'BOSS', 'INTRA', 'R1', 'ISP', 'WEB', 'CUSTOMER'], tools: ['Terminal', 'Device settings', 'Packet view'],
+    tasks: [
+      { id: 't1', text: 'In which order do you work?', options: ['D, B, A, C', 'A, B, C, D', 'C, A, B, D', 'A, D, C, B'], checks: [{ is: 'choice', answer: 'D, B, A, C' }], explain: 'Customers and sales first, then everyone in the office, then the intranet, then one person. The loudest or first ticket is not automatically the most important.' },
+      { id: 't2', text: 'Ticket D: CUSTOMER opens the shop at 203.0.113.10.', checks: [{ is: 'http', from: 'CUSTOMER', target: '203.0.113.10' }] },
+      { id: 't3', text: 'Ticket B: DESK1 and DESK2 open www.example.test.', hint: 'The desks are locked: repair where their settings come from.', checks: [{ is: 'http', from: 'DESK1', target: 'www.example.test' }, { is: 'http', from: 'DESK2', target: 'www.example.test' }] },
+      { id: 't4', text: 'Ticket A: BOSS opens intra.trade.test, at its new address.', checks: [{ is: 'resolve', from: 'BOSS', name: 'intra.trade.test', answer: '10.83.0.81' }, { is: 'http', from: 'BOSS', target: 'intra.trade.test' }] },
+      { id: 't5', text: 'Ticket C: DESK3 receives an address and works like the others.', checks: [{ is: 'leased', dev: 'DESK3', cidr: '10.83.0.0/24' }, { is: 'http', from: 'DESK3', target: 'www.example.test' }] },
+      { id: 't6', text: 'Final check: all three desks have leases at the same time, and all addresses are unique.', checks: [{ is: 'leased', dev: 'DESK1' }, { is: 'leased', dev: 'DESK2' }, { is: 'leased', dev: 'DESK3' }, { is: 'uniqueIps' }] },
+    ],
+    debrief: 'A service that was off, a wrong option in the DHCP pool, an outdated DNS record and a pool with two addresses. Three of the four were repaired on INFRA, none on a client. In reality, the desks would only notice the new DNS option when they renew their lease.',
+  },
+  {
+    id: 'final-ten', title: 'Ten hidden faults', minutes: 45, quietFeedback: true,
+    scenario: 'The company has moved, and nothing works. Plan: VLAN 10 staff 10.84.10.0/24, VLAN 20 workshop 10.84.20.0/24, VLAN 30 servers 10.84.30.0/24. R1 routes on a stick (g0/0.10, .20, .30, each address .1), relays DHCP to SRV (10.84.30.5) and translates to 203.0.113.18 (provider .17). SW1 fa0/8 leads to R1, SW1 fa0/7 to SW2. ANN and BEA are staff, CEM is in the workshop. SRV provides DHCP and DNS; FILES (10.84.30.9) is the file server files.move.test. There are ten independent faults. Work along the path of one packet.',
+    objectives: ['Work systematically despite many faults', 'Interpret changing error messages as progress', 'Prove restoration completely'],
+    start: net().add('pc', 'ANN', 60, 90, { dhcp: true }).add('pc', 'BEA', 60, 220, { ip: '10.84.10.12/24', gateway: '10.84.10.1', dns: '10.84.30.5' }).add('pc', 'CEM', 60, 350, { dhcp: true })
+      .add('switch', 'SW1', 240, 220, { ports: { 'fa0/1': { vlan: 10, up: false }, 'fa0/2': { vlan: 10 }, 'fa0/3': { vlan: 10 }, 'fa0/7': { mode: 'trunk', allowed: '10,20' }, 'fa0/8': { mode: 'trunk' } } }).add('switch', 'SW2', 300, 390, { ports: { 'fa0/1': { vlan: 30 }, 'fa0/2': { vlan: 30 }, 'fa0/8': { mode: 'trunk' } } })
+      .add('server', 'SRV', 470, 430, { ip: '10.84.30.5/24', gateway: '10.84.30.1', services: { dhcp: { start: '10.84.10.100', end: '10.84.10.150', prefix: 24, gateway: '10.84.10.1', dns: '10.84.30.5' }, pools: [{ start: '10.84.20.100', end: '10.84.20.150', prefix: 24, gateway: '10.84.20.254', dns: '10.84.30.5' }], dns: { 'files.move.test': '10.84.30.90', 'www.example.test': '198.51.100.7' } } }).add('server', 'FILES', 470, 330, { ip: '10.84.30.9/24', gateway: '10.84.30.254', services: { http: true } })
+      .add('router', 'R1', 420, 130, { ips: { 'g0/1': '203.0.113.18/30' }, subs: { 'g0/0.10': '10.84.10.1/24', 'g0/0.20': '10.84.21.1/24', 'g0/0.30': '10.84.30.1/24' }, ports: { 'g0/0.10': { helper: '10.84.30.50' }, 'g0/0.20': { helper: '10.84.30.5' } }, routes: [{ dest: '0.0.0.0/0', nextHop: '203.0.113.19' }], nat: { outside: 'g0/0.30', overload: true, statics: [] } }).add('router', 'ISP', 590, 130, { ips: { 'g0/0': '203.0.113.17/30', 'g0/1': '198.51.100.1/24' } }).add('server', 'WEB', 740, 130, { ip: '198.51.100.7/24', gateway: '198.51.100.1', services: { http: true } })
+      .wire('ANN SW1:fa0/1', 'BEA SW1:fa0/2', 'CEM SW1:fa0/3', 'SW1:fa0/7 SW2:fa0/8', 'SW1:fa0/8 R1:g0/0', 'SRV SW2:fa0/1', 'FILES SW2:fa0/2', 'R1:g0/1 ISP:g0/0', 'ISP:g0/1 WEB').done(),
+    palette: [], locked: ['ANN', 'BEA', 'CEM', 'ISP', 'WEB'], tools: ['Terminal', 'Device settings', 'Packet view'],
+    tasks: [
+      { id: 't1', text: 'BEA reaches SRV.', checks: [{ is: 'ping', from: 'BEA', to: 'SRV' }] },
+      { id: 't2', text: 'ANN receives an address in VLAN 10.', hint: 'Two faults: one at the socket, one at the router.', checks: [{ is: 'leased', dev: 'ANN', cidr: '10.84.10.0/24' }] },
+      { id: 't3', text: 'CEM is in VLAN 20, receives a suitable address and reaches SRV.', hint: 'Three faults.', checks: [{ is: 'vlan', dev: 'CEM', vlan: 20 }, { is: 'leased', dev: 'CEM', cidr: '10.84.20.0/24' }, { is: 'ping', from: 'CEM', to: 'SRV' }] },
+      { id: 't4', text: 'ANN, BEA and CEM open files.move.test.', checks: ['ANN', 'BEA', 'CEM'].map((f) => ({ is: 'http' as const, from: f, target: 'files.move.test' })) },
+      { id: 't5', text: 'ANN, BEA and CEM open www.example.test.', checks: ['ANN', 'BEA', 'CEM'].map((f) => ({ is: 'http' as const, from: f, target: 'www.example.test' })) },
+      { id: 't6', text: 'To the outside, everyone appears as 203.0.113.18.', checks: [{ is: 'natted', from: 'BEA', to: 'WEB', as: '203.0.113.18' }, { is: 'natted', from: 'CEM', to: 'WEB', as: '203.0.113.18' }] },
+      { id: 't7', text: 'Acceptance: the staff and workshop networks reach each other, and the servers reach the Internet.', checks: [{ is: 'ping', from: 'ANN', to: 'CEM' }, { is: 'ping', from: 'CEM', to: 'BEA' }, { is: 'http', from: 'FILES', target: '198.51.100.7' }, { is: 'http', from: 'SRV', target: '198.51.100.7' }] },
+    ],
+    debrief: 'Port off, wrong access VLAN, VLAN 30 missing on the trunk, wrong gateway address on the router, wrong relay target, wrong gateway in the pool, wrong DNS record, wrong gateway on FILES, wrong next hop, wrong NAT interface. None of them was difficult. The difficulty was that each hid the next. Whoever follows one packet from the socket to the service and starts again after each repair finds all ten.',
+  },
 ]
