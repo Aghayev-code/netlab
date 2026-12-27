@@ -104,12 +104,12 @@ describe('learning', () => {
     const h = (await c.get('/api/history')).body; expect(h.filter((x: any) => !x.passed)).toHaveLength(1); expect(h.length).toBeGreaterThanOrEqual(2)
     expect((await c.stage(first.id)).state).toBe('done') // still open for review
   })
-  it('a full run through all four modules works through the API, one user does not affect another, and progress survives a restart', async () => {
+  it('a full run through every published module works through the API, one user does not affect another, and progress survives a restart', { timeout: 60_000 }, async () => {
     const { c } = await join_(), { c: idle } = await join_()
     const { Limiter } = await import('../server/auth.ts'), hit = Limiter.prototype.hit; Limiter.prototype.hit = () => true
     try { for (const s of course.stages) { const r = await complete(c, s.id); expect(r.stageDone, s.id).toBe(true) } } finally { Limiter.prototype.hit = hit }
     const p = (await c.get<PathView>('/api/path')).body
-    expect(p.completed).toBe(course.stages.length); expect(p.current).toBeUndefined(); expect(p.modules.slice(0, 4).map((m) => m.state)).toEqual(['done', 'done', 'done', 'done']); expect(p.modules[4].state).toBe('open'); expect(p.modules[5].state).toBe('locked')
+    expect(p.completed).toBe(course.stages.length); expect(p.current).toBeUndefined(); const n = course.modules.filter((m) => m.ready).length; expect(p.modules.map((m) => m.state)).toEqual(p.modules.map((_, i) => (i < n ? 'done' : i === n ? 'open' : 'locked')))
     expect((await idle.get<PathView>('/api/path')).body.completed).toBe(0)
     const again = await buildApp({ db, course, secure: false }), r = await again.inject({ url: '/api/path', headers: { cookie: c.cookie } }); expect(r.json().completed).toBe(course.stages.length); await again.close()
   })

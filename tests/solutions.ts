@@ -30,6 +30,7 @@ const steps: Record<string, (f: Fix) => unknown> = {
   'dhcp-failure': (f) => { f.run('ARCH1', 'ipconfig /renew').say('t2', 'The client received no DHCP answer and configured itself').port('SW2', 'fa0/8', { vlan: 1 }); f.d('DHCP1').services!.dhcp!.gateway = '10.30.0.1' },
   'dns-failure': (f) => { f.run('CLASS1', 'ping 10.41.0.20').run('CLASS2', 'nslookup shop.school.test').set('CLASS1', { dns: '10.40.0.53' }); Object.assign(f.d('NS1').services!.dns!, { 'shop.school.test': '10.41.0.20', 'mail.school.test': '10.41.0.25' }) },
   'stack-capstone': (f) => { f.port('R-EAST', 'g0/1', { ip: '10.255.0.1', prefix: 30 }).set('R-EAST', { routes: [{ dest: '10.70.0.0/24', nextHop: '10.255.0.2' }] }).set('R-WEST', { routes: [{ dest: '10.60.0.0/24', nextHop: '10.255.0.1' }] }).run('KIOSK1', 'tracert 10.70.0.10'); Object.assign(f.d('EASTSRV').services!.dhcp!, { gateway: '10.60.0.1', dns: '10.70.0.53' }); f.d('NS-WEST').services!.dns = { 'tickets.museum.test': '10.70.0.10' } },
+  'mtu-hunt': (f) => f.run('HOST1', 'ping -M do -s 8972 10.77.0.50').say('t2', 'The fault lies between SW1 and SW3').port('SW2', 'fa0/2', { mtu: 9000 }),
 }
 export const solved = Object.keys(steps)
 export function solve(id: string): LabSubmission { const f = new Fix(id); steps[id](f); return { net: f.t, log: f.log, answers: f.answers } }
