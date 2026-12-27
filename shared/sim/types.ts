@@ -3,28 +3,38 @@ export interface Iface {
   id: string; mac: string; up: boolean; ip?: string; prefix?: number
   mode?: 'access' | 'trunk'; vlan?: number // switch ports
   radio?: boolean
+  parent?: string // router sub-interface: tagged with `vlan` on the parent port
+  mtu?: number // IP MTU, default 1500
+  helper?: string // DHCP relay target
+  cost?: number; area?: number; passive?: boolean // OSPF; `cost` is also the Spanning Tree path cost of a switch port
 }
 export interface Route { dest: string; nextHop: string } // dest in CIDR
 export interface AclRule { action: 'permit' | 'deny'; proto: 'any' | 'icmp' | 'tcp' | 'udp'; src: string; dst: string; port?: number }
 export interface DhcpPool { start: string; end: string; prefix: number; gateway?: string; dns?: string }
+export interface NatStatic { ext: string; extPort?: number; int: string; intPort?: number }
+export interface Nat { outside: string; overload: boolean; statics: NatStatic[] }
 export interface Device {
   id: string; type: DeviceType; name: string; x: number; y: number; ifaces: Iface[]
   os?: 'windows' | 'linux'
   gateway?: string; dns?: string; dhcp?: boolean
   routes?: Route[]; acl?: AclRule[]
-  services?: { http?: boolean; ssh?: boolean; dns?: Record<string, string>; dhcp?: DhcpPool }
+  services?: { http?: boolean; ssh?: boolean; dns?: Record<string, string>; dhcp?: DhcpPool; pools?: DhcpPool[]; reserved?: Record<string, string> } // pools: further subnets served through a relay; reserved: MAC → address
   wifi?: { ssid: string; key: string }
+  nat?: Nat
+  ospf?: { originate?: boolean }
+  stp?: number // bridge priority; undefined = Spanning Tree switched off
 }
 export interface Link { id: string; a: [string, string]; b: [string, string] }
 export interface Topology { devices: Device[]; links: Link[] }
 
 export type AppData =
   | { dns: { name: string; answer?: string; rcode?: 'NOERROR' | 'NXDOMAIN' } }
-  | { dhcp: { op: 'DISCOVER' | 'OFFER' | 'REQUEST' | 'ACK'; mac: string; yiaddr?: string; prefix?: number; gateway?: string; dns?: string; server?: string } }
+  | { dhcp: { op: 'DISCOVER' | 'OFFER' | 'REQUEST' | 'ACK'; mac: string; yiaddr?: string; prefix?: number; gateway?: string; dns?: string; server?: string; giaddr?: string } }
   | { http: string }
 export interface IpPacket {
   src: string; dst: string; ttl: number; proto: 'ICMP' | 'TCP' | 'UDP'
-  icmp?: { type: 'echo-request' | 'echo-reply' | 'time-exceeded' | 'unreachable'; code?: 'net' | 'host' | 'port' | 'admin'; seq: number }
+  icmp?: { type: 'echo-request' | 'echo-reply' | 'time-exceeded' | 'unreachable'; code?: 'net' | 'host' | 'port' | 'admin' | 'frag'; seq: number }
+  size?: number; df?: boolean
   sport?: number; dport?: number; flags?: string; data?: AppData
 }
 export interface Arp { op: 'request' | 'reply'; sip: string; smac: string; tip: string; tmac?: string }

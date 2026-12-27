@@ -1,6 +1,7 @@
 /** Simulated command line. Every answer is computed from the current simulated network, never canned. */
 import { fmtIp, maskOf, parseIp } from '../ip.ts'
 import { isHost, isRouter } from './build.ts'
+import { ospfNeighbors } from './control.ts'
 import type { Net } from './engine.ts'
 import type { Device, OpResult } from './types.ts'
 
@@ -8,8 +9,8 @@ export interface TermResult { out: string[]; op?: OpResult; clear?: boolean }
 const col = (s: string | number, n: number) => String(s).padEnd(n)
 const WIN = ['ping', 'tracert', 'ipconfig', 'nslookup', 'arp', 'netstat', 'curl', 'hostname', 'help', 'cls']
 const LIN = ['ping', 'traceroute', 'ip', 'ifconfig', 'dhclient', 'nslookup', 'arp', 'ss', 'netstat', 'curl', 'hostname', 'help', 'clear']
-const IOS = ['ping', 'traceroute', 'show ip route', 'show ip interface brief', 'show arp', 'help', 'clear']
-const SW = ['show mac address-table', 'show vlan brief', 'show interfaces status', 'help', 'clear']
+const IOS = ['ping', 'traceroute', 'show ip route', 'show ip interface brief', 'show ip ospf neighbor', 'show ip nat translations', 'show arp', 'help', 'clear']
+const SW = ['show mac address-table', 'show vlan brief', 'show interfaces status', 'show interfaces trunk', 'show spanning-tree', 'help', 'clear']
 
 export const promptOf = (d: Device) => (!isHost(d) ? `${d.name}#` : d.os === 'windows' ? 'C:\\>' : `student@${d.name.toLowerCase()}:~$`)
 export const commandsOf = (d: Device) => (d.type === 'switch' || d.type === 'ap' ? SW : isRouter(d) ? IOS : d.os === 'windows' ? WIN : LIN)
@@ -67,22 +68,26 @@ function target(net: Net, d: Device, t: string): { ip?: string; err?: string } {
   return r.ok ? { ip: r.answer } : { err: d.os === 'windows' ? `Ping request could not find host ${t}. Please check the name and try again.` : `${t}: Name or service not known` }
 }
 function ping(net: Net, d: Device, a: string[]): TermResult {
-  let count = d.os === 'windows' ? 4 : 3, ttl: number | undefined, host = ''
+  let count = d.os === 'windows' ? 4 : 3, ttl: number | undefined, host = '', size: number | undefined, df = false
   for (let i = 0; i < a.length; i++) {
-    if (a[i] === '-n' || a[i] === '-c') count = Math.max(1, Math.min(10, +a[++i] || 1))
+    if (a[i] === '-l' || a[i] === '-s') size = 28 + Math.max(0, Math.min(9188, +a[++i] || 0))
+    else if (a[i] === '-f') df = true
+    else if (a[i] === '-M') { df = a[++i] === 'do' }
+    else if (a[i] === '-n' || a[i] === '-c') count = Math.max(1, Math.min(10, +a[++i] || 1))
     else if (a[i] === '-i' || a[i] === '-t') ttl = Math.max(1, Math.min(255, +a[++i] || 1))
     else host = a[i]
   }
   if (!host) return { out: ['Usage: ping address'] }
   const t = target(net, d, host)
   if (!t.ip) return { out: [t.err!] }
-  const win = d.os === 'windows', out = [win ? `Pinging ${host === t.ip ? t.ip : `${host} [${t.ip}]`} with 32 bytes of data:` : `PING ${host} (${t.ip}) 56(84) bytes of data.`]
+  const win = d.os === 'windows', out = [win ? `Pinging ${host === t.ip ? t.ip : `${host} [${t.ip}]`} with ${size ? size - 28 : 32} bytes of data:` : `PING ${host} (${t.ip}) ${size ? `${size - 28}(${size})` : '56(84)'} bytes of data.`]
   let ok = 0, first: OpResult | undefined
   for (let i = 0; i < count; i++) {
-    const r = net.ping(d.id, t.ip, ttl)
+    const r = net.ping(d.id, t.ip, ttl, size, df)
     first ??= r
     if (r.ok) ok++
-    out.push(r.ok ? (win ? `Reply from ${r.from}: bytes=32 TTL=${r.ttl}` : `64 bytes from ${r.from}: icmp_seq=${i + 1} ttl=${r.ttl}`)
+    out.push(r.ok ? (win ? `Reply from ${r.from}: bytes=${size ? size - 28 : 32} TTL=${r.ttl}` : `${size ? size - 20 : 64} bytes from ${r.from}: icmp_seq=${i + 1} ttl=${r.ttl}`)
+      : r.code === 'frag' ? (win ? 'Packet needs to be fragmented but DF set.' : `From ${r.from ?? 'local'} icmp_seq=${i + 1} Frag needed and DF set`)
       : r.code === 'ttl' ? (win ? `Reply from ${r.from}: TTL expired in transit.` : `From ${r.from} icmp_seq=${i + 1} Time to live exceeded`)
         : r.code === 'arp-timeout' || r.code.startsWith('unreach') ? (win ? `Reply from ${r.from}: Destination ${r.code === 'unreach-net' ? 'net' : 'host'} unreachable.` : `From ${r.from} icmp_seq=${i + 1} Destination ${r.code === 'unreach-net' ? 'Net' : 'Host'} Unreachable`)
           : r.code === 'timeout' ? (win ? 'Request timed out.' : `(no answer for icmp_seq=${i + 1})`)
@@ -130,11 +135,15 @@ function ip(net: Net, d: Device, a: string[]): TermResult | null {
 }
 function show(net: Net, d: Device, what: string): TermResult | null {
   if (isRouter(d)) {
-    if (what === 'ip route') { const r = net.routes(d); return { out: ['Codes: C - connected, S - static', '', ...(r.length ? r.map((x) => `${x.source}${x.prefix === 0 ? '*' : ' '}   ${col(x.dest, 20)}${x.source === 'C' ? 'is directly connected' : `[1/0] via ${x.nextHop}`}, ${x.iface.id}`) : ['(no routes)'])] } }
+    if (what === 'ip route') { const r = net.routes(d); return { out: ['Codes: C - connected, S - static, O - OSPF', '', ...(r.length ? r.map((x) => `${x.source}${x.prefix === 0 ? '*' : ' '}   ${col(x.dest, 20)}${x.source === 'C' ? 'is directly connected' : `[${x.source === 'O' ? `110/${x.metric}` : '1/0'}] via ${x.nextHop}`}, ${x.iface.id}`) : ['(no routes)'])] } }
     if (what === 'ip interface brief') return { out: [col('Interface', 12) + col('IP-Address', 18) + col('Status', 24) + 'Protocol', ...d.ifaces.map((i) => col(i.id, 12) + col(i.ip ?? 'unassigned', 18) + col(i.up ? 'up' : 'administratively down', 24) + (net.linkState(d, i).up ? 'up' : 'down'))] }
+    if (what === 'ip ospf neighbor') { const n = ospfNeighbors(net, d); return { out: !d.ospf ? ['% OSPF is not enabled on this router.'] : [col('Neighbor', 14) + col('State', 10) + col('Address', 18) + 'Interface', ...n.map((x) => col(x.peer.name, 14) + col('FULL', 10) + col(x.ip, 18) + x.iface.id), ...(n.length ? [] : ['(no neighbors)'])] } }
+    if (what === 'ip nat translations') { const e = net.nat.filter((x) => x.dev === d.id), p = (ip: string, n?: number) => (n ? `${ip}:${n}` : ip); return { out: !d.nat ? ['% NAT is not configured on this router.'] : [col('Pro', 6) + col('Inside global', 24) + col('Inside local', 24) + 'Outside', ...d.nat.statics.map((x) => col('---', 6) + col(p(x.ext, x.extPort), 24) + col(p(x.int, x.intPort ?? x.extPort), 24) + '(static)'), ...e.map((x) => col(x.proto.toLowerCase(), 6) + col(p(x.global, x.gport), 24) + col(p(x.inside, x.port), 24) + x.remote)] } }
     if (what === 'arp') { const e = [...net.arp.get(d.id)!]; return { out: e.length ? e.map(([i, m]) => `Internet  ${col(i, 18)}${m.toLowerCase()}  ARPA`) : ['(ARP table is empty)'] } }
   } else if (!isHost(d)) {
     if (what === 'mac address-table') { const m = [...net.mac.get(d.id)!.values()].sort((a, b) => a.vlan - b.vlan || a.iface.localeCompare(b.iface)); return { out: [col('Vlan', 8) + col('Mac Address', 22) + col('Type', 12) + 'Port', ...m.map((e) => col(e.vlan, 8) + col(e.mac.toLowerCase(), 22) + col('DYNAMIC', 12) + e.iface), ...(m.length ? [] : ['(empty: no frames seen yet)'])] } }
+    if (what === 'interfaces trunk') { const t = d.ifaces.filter((i) => i.mode === 'trunk'); return { out: [col('Port', 10) + col('Mode', 8) + col('Encapsulation', 16) + col('Status', 14) + 'Native VLAN', ...t.map((i) => col(i.id, 10) + col('on', 8) + col('802.1q', 16) + col(net.linkState(d, i).up ? 'trunking' : 'not-trunking', 14) + '1'), ...(t.length ? [] : ['(no trunk ports)'])] } }
+    if (what === 'spanning-tree') { const s = net.stp.info.get(d.id), root = net.stp.root && net.device(net.stp.root); return { out: !s || !root ? ['Spanning Tree is not enabled on this switch.'] : [`Root bridge   priority ${root.stp}  address ${root.ifaces[0].mac.toLowerCase()}${root === d ? '   (this bridge is the root)' : `   cost ${s.cost}  port ${s.rootPort}`}`, `This bridge   priority ${d.stp}  address ${d.ifaces[0].mac.toLowerCase()}`, '', col('Port', 10) + col('Role', 14) + col('State', 12) + 'Cost', ...[...s.ports].map(([i, r]) => col(i, 10) + col(r.role === 'blocked' ? 'alternate' : r.role, 14) + col(r.role === 'blocked' ? 'blocking' : 'forwarding', 12) + r.cost)] } }
     if (what === 'vlan brief') { const v = new Map<number, string[]>(); for (const i of d.ifaces) if (i.mode !== 'trunk') v.set(i.vlan ?? 1, [...(v.get(i.vlan ?? 1) ?? []), i.id]); return { out: [col('VLAN', 8) + 'Ports', ...[...v].sort((a, b) => a[0] - b[0]).map(([k, p]) => col(k, 8) + p.join(', '))] } }
     if (what === 'interfaces status') return { out: [col('Port', 10) + col('Status', 16) + 'Vlan', ...d.ifaces.map((i) => col(i.id, 10) + col(net.linkState(d, i).up ? 'connected' : i.up ? 'notconnect' : 'disabled', 16) + (i.mode === 'trunk' ? 'trunk' : String(i.vlan ?? 1)))] }
   }

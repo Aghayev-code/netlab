@@ -1,14 +1,13 @@
 import { Link, useParams } from 'react-router-dom'
 import type { DeviceType } from '../../../shared/sim/types.ts'
 import { FIGURES } from '../figures/index.tsx'
-import { Split, Vlsm } from '../figures/numbers.tsx'
 import { useWorkspace, Workspace } from '../sim/Workspace.tsx'
 import { Loading, useTitle } from '../ui/common.tsx'
 
 const ALL: [string, [string, string, string][]][] = [
   ['Build and test', [['sandbox', 'Network sandbox', 'Place devices, cable and configure them, then test with real commands. Saved to your account.'], ['flow', 'Packet flow visualiser', 'Send a ping or web request through a ready-made network and follow every frame.'], ['terminal', 'Troubleshooting terminal', 'ping, tracert, ipconfig, ip, arp, nslookup, netstat and ss on simulated hosts and routers.']]],
-  ['Addresses and numbers', [['subnet', 'Subnet visualiser', 'Network, broadcast, host range and type of any address, with every bit visible.'], ['split', 'Subnet division', 'Divide a block into equal subnets.'], ['vlsm', 'VLSM planner', 'Fit networks of different sizes into one block.'], ['bits', 'Binary switchboard', 'Convert between binary, decimal and hexadecimal.'], ['transfer', 'Transfer time calculator', 'See whether bandwidth or delay dominates.']]],
-  ['Protocols and models', [['seq', 'Protocol sequences', 'ARP, TCP, UDP, DHCP, DNS, NAT, HTTP and VLAN tagging, step by step and with faults.'], ['capture', 'Packet analysis', 'Read prepared captures with display filters.'], ['osi', 'Layer explorer', 'OSI and TCP/IP side by side.'], ['encapsulation', 'Encapsulation', 'Follow a message down and up the stack.'], ['header', 'Header explorer', 'Ethernet, IPv4, TCP and UDP field by field.']]],
+  ['Addresses and numbers', [['subnet', 'Subnet visualiser', 'Network, broadcast, host range and type of any address, with every bit visible.'], ['split', 'Subnet division', 'Divide a block into equal subnets.'], ['vlsm', 'VLSM planner', 'Fit networks of different sizes into one block.'], ['drill', 'Subnetting drill', 'Generated tasks against the clock, with an explanation for every mistake.'], ['ipv6', 'IPv6 explorer', 'Shorten, expand and classify addresses; derive EUI-64.'], ['wildcard', 'Wildcard matcher', 'See which addresses an access rule covers.'], ['channels', 'Wi-Fi channels', 'Place access points in the 2.4 GHz band without overlap.'], ['bits', 'Binary switchboard', 'Convert between binary, decimal and hexadecimal.'], ['transfer', 'Transfer time calculator', 'See whether bandwidth or delay dominates.']]],
+  ['Protocols and models', [['seq', 'Protocol sequences', 'ARP, TCP, DHCP, DNS, NAT, IPv6, OSPF, BGP, TLS, Wi-Fi, VPN and more, step by step and with faults.'], ['capture', 'Packet analysis', 'Read prepared captures with display filters.'], ['osi', 'Layer explorer', 'OSI and TCP/IP side by side.'], ['encapsulation', 'Encapsulation', 'Follow a message down and up the stack.'], ['header', 'Header explorer', 'Ethernet, IPv4, TCP and UDP field by field.']]],
 ]
 export function Tools() {
   useTitle('Tools')
@@ -21,12 +20,12 @@ export function Tool() {
   const sim = ['sandbox', 'flow', 'terminal'].includes(id)
   return (
     <div className="page wide"><p className="crumbs"><Link to="/tools">Tools</Link> › {t[1]}</p><header className="page-head"><h1>{t[1]}</h1><p className="muted">{t[2]}</p></header>
-      {id === 'sandbox' ? <Sandbox /> : <div className="figure">{id === 'split' ? <Split /> : id === 'vlsm' ? <Vlsm /> : <F opts={id === 'osi' ? { mode: 'compare' } : {}} />}</div>}
+      {id === 'sandbox' ? <Sandbox /> : <div className="figure"><F opts={id === 'osi' ? { mode: 'compare' } : {}} /></div>}
       {sim && <SimNote />}
     </div>
   )
 }
-export const SimNote = () => <p className="muted small simnote">This is a teaching simulation, not an emulator: it models addressing, ARP, switching, VLANs, static routing, firewall rules, DHCP, DNS and TCP connections. It does not run real device software and leaves out timing, spanning tree, NAT and routing protocols. For those, continue in Packet Tracer, GNS3 or on hardware.</p>
+export const SimNote = () => <p className="muted small simnote">This is a teaching simulation, not an emulator: it models addressing, ARP, switching, VLANs, Spanning Tree, static routing, OSPF, NAT, firewall rules, DHCP, DNS and TCP connections. It calculates the settled state of a network and leaves out timing, convergence, IPv6 and real device software. For those, continue in Packet Tracer, GNS3 or on hardware.</p>
 const PALETTE: DeviceType[] = ['pc', 'laptop', 'server', 'switch', 'hub', 'router', 'firewall', 'ap'], EMPTY = () => ({ devices: [], links: [] })
 function Sandbox() {
   const { ws, update, save } = useWorkspace('sandbox', EMPTY)

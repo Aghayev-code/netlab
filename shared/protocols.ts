@@ -1,3 +1,4 @@
+import { MORE_SEQUENCES } from './protocols2.ts'
 /** Protocol walk-throughs. Each generator turns learner-chosen options into a sequence the player can step through. */
 export interface SeqStep { from: number; to: number; label: string; note: string; fields?: [string, string][]; lost?: boolean; state?: [string, string][] }
 export interface SeqOption { id: string; label: string; values: [string, string][] }
@@ -111,4 +112,5 @@ export const SEQUENCES: Record<string, Sequence> = {
       o.native === '10' ? { from: 1, to: 2, label: 'Frame + tag VLAN 10', note: 'On the trunk, switch 1 inserts a 4-byte tag so that switch 2 knows which VLAN the frame belongs to.', fields: [['TPID', '0x8100'], ['PCP', '0'], ['VLAN ID', '10'], ['EtherType', '0x0800']] } : { from: 1, to: 2, label: 'Untagged frame', note: 'Frames of the native VLAN cross the trunk without a tag. Both ends must agree on which VLAN is native.', fields: [['EtherType', '0x0800']] },
       { from: 2, to: 3, label: 'Untagged frame', note: 'The access port removes the tag before delivery.' }],
   },
+  ...MORE_SEQUENCES,
 }

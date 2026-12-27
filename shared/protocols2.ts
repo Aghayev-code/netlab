@@ -1,0 +1,118 @@
+import type { SeqStep, Sequence } from './protocols.ts'
+
+/** Walk-throughs used by modules 5 to 21. */
+export const MORE_SEQUENCES: Record<string, Sequence> = {
+  igmp: {
+    id: 'igmp', title: 'IGMP: how a switch learns who wants a stream', actors: ['TV 192.168.1.30', 'Switch', 'Router (querier)', 'IPTV source'],
+    options: [{ id: 'snoop', label: 'IGMP snooping', values: [['on', 'On'], ['off', 'Off']] }],
+    build: (o) => [
+      { from: 2, to: 0, label: 'General query', note: 'The querier regularly asks all hosts: “Which groups do you want?”', fields: [['Dst IP', '224.0.0.1'], ['Dst MAC', '01:00:5E:00:00:01']] },
+      { from: 0, to: 2, label: 'Membership report 239.1.1.5', note: o.snoop === 'on' ? 'The TV joins the group. The switch reads the report in passing and notes the port.' : 'The TV joins the group. The switch does not look into the message.', fields: [['Group', '239.1.1.5'], ['Group MAC', '01:00:5E:01:01:05']], state: o.snoop === 'on' ? [['239.1.1.5', 'port 3']] : [] },
+      { from: 3, to: 2, label: 'Stream', note: 'The router now forwards the stream into this LAN, once.' },
+      { from: 2, to: 1, label: 'Stream', note: 'One copy arrives at the switch.', fields: [['Dst MAC', '01:00:5E:01:01:05']] },
+      { from: 1, to: 0, label: o.snoop === 'on' ? 'Stream to port 3 only' : 'Stream to every port', note: o.snoop === 'on' ? 'Only ports with members, and the port towards the router, receive the stream.' : 'Without snooping, multicast is flooded like a broadcast. Every PC in the VLAN carries the load.' }],
+  },
+  autoneg: {
+    id: 'autoneg', title: 'Auto-negotiation: how two ports agree', actors: ['PC', 'Switch'],
+    options: [{ id: 'peer', label: 'The switch port is', values: [['auto', 'Automatic'], ['fixed', 'Fixed to 100 Mbit/s, full duplex']] }],
+    build: (o) => o.peer === 'auto' ? [
+      { from: 0, to: 1, label: 'Fast link pulses', note: 'The PC announces everything it can do.', fields: [['Offers', '1000 full, 100 full/half, 10 full/half']] },
+      { from: 1, to: 0, label: 'Fast link pulses', note: 'The switch does the same at the same time.', fields: [['Offers', '1000 full, 100 full/half']] },
+      { from: 0, to: 0, label: 'Best common mode', note: 'Both sides apply the same priority list and reach the same result without a further question.', state: [['PC', '1000 full'], ['Switch', '1000 full']] }] : [
+      { from: 0, to: 1, label: 'Fast link pulses', note: 'The PC announces its capabilities.', fields: [['Offers', '1000 full, 100 full/half']] },
+      { from: 1, to: 0, label: 'Plain 100 Mbit/s signal', note: 'A port with fixed settings does not negotiate. The PC recognises the speed from the signal, but nothing tells it the duplex mode.' },
+      { from: 0, to: 0, label: 'Falls back to half duplex', note: 'The standard demands half duplex in this case. Result: a duplex mismatch. The link is up and slow, with late collisions on the PC and CRC errors on the switch.', state: [['PC', '100 half'], ['Switch', '100 full']] }],
+  },
+  ndp: {
+    id: 'ndp', title: 'Neighbor Discovery: the IPv6 successor of ARP', actors: ['Host A fe80::a', 'Switch', 'Host B 2001:db8:1::b'],
+    options: [{ id: 'b', label: 'Host B is', values: [['on', 'Switched on'], ['off', 'Switched off']] }],
+    build: (o) => [
+      { from: 0, to: 0, label: 'Compute the group', note: 'A derives B’s solicited-node group from the last 24 bits of the address.', state: [['Group', 'ff02::1:ff00:b'], ['MAC', '33:33:FF:00:00:0B']] },
+      { from: 0, to: 2, label: 'Neighbor Solicitation', note: 'ICMPv6 type 135, sent by multicast. Only hosts whose address ends the same way have to look at it.', fields: [['Dst IP', 'ff02::1:ff00:b'], ['Target', '2001:db8:1::b'], ['Option', 'source MAC']], lost: o.b === 'off' },
+      ...(o.b === 'off' ? [{ from: 0, to: 0, label: 'Unreachable', note: 'After three attempts A reports “address unreachable”.' }] : [
+        { from: 2, to: 0, label: 'Neighbor Advertisement', note: 'ICMPv6 type 136, by unicast, with B’s MAC address.', fields: [['Target', '2001:db8:1::b'], ['Option', 'target MAC']] as [string, string][] },
+        { from: 0, to: 0, label: 'Neighbor cache', note: 'The entry is REACHABLE for a short time and then STALE; before the next use it is verified.', state: [['2001:db8:1::b', 'REACHABLE']] as [string, string][] }])],
+  },
+  slaac: {
+    id: 'slaac', title: 'SLAAC: an address without a server', actors: ['Host', 'Router fe80::1'],
+    options: [{ id: 'm', label: 'Router flags', values: [['a', 'A: autoconfiguration'], ['o', 'A + O: other settings by DHCPv6'], ['m', 'M: addresses by DHCPv6']] }],
+    build: (o) => [
+      { from: 0, to: 0, label: 'Link-local address', note: 'The host forms an address in fe80::/64 by itself.', state: [['Link-local', 'fe80::21a:2bff:fe3c:4d5e']] },
+      { from: 0, to: 1, label: 'NS for own address', note: 'Duplicate Address Detection: the host asks for its own address. Silence means it is free.', fields: [['Src IP', '::'], ['Target', 'fe80::21a:2bff:fe3c:4d5e']] },
+      { from: 0, to: 1, label: 'Router Solicitation', note: '“Is there a router?” to all routers.', fields: [['Dst IP', 'ff02::2']] },
+      { from: 1, to: 0, label: 'Router Advertisement', note: 'The router names the prefix and says how addresses are to be obtained.', fields: [['Prefix', '2001:db8:1::/64'], ['Flags', o.m === 'a' ? 'A=1 M=0 O=0' : o.m === 'o' ? 'A=1 M=0 O=1' : 'A=0 M=1'], ['Lifetime', '1800 s']] },
+      ...(o.m === 'm' ? [{ from: 0, to: 1, label: 'DHCPv6 Solicit … Reply', note: 'The address comes from a DHCPv6 server, reached over ff02::1:2. The default gateway still comes from the Router Advertisement.' }] : [{ from: 0, to: 0, label: 'Prefix + interface ID', note: 'The host completes the prefix with its own 64 bits, usually random, and checks for duplicates.', state: [['Global', '2001:db8:1::/64 + interface ID'], ['Gateway', 'fe80::1']] as [string, string][] }]),
+      ...(o.m === 'o' ? [{ from: 0, to: 1, label: 'DHCPv6 Information-Request', note: 'Only additional settings such as DNS servers are requested.' }] : [])],
+  },
+  ospf: {
+    id: 'ospf', title: 'OSPF: from strangers to neighbours', actors: ['R1 1.1.1.1', 'R2 2.2.2.2'],
+    options: [{ id: 'fault', label: 'Configuration', values: [['ok', 'Matching'], ['area', 'Different areas'], ['mtu', 'Different MTU']] }],
+    build: (o) => {
+      const hello: SeqStep[] = [{ from: 0, to: 1, label: 'Hello', note: 'Sent every 10 seconds to 224.0.0.5. R1 does not know anybody yet.', fields: [['Router ID', '1.1.1.1'], ['Area', '0'], ['Hello/Dead', '10/40 s'], ['Neighbours', 'none']], state: [['R1', 'Down'], ['R2', 'Init']] }]
+      if (o.fault === 'area') return [...hello, { from: 1, to: 1, label: 'Hello discarded', note: 'R2 expects area 1 on this link. Area, timers, subnet and authentication must match, otherwise the Hello is ignored: no neighbour ever appears.', state: [['R2', 'Down']] }]
+      const two: SeqStep[] = [...hello, { from: 1, to: 0, label: 'Hello, seen 1.1.1.1', note: 'R2 lists R1 as a neighbour. Both now know that traffic passes in both directions.', state: [['R1', '2-Way'], ['R2', '2-Way']] }, { from: 0, to: 1, label: 'Database Description', note: 'They negotiate who leads and exchange tables of contents of their databases.', fields: [['MTU', '1500']], state: [['R1', 'ExStart'], ['R2', 'ExStart']] }]
+      if (o.fault === 'mtu') return [...two, { from: 1, to: 1, label: 'MTU does not match', note: 'R2 has MTU 1400 and ignores the description. The neighbours stay in ExStart/Exchange, a typical picture of this fault.', state: [['R1', 'ExStart'], ['R2', 'Exchange']] }]
+      return [...two, { from: 1, to: 0, label: 'Link State Request', note: 'R2 asks for the entries it lacks.', state: [['R1', 'Loading'], ['R2', 'Loading']] }, { from: 0, to: 1, label: 'Link State Update', note: 'The requested LSAs arrive and are confirmed by an acknowledgement.' }, { from: 0, to: 0, label: 'Full, run SPF', note: 'Both databases are identical. Each router now calculates the shortest paths from its own point of view.', state: [['R1', 'Full'], ['R2', 'Full']] }]
+    },
+  },
+  bgp: {
+    id: 'bgp', title: 'BGP: two providers exchange routes', actors: ['AS 64500', 'AS 64501', 'AS 64502'],
+    options: [{ id: 'what', label: 'Show', values: [['normal', 'Normal announcement'], ['loop', 'Loop prevention'], ['down', 'Withdrawal']] }],
+    build: (o) => [
+      { from: 0, to: 1, label: 'TCP to port 179', note: 'BGP neighbours are configured by hand and use an ordinary TCP connection.' }, { from: 0, to: 1, label: 'OPEN', note: 'AS number, router ID and capabilities.', fields: [['My AS', '64500'], ['Hold time', '90 s']] },
+      { from: 0, to: 1, label: 'UPDATE 203.0.113.0/24', note: 'AS 64500 announces its own prefix.', fields: [['Prefix', '203.0.113.0/24'], ['AS path', '64500'], ['Next hop', '192.0.2.1']] },
+      { from: 1, to: 2, label: 'UPDATE 203.0.113.0/24', note: 'AS 64501 passes the route on and puts its own number in front.', fields: [['AS path', '64501 64500']] },
+      ...(o.what === 'loop' ? [{ from: 2, to: 0, label: 'UPDATE 203.0.113.0/24', note: 'AS 64502 offers the route to AS 64500 over another link.', fields: [['AS path', '64502 64501 64500']] as [string, string][] }, { from: 0, to: 0, label: 'Own AS in the path', note: 'AS 64500 finds its own number and rejects the route. That is how BGP prevents loops.' }] : []),
+      ...(o.what === 'down' ? [{ from: 0, to: 1, label: 'UPDATE: withdrawn', note: 'The prefix disappears at AS 64500.', fields: [['Withdrawn', '203.0.113.0/24']] as [string, string][] }, { from: 1, to: 2, label: 'UPDATE: withdrawn', note: 'The withdrawal spreads step by step. Until it has arrived everywhere, some traffic runs into a dead end.' }] : [])],
+  },
+  tls: {
+    id: 'tls', title: 'TLS 1.3: proving identity, agreeing on keys', actors: ['Client', 'Server'],
+    options: [{ id: 'cert', label: 'The certificate is', values: [['ok', 'Valid'], ['name', 'For another name'], ['old', 'Expired']] }],
+    build: (o) => [
+      { from: 0, to: 1, label: 'ClientHello', note: 'Offered cipher suites, a public key share and the desired server name.', fields: [['SNI', 'shop.example.test'], ['Key share', 'X25519']] },
+      { from: 1, to: 0, label: 'ServerHello', note: 'With both key shares, each side calculates the same secret. Nobody in between can.', fields: [['Cipher', 'TLS_AES_128_GCM_SHA256'], ['Key share', 'X25519']] },
+      { from: 1, to: 0, label: '{Certificate, signature}', note: 'Already encrypted. The signature proves that the server owns the private key.', fields: [['Name', o.cert === 'name' ? 'www.other.test' : 'shop.example.test'], ['Valid until', o.cert === 'old' ? 'last month' : 'in 60 days']] },
+      ...(o.cert === 'ok' ? [{ from: 0, to: 1, label: '{Finished}', note: 'Name, period of validity and chain of trust are correct. Application data may follow after a single round trip.' }] : [{ from: 0, to: 1, label: 'Alert, connection closed', note: o.cert === 'name' ? 'The certificate was issued for another name. This may be a configuration error or an attacker: the client cannot tell and stops.' : 'The certificate has expired. The client stops and shows a warning.' }])],
+  },
+  wpa: {
+    id: 'wpa', title: 'Wi-Fi: joining a protected network', actors: ['Laptop', 'Access point'],
+    options: [{ id: 'key', label: 'Passphrase', values: [['ok', 'Correct'], ['bad', 'Wrong']] }],
+    build: (o) => [
+      { from: 1, to: 0, label: 'Beacon', note: 'About ten times a second the access point announces its network and its security settings.', fields: [['SSID', 'OFFICE'], ['Security', 'WPA2-Personal']] },
+      { from: 0, to: 1, label: 'Authentication, Association', note: 'The laptop registers with the access point. No secret has been checked yet.' },
+      { from: 1, to: 0, label: '1: ANonce', note: 'The four-way handshake begins. The access point sends a random number.' },
+      { from: 0, to: 1, label: '2: SNonce + MIC', note: 'The laptop calculates the session key from passphrase, SSID, both random numbers and both MAC addresses, and signs with it. The passphrase itself is never sent.' },
+      ...(o.key === 'bad' ? [{ from: 1, to: 1, label: 'MIC wrong', note: 'The access point calculates another value. The laptop is rejected and usually asks for the password again.' }] : [
+        { from: 1, to: 0, label: '3: group key + MIC', note: 'The access point proves that it knows the passphrase too, and delivers the key for broadcasts.' }, { from: 0, to: 1, label: '4: Confirm', note: 'From now on all data is encrypted. Only now does DHCP begin.' }])],
+  },
+  dot1x: {
+    id: 'dot1x', title: '802.1X: log in before the port opens', actors: ['Laptop (supplicant)', 'Switch (authenticator)', 'RADIUS server'],
+    options: [{ id: 'user', label: 'Credentials', values: [['ok', 'Valid'], ['bad', 'Rejected']] }],
+    build: (o) => [
+      { from: 0, to: 1, label: 'EAPOL Start', note: 'The port is closed to everything except authentication.' }, { from: 1, to: 0, label: 'EAP identity request', note: '“Who are you?”' }, { from: 0, to: 1, label: 'EAP identity', note: 'The switch does not judge the answer; it only passes it on.' },
+      { from: 1, to: 2, label: 'RADIUS Access-Request', note: 'EAP messages are packed into RADIUS over UDP 1812.' }, { from: 2, to: 0, label: 'EAP-TLS exchange', note: 'Server and client show each other certificates through the switch.' },
+      ...(o.user === 'ok' ? [{ from: 2, to: 1, label: 'Access-Accept, VLAN 20', note: 'The server accepts and names the VLAN for this user.', state: [['Port', 'authorised'], ['VLAN', '20']] as [string, string][] }, { from: 1, to: 0, label: 'EAP Success', note: 'The port opens. DHCP follows.' }] : [{ from: 2, to: 1, label: 'Access-Reject', note: 'The port stays closed or is moved to a guest VLAN.', state: [['Port', 'unauthorised']] as [string, string][] }])],
+  },
+  relay: {
+    id: 'relay', title: 'DHCP relay: one server for many subnets', actors: ['Client VLAN 20', 'Router 10.0.20.1', 'DHCP server 10.0.99.5'],
+    options: [{ id: 'relay', label: 'Relay on the router', values: [['on', 'Configured'], ['off', 'Missing']] }],
+    build: (o) => [{ from: 0, to: 1, label: 'DISCOVER (broadcast)', note: 'The broadcast ends at the router.', fields: [['Dst IP', '255.255.255.255']] },
+      ...(o.relay === 'off' ? [{ from: 1, to: 1, label: 'Discarded', note: 'Routers do not forward broadcasts. The client receives no address, although the server is in perfect health.' }] : [
+        { from: 1, to: 2, label: 'DISCOVER (unicast)', note: 'The router packs the request into a unicast and enters its own address in that subnet as giaddr.', fields: [['Dst IP', '10.0.99.5'], ['giaddr', '10.0.20.1']] as [string, string][] },
+        { from: 2, to: 1, label: 'OFFER 10.0.20.57', note: 'From giaddr the server recognises which pool is meant.', fields: [['giaddr', '10.0.20.1']] as [string, string][] }, { from: 1, to: 0, label: 'OFFER', note: 'The router delivers the offer into the client’s subnet. REQUEST and ACK take the same way.' }])],
+  },
+  vpn: {
+    id: 'vpn', title: 'IPsec: a tunnel between two sites', actors: ['PC 10.1.0.10', 'Gateway A 203.0.113.1', 'Gateway B 198.51.100.1', 'Server 10.2.0.20'],
+    options: [{ id: 'psk', label: 'Parameters', values: [['ok', 'Match'], ['bad', 'Different pre-shared key']] }],
+    build: (o) => [{ from: 0, to: 1, label: '10.1.0.10 → 10.2.0.20', note: 'An ordinary packet. The PC knows nothing about the tunnel.' }, { from: 1, to: 2, label: 'IKE_SA_INIT', note: 'UDP 500. Both gateways agree on algorithms and calculate a shared key.', fields: [['Proposal', 'AES-256-GCM, SHA-384, DH 20']] },
+      ...(o.psk === 'bad' ? [{ from: 2, to: 1, label: 'AUTHENTICATION_FAILED', note: 'The keys differ. No tunnel is created and the packet is discarded.' }] : [{ from: 1, to: 2, label: 'IKE_AUTH', note: 'They prove their identity and define which networks may use the tunnel.', fields: [['Selectors', '10.1.0.0/24 ↔ 10.2.0.0/24']] as [string, string][] },
+        { from: 1, to: 2, label: 'ESP (encrypted)', note: 'The whole original packet is encrypted and gets a new outer header.', fields: [['Outer', '203.0.113.1 → 198.51.100.1'], ['Inner', '10.1.0.10 → 10.2.0.20 (invisible)']] as [string, string][] }, { from: 2, to: 3, label: '10.1.0.10 → 10.2.0.20', note: 'Gateway B unpacks and delivers the original.' }])],
+  },
+  smtp: {
+    id: 'smtp', title: 'E-mail: from sender to mailbox', actors: ['Mail program', 'Sender’s server', 'DNS', 'Recipient’s server'],
+    options: [{ id: 'spf', label: 'The sending server is', values: [['ok', 'Listed in SPF'], ['bad', 'Not listed']] }],
+    build: (o) => [{ from: 0, to: 1, label: 'Submission, TCP 587', note: 'The user logs in and hands over the message, protected by TLS.' }, { from: 1, to: 2, label: 'MX example.org?', note: 'Which server accepts mail for the recipient’s domain?' }, { from: 2, to: 1, label: 'mx1.example.org', note: 'The MX record with the lowest preference value comes first.' },
+      { from: 1, to: 3, label: 'SMTP, TCP 25', note: 'Server to server: EHLO, MAIL FROM, RCPT TO, DATA.' }, { from: 3, to: 2, label: 'SPF, DKIM, DMARC?', note: 'The recipient checks whether this server may send for the domain.' },
+      { from: 3, to: 1, label: o.spf === 'ok' ? '250 accepted' : '550 rejected', note: o.spf === 'ok' ? 'The message goes to the mailbox, where the recipient reads it with IMAP.' : 'The sender’s address is not authorised. Depending on the DMARC policy the message is rejected or marked as spam.' }],
+  },
+}

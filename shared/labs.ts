@@ -8,9 +8,16 @@ export type Check =
   | { is: 'pingIp'; from: string; ip: string; ok?: boolean }
   | { is: 'http'; from: string; target: string; port?: number; ok?: boolean }
   | { is: 'resolve'; from: string; name: string; answer: string }
-  | { is: 'leased'; dev: string }
+  | { is: 'leased'; dev: string; cidr?: string; ip?: string }
   | { is: 'addressIn'; dev: string; cidr: string }
   | { is: 'uniqueIps' }
+  | { is: 'pingSize'; from: string; to: string; size: number }      // whole IP packet of this size, don’t fragment
+  | { is: 'path'; from: string; to: string; via: string[] }         // traceroute hops (device names) in order
+  | { is: 'root'; dev: string }                                     // Spanning Tree root
+  | { is: 'noLoop' }
+  | { is: 'natted'; from: string; to: string; as: string }          // `to` sees traffic of `from` coming from address `as`
+  | { is: 'routeCount'; dev: string; max: number }                  // static routes used
+  | { is: 'noSpare'; dev: string }                                  // firewall has no rule “permit any any”
   | { is: 'count'; type: DeviceType; min: number }
   | { is: 'linked'; a: string; b: string }
   | { is: 'vlan'; dev: string; vlan: number }                       // the switch port this host is plugged into
@@ -55,9 +62,16 @@ function run(c: Check, topo: Topology, sub: LabSubmission, taskId: string): stri
       return r.ok ? `${c.from} can still open ${c.target}${c.port ? ` on port ${c.port}` : ''}, but it should not.` : `${c.from} cannot open ${c.target}. ${r.reason}`
     }
     case 'resolve': { const f = dev(c.from); if (!f) return missing(c.from); const r = net.resolve(f.id, c.name); return r.answer === c.answer ? null : r.ok ? `${c.name} resolves to ${r.answer}, which is not the right server.` : `${c.from} cannot resolve ${c.name}. ${r.reason}` }
-    case 'leased': { const d = dev(c.dev); return !d ? missing(c.dev) : !d.dhcp ? `${c.dev} is not set to obtain its address automatically.` : net.leases.has(d.id) ? null : `${c.dev} did not receive a DHCP lease.` }
+    case 'leased': { const d = dev(c.dev); return !d ? missing(c.dev) : !d.dhcp ? `${c.dev} is not set to obtain its address automatically.` : !net.leases.has(d.id) ? `${c.dev} did not receive a DHCP lease.` : c.ip && net.leases.get(d.id)!.ip !== c.ip ? `${c.dev} received ${net.leases.get(d.id)!.ip}, not ${c.ip}.` : c.cidr && !sameSubnet(parseIp(net.leases.get(d.id)!.ip)!, parseIp(c.cidr.split('/')[0])!, +c.cidr.split('/')[1]) ? `${c.dev} received ${net.leases.get(d.id)!.ip}, which is not in ${c.cidr}.` : null }
     case 'addressIn': { const d = dev(c.dev), [n, p] = c.cidr.split('/'); if (!d) return missing(c.dev); const a = d.ifaces.map((i) => net.addr(d, i)).find((x) => x && sameSubnet(parseIp(x.ip)!, parseIp(n)!, +p)); return !a ? `${c.dev} has no address in ${c.cidr}.` : a.prefix !== +p ? `${c.dev} uses /${a.prefix}, but the plan calls for /${p}.` : null }
     case 'uniqueIps': { const all = topo.devices.flatMap((d) => d.ifaces.map((i) => net.addr(d, i)?.ip).filter((x): x is string => !!x)); const dup = all.find((x, i) => all.indexOf(x) !== i); return dup ? `${dup} is used by more than one device.` : null }
+    case 'pingSize': { const a = dev(c.from), b = dev(c.to); if (!a || !b) return missing(!a ? c.from : c.to); const ip = firstAddr(net, b); if (!ip) return `${c.to} has no IP address.`; const r = net.ping(a.id, ip, undefined, c.size, true); return r.ok ? null : `A ${c.size}-byte packet from ${c.from} does not reach ${c.to}. ${r.reason}` }
+    case 'path': { const a = dev(c.from), b = dev(c.to); if (!a || !b) return missing(!a ? c.from : c.to); const ip = firstAddr(net, b); if (!ip) return `${c.to} has no IP address.`; const r = net.traceroute(a.id, ip), names = r.hops.map((h) => (h ? topo.devices.find((d) => net.owns(d, h))?.name ?? h : '*')); return r.ok && names.slice(0, -1).join() === c.via.join() ? null : `The path from ${c.from} to ${c.to} is ${names.join(' → ') || 'broken'}.` }
+    case 'root': { const d = dev(c.dev); return !d ? missing(c.dev) : net.stp.root === d.id ? null : `The root bridge is ${(net.stp.root && net.device(net.stp.root)?.name) || 'not elected'}.` }
+    case 'noLoop': { for (const d of topo.devices.filter((x) => ['pc', 'laptop', 'server'].includes(x.type))) { const ip = firstAddr(net, d); if (ip) net.ping(d.id, ip.replace(/\d+$/, '253')) } return net.loopDetected ? 'A broadcast still circulates: there is an active loop.' : null }
+    case 'natted': { const a = dev(c.from), b = dev(c.to); if (!a || !b) return missing(!a ? c.from : c.to); const ip = firstAddr(net, b); if (!ip) return `${c.to} has no IP address.`; const r = net.ping(a.id, ip), seen = r.trace.find((s) => s.dev === b.id && s.kind === 'deliver')?.text; const hop = [...r.trace].reverse().find((s) => s.to === b.id && s.frame?.ip?.icmp?.type === 'echo-request')?.frame?.ip?.src; return !seen || !hop ? `${c.from} does not reach ${c.to}. ${r.reason}` : hop === c.as ? null : `${c.to} sees ${c.from} as ${hop}, expected ${c.as}.` }
+    case 'routeCount': { const d = dev(c.dev); if (!d) return missing(c.dev); const n = d.routes?.length ?? 0; return n <= c.max ? null : `${c.dev} still has ${n} static routes; at most ${c.max} are allowed.` }
+    case 'noSpare': { const d = dev(c.dev); if (!d) return missing(c.dev); return d.acl?.some((r) => r.action === 'permit' && r.src === 'any' && r.dst === 'any' && r.port === undefined) ? `${c.dev} contains a rule that permits everything.` : null }
     case 'count': { const n = topo.devices.filter((d) => d.type === c.type).length; return n >= c.min ? null : `The topology has ${n} of at least ${c.min} required devices of type "${c.type}".` }
     case 'linked': { const a = dev(c.a), b = dev(c.b); if (!a || !b) return missing(!a ? c.a : c.b); return topo.links.some((l) => [l.a[0], l.b[0]].includes(a.id) && [l.a[0], l.b[0]].includes(b.id)) ? null : `${c.a} is not connected to ${c.b}.` }
     case 'vlan': { const d = dev(c.dev); if (!d) return missing(c.dev); const s = net.linkState(d, d.ifaces[0]); return s.peerIf && (s.peerIf.vlan ?? 1) === c.vlan && s.peerIf.mode !== 'trunk' ? null : `${c.dev}'s switch port is not an access port in VLAN ${c.vlan}.` }
@@ -69,7 +83,7 @@ function run(c: Check, topo: Topology, sub: LabSubmission, taskId: string): stri
 
 export function gradeLab(lab: Lab, sub: LabSubmission): { results: LabTaskResult[]; correct: number; total: number; passed: boolean; tampered?: string } {
   // Start devices must still exist, and locked ones must be unchanged (position and name do not matter).
-  const strip = (d: Device) => JSON.stringify({ i: d.ifaces, g: d.gateway, n: d.dns, h: d.dhcp, r: d.routes, a: d.acl, s: d.services, w: d.wifi })
+  const strip = (d: Device) => JSON.stringify({ i: d.ifaces, g: d.gateway, n: d.dns, h: d.dhcp, r: d.routes, a: d.acl, s: d.services, w: d.wifi, t: d.nat, o: d.ospf, p: d.stp })
   let tampered: string | undefined
   for (const d of lab.start.devices) {
     const now = sub.net.devices.find((x) => x.id === d.id)

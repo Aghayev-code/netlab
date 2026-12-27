@@ -25,9 +25,11 @@ export function makeDevice(type: DeviceType, id: string, n: number, x: number, y
   return { id, type, name: id, x, y, ifaces, ...(type === 'pc' || type === 'laptop' ? { os: 'windows' as const } : type === 'server' ? { os: 'linux' as const } : {}), ...(isRouter({ type } as Device) ? { routes: [] } : {}), ...(type === 'firewall' ? { acl: [] } : {}), ...extra }
 }
 
+export const subIface = (d: Device, parent: string, vlan: number): Iface => ({ id: `${parent}.${vlan}`, mac: d.ifaces.find((i) => i.id === parent)!.mac, up: true, parent, vlan })
+
 export function freeIface(t: Topology, d: Device, radio: boolean): Iface | undefined {
   const used = new Set(t.links.flatMap((l) => [l.a, l.b]).filter(([dev]) => dev === d.id).map(([, i]) => i))
-  return d.ifaces.find((i) => !used.has(i.id) && !!i.radio === radio)
+  return d.ifaces.find((i) => !i.parent && !used.has(i.id) && !!i.radio === radio)
 }
 
 /** Connect two devices on their first free matching ports, or explain why that is impossible. */
@@ -45,16 +47,17 @@ export function connect(t: Topology, aId: string, bId: string): { link?: Link; e
 }
 
 // ---- compact builder used by labs, presets and tests
-type Spec = Partial<Omit<Device, 'ifaces'>> & { ip?: string; ips?: Record<string, string>; ports?: Record<string, Partial<Iface>> }
+type Spec = Partial<Omit<Device, 'ifaces'>> & { ip?: string; ips?: Record<string, string>; ports?: Record<string, Partial<Iface>>; subs?: Record<string, string> }
 export class Builder {
   t: Topology = { devices: [], links: [] }
   add(type: DeviceType, id: string, x: number, y: number, spec: Spec = {}): this {
-    const { ip, ips, ports, ...rest } = spec
+    const { ip, ips, ports, subs, ...rest } = spec
     const d = makeDevice(type, id, this.t.devices.length + 1, x, y, rest)
     const set = (ifId: string, cidr: string) => { const i = d.ifaces.find((f) => f.id === ifId)!; const [a, p] = cidr.split('/'); i.ip = a; i.prefix = +p }
     if (ip) set(d.ifaces[0].id, ip)
     for (const [k, v] of Object.entries(ips ?? {})) set(k, v)
     for (const [k, v] of Object.entries(ports ?? {})) Object.assign(d.ifaces.find((f) => f.id === k)!, v)
+    for (const [k, v] of Object.entries(subs ?? {})) { d.ifaces.push(subIface(d, k.split('.')[0], +k.split('.')[1])); set(k, v) }
     this.t.devices.push(d)
     return this
   }

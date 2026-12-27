@@ -34,8 +34,8 @@ export function Subnet({ opts }: { opts: Opts }) {
   )
 }
 
-export function Split() {
-  const [text, setText] = useState('192.168.1.0/24'), [to, setTo] = useState(26), c = parseCidr(text), np = c ? Math.max(c.prefix, Math.min(32, to)) : to
+export function Split({ opts = {} }: { opts?: Opts }) {
+  const [text, setText] = useState(opts.block ?? '192.168.1.0/24'), [to, setTo] = useState(+(opts.to ?? 26)), c = parseCidr(text), np = c ? Math.max(c.prefix, Math.min(32, to)) : to
   const rows = c ? splitSubnet(c.ip, c.prefix, np) : [], count = c ? 2 ** (np - c.prefix) : 0
   return (
     <div>
@@ -49,8 +49,8 @@ export function Split() {
 }
 const SubnetTable = ({ rows, head }: { rows: [string, SubnetInfo][]; head: string }) => <div className="table-wrap tall" tabIndex={0}><table className="data"><thead><tr><th>{head}</th><th>Network</th><th>First host</th><th>Last host</th><th>Broadcast</th><th>Hosts</th></tr></thead><tbody>{rows.map(([n, r]) => <tr key={r.network + n}><td>{n}</td><td className="mono">{r.network}/{r.prefix}</td><td className="mono">{r.first}</td><td className="mono">{r.last}</td><td className="mono">{r.broadcast}</td><td>{num(r.usable)}</td></tr>)}</tbody></table></div>
 
-export function Vlsm() {
-  const [text, setText] = useState('192.168.10.0/24'), [needs, setNeeds] = useState([{ name: 'Office', hosts: 100 }, { name: 'Production', hosts: 50 }, { name: 'Management', hosts: 12 }, { name: 'Link to branch', hosts: 2 }]), c = parseCidr(text)
+export function Vlsm({ opts = {} }: { opts?: Opts }) {
+  const [text, setText] = useState(opts.block ?? '192.168.10.0/24'), [needs, setNeeds] = useState(opts.needs ? opts.needs.split(',').map((x) => { const [name, h] = x.split(':'); return { name: name.replaceAll('_', ' '), hosts: +h } }) : [{ name: 'Office', hosts: 100 }, { name: 'Production', hosts: 50 }, { name: 'Management', hosts: 12 }, { name: 'Link to branch', hosts: 2 }]), c = parseCidr(text)
   const plan = c ? planVlsm(c.ip, c.prefix, needs) : null, total = c ? 2 ** (32 - c.prefix) : 1, base = c ? networkOf(c.ip, c.prefix) : 0, used = plan?.rows.reduce((a, r) => a + r.subnet.total, 0) ?? 0
   const upd = (i: number, p: object) => setNeeds(needs.map((n, k) => (k === i ? { ...n, ...p } : n)))
   return (
