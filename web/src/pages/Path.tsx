@@ -11,7 +11,7 @@ export function Path() {
   if (!p.data) return p.error ? <Failure e={p.error} retry={p.reload} /> : <Loading />
   const groups = ['Beginner', 'Intermediate', 'Advanced'], subs = p.data.modules.reduce((a, m) => a + m.subs.length, 0)
   return (
-    <div className="page"><header className="page-head"><h1>Learning path</h1><p className="muted">{p.data.modules.length} modules, {subs} submodules. Modules 1 to {p.data.modules.filter((m) => m.ready).length} are published; for the others you can read the full plan. Each stage unlocks the next.</p></header>
+    <div className="page"><header className="page-head"><h1>Learning path</h1><p className="muted">{p.data.modules.length} modules, {subs} submodules. {p.data.modules.every((m) => m.ready) ? '' : `Modules 1 to ${p.data.modules.filter((m) => m.ready).length} are published; for the others you can read the full plan. `}Each stage unlocks the next.</p></header>
       <div className="legend-leds"><span><i className="done" />Completed</span><span><i className="started" />In progress</span><span><i className="open" />Ready</span><span><i />Locked or in preparation</span></div>
       {groups.map((g) => { const ms = p.data!.modules.filter((m) => m.level === g); return ms.length > 0 && <section key={g}><h2>{g}</h2><ol className="mods">{ms.map((m) => <li key={m.id} className={m.ready ? m.state : 'prep'}><Link to={`/path/${m.id}`}><b className="num">{m.num}</b><div><h3>{m.title}</h3><p>{m.summary}</p></div><div className="right"><Faceplate m={m} /><span className="st">{moduleState(m)}{m.ready && m.done > 0 && m.state !== 'done' ? `, ${m.done} of ${m.total}` : ''}</span></div></Link></li>)}</ol></section> })}
     </div>

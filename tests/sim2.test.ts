@@ -1,3 +1,4 @@
+import { ospfNeighbors } from '../shared/sim/control.ts'
 import { describe, expect, it } from 'vitest'
 import { DRILLS, drillTask, sameAnswer } from '../shared/drill.ts'
 import { eui64, parse6, short6, solicited6, type6 } from '../shared/ip6.ts'
@@ -115,5 +116,19 @@ describe('floating static, null routes and VRRP', () => {
     expect(hop(pair((t) => { t.links = t.links.filter((l) => l.a[0] !== 'R1') }))).toBe('10.0.0.3')
     const n = pair((t) => { port(t, 'R1', 'g0/1').up = false }); expect(hop(n)).toBe('10.0.0.3'); expect(n.ping('PC', '10.9.0.10').ok).toBe(true)
     expect(exec(pair(), 'R1', 'show vrrp').out.join()).toContain('Master')
+  })
+})
+
+describe('OSPF across a switched LAN', () => {
+  const lan = (vlan = 10, allowed?: string) => net().add('router', 'R1', 0, 0, { ips: { 'g0/0': '10.0.0.1/24', 'g0/1': '10.1.0.1/24' }, ospf: {} }).add('router', 'R2', 0, 0, { ips: { 'g0/1': '10.2.0.1/24' }, subs: { 'g0/0.10': '10.0.0.2/24' }, ospf: { originate: true }, routes: [{ dest: '0.0.0.0/0', nextHop: '10.2.0.9' }] })
+    .add('switch', 'S1', 0, 0, { ports: { 'fa0/1': { vlan }, 'fa0/8': { mode: 'trunk' } } }).add('switch', 'S2', 0, 0, { ports: { 'fa0/1': { mode: 'trunk' }, 'fa0/8': { mode: 'trunk', allowed } } }).add('pc', 'P1', 0, 0, { ip: '10.1.0.9/24', gateway: '10.1.0.1' }).add('pc', 'P2', 0, 0, { ip: '10.2.0.9/24', gateway: '10.2.0.1' })
+    .wire('R1:g0/0 S1:fa0/1', 'S1:fa0/8 S2:fa0/8', 'S2:fa0/1 R2:g0/0', 'P1 R1:g0/1', 'P2 R2:g0/1').done()
+  it('forms neighbours through switches, trunks and sub-interfaces, only in the same VLAN', () => {
+    const n = new Net(lan()); expect(ospfNeighbors(n, n.device('R1')!).map((x) => x.ip)).toEqual(['10.0.0.2']); expect(ospfNeighbors(n, n.device('R2')!).map((x) => x.ip)).toEqual(['10.0.0.1']); expect(n.ping('P1', '10.2.0.9').ok).toBe(true)
+    for (const t of [lan(20), lan(10, '20,30')]) { const m = new Net(t); expect(ospfNeighbors(m, m.device('R1')!)).toEqual([]); expect(m.ping('P1', '10.2.0.9').ok).toBe(false) }
+  })
+  it('withdraws the default route when the own one is unusable', () => {
+    const t = lan(), has = (x: typeof t) => { const n = new Net(x); return n.routes(n.device('R1')!).some((r) => r.dest === '0.0.0.0/0') }
+    expect(has(t)).toBe(true); t.devices.find((d) => d.id === 'R2')!.ifaces.find((i) => i.id === 'g0/1')!.up = false; expect(has(t)).toBe(false)
   })
 })

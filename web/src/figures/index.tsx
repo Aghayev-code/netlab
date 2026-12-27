@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 import type { Fig } from '../../../shared/api.ts'
 import { Delivery, Encapsulation, Header, Osi, Packets, Topologies } from './models.tsx'
+import { Fabric, FlowTable, Qos } from './advanced.tsx'
 import { CaptureFig, Counter, ImportFig, Load } from './monitoring.tsx'
 import { Flow, Seq, TerminalFig } from './network.tsx'
 import { Airtime, Channels, Drill, Ipv6, LinkBudget, RuleChecker, Wildcard, ZoneEditor } from './extra.tsx'
@@ -9,7 +10,7 @@ import { Inline } from '../ui/Markdown.tsx'
 
 /** Names used by `::figure` lines and `@practice` headers in the content files. */
 export const FIGURES: Record<string, { title: string; C: ComponentType<{ opts: Record<string, string> }>; sim?: boolean }> = {
-  flow: { title: 'Packet flow', C: Flow, sim: true }, terminal: { title: 'Terminal', C: TerminalFig, sim: true }, seq: { title: 'Protocol sequence', C: Seq }, capture: { title: 'Packet analysis', C: CaptureFig }, import: { title: 'Capture file analyser', C: ImportFig }, load: { title: 'Averages and bursts', C: Load }, counter: { title: 'Counter calculator', C: Counter },
+  flow: { title: 'Packet flow', C: Flow, sim: true }, terminal: { title: 'Terminal', C: TerminalFig, sim: true }, seq: { title: 'Protocol sequence', C: Seq }, capture: { title: 'Packet analysis', C: CaptureFig }, import: { title: 'Capture file analyser', C: ImportFig }, qos: { title: 'Queue simulator', C: Qos, sim: true }, fabric: { title: 'Fabric calculator', C: Fabric }, flowtable: { title: 'Flow table editor', C: FlowTable, sim: true }, load: { title: 'Averages and bursts', C: Load }, counter: { title: 'Counter calculator', C: Counter },
   subnet: { title: 'Subnet visualiser', C: Subnet }, bits: { title: 'Binary switchboard', C: Bits }, transfer: { title: 'Transfer time calculator', C: Transfer }, signal: { title: 'Signals', C: Signal },
   split: { title: 'Subnet division', C: Split }, vlsm: { title: 'VLSM planner', C: Vlsm }, drill: { title: 'Subnetting drill', C: Drill }, ipv6: { title: 'IPv6 explorer', C: Ipv6 }, wildcard: { title: 'Wildcard matcher', C: Wildcard }, zone: { title: 'DNS zone editor', C: ZoneEditor }, rules: { title: 'Rule set checker', C: RuleChecker }, link: { title: 'Link budget calculator', C: LinkBudget }, airtime: { title: 'Airtime calculator', C: Airtime }, channels: { title: 'Wi-Fi channels', C: Channels },
   osi: { title: 'Layer explorer', C: Osi }, encapsulation: { title: 'Encapsulation', C: Encapsulation }, header: { title: 'Header explorer', C: Header },

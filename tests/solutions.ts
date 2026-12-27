@@ -69,6 +69,11 @@ const steps: Record<string, (f: Fix) => unknown> = {
     f.port('SW1', 'fa0/1', { up: true }).port('SW1', 'fa0/3', { vlan: 20 }).port('SW1', 'fa0/7', { allowed: undefined }).port('R1', 'g0/0.10', { helper: '10.84.30.5' }).port('R1', 'g0/0.20', { ip: '10.84.20.1' }).set('R1', { routes: [{ dest: '0.0.0.0/0', nextHop: '203.0.113.17' }], nat: { outside: 'g0/1', overload: true, statics: [] } }).set('FILES', { gateway: '10.84.30.1' })
     const s = f.d('SRV').services!; s.pools![0].gateway = '10.84.20.1'; s.dns!['files.move.test'] = '10.84.30.9'
   },
+  'capstone': (f) => {
+    f.say('t1', 'OSPF on all routers of the ring, default route announced by R1 and R2').say('t7', 'The failure of a head office switch or of the link between SW1 and SW2').wire('R2', 'SW2').wire('R2', 'ISP').wire('R2', 'B3')
+    f.port('R2', 'g0/0', { ip: '10.10.0.3', prefix: 24, vrrp: { ip: '10.10.0.1', priority: 100 } }).port('R2', 'g0/1', { ip: '203.0.113.6', prefix: 30 }).port('R2', 'g0/2', { ip: '10.255.0.14', prefix: 30 }).port('B3', 'g0/2', { ip: '10.255.0.13', prefix: 30 }).port('R1', 'g0/0', { vrrp: { ip: '10.10.0.1', priority: 110 } })
+    f.set('R1', { ospf: { originate: true } }).set('R2', { ospf: { originate: true }, routes: [{ dest: '0.0.0.0/0', nextHop: '203.0.113.5' }], nat: { outside: 'g0/1', overload: true, statics: [] } }); for (const b of ['B1', 'B2', 'B3']) f.set(b, { ospf: {} })
+  },
 }
 export const solved = Object.keys(steps)
 export function solve(id: string): LabSubmission { const f = new Fix(id); steps[id](f); return { net: f.t, log: f.log, answers: f.answers } }

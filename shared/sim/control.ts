@@ -1,6 +1,6 @@
 /** Converged results of control protocols. No hello packets and no timers: the simulator computes what the protocol would settle on. */
 import { sameSubnet, parseIp } from '../ip.ts'
-import { isRouter } from './build.ts'
+import { inVlanList, isBridge, isRouter } from './build.ts'
 import type { Net, RouteEntry } from './engine.ts'
 import type { Device, Iface } from './types.ts'
 
@@ -38,17 +38,47 @@ export function stpTree(net: Net): StpTree {
   return tree
 }
 
-// ---- OSPF: neighbours must share a cable, a subnet and an area
+// ---- who else is in the same layer 2 segment (across switches, hubs and access points)
+export function onSegment(net: Net, d: Device, i: Iface): { dev: Device; iface: Iface }[] {
+  const out: { dev: Device; iface: Iface }[] = [], seen = new Set<string>(), first = net.linkState(d, i)
+  if (!first.up) return out
+  const queue: { dev: Device; iface: Iface; tag?: number }[] = [{ dev: first.peer!, iface: first.peerIf!, tag: i.parent ? i.vlan : undefined }]
+  for (let q = queue.shift(); q; q = queue.shift()) {
+    const { dev, iface, tag } = q
+    if (dev.type !== 'hub' && !isBridge(dev)) {
+      const mine = tag === undefined ? iface : dev.ifaces.find((x) => x.parent === iface.id && x.vlan === tag && x.up)
+      if (mine && !(dev === d && mine === i)) out.push({ dev, iface: mine })
+      continue
+    }
+    const trunk = iface.mode === 'trunk', vlan = dev.type === 'hub' ? tag ?? 0 : trunk ? tag ?? iface.native ?? 1 : iface.vlan ?? 1, key = `${dev.id}|${vlan}`
+    if (dev.type !== 'hub' && (net.stp.blocked.has(`${dev.id}|${iface.id}`) || (trunk ? !inVlanList(iface.allowed, vlan) : tag !== undefined && tag !== vlan))) continue
+    if (seen.has(key)) continue
+    seen.add(key)
+    for (const p of dev.ifaces) {
+      const s = p === iface ? undefined : net.linkState(dev, p)
+      if (!s?.up || (iface.isolated && p.isolated) || net.stp.blocked.has(`${dev.id}|${p.id}`)) continue
+      if (dev.type === 'hub') { queue.push({ dev: s.peer!, iface: s.peerIf!, tag }); continue }
+      if (p.mode === 'trunk' ? inVlanList(p.allowed, vlan) : (p.vlan ?? 1) === vlan) queue.push({ dev: s.peer!, iface: s.peerIf!, tag: p.mode === 'trunk' && vlan !== (p.native ?? 1) ? vlan : undefined })
+    }
+  }
+  return out
+}
+
+// ---- OSPF: neighbours must share a segment, a subnet, an area and the MTU
 export interface OspfNeighbor { peer: Device; iface: Iface; ip: string }
 export function ospfNeighbors(net: Net, d: Device): OspfNeighbor[] {
   if (!d.ospf) return []
   return d.ifaces.flatMap((i) => {
-    const s = net.linkState(d, i), a = net.addr(d, i)
-    if (!s.up || !a || i.passive || i.parent || !isRouter(s.peer!) || !s.peer!.ospf || s.peerIf!.passive) return []
-    const b = net.addr(s.peer!, s.peerIf!)
-    return b && b.prefix === a.prefix && sameSubnet(parseIp(a.ip)!, parseIp(b.ip)!, a.prefix) && (i.area ?? 0) === (s.peerIf!.area ?? 0) && (i.mtu ?? 1500) === (s.peerIf!.mtu ?? 1500) ? [{ peer: s.peer!, iface: i, ip: b.ip }] : []
+    const a = net.addr(d, i)
+    if (!a || i.passive) return []
+    return onSegment(net, d, i).flatMap(({ dev, iface }) => {
+      const b = isRouter(dev) && dev !== d && dev.ospf && !iface.passive ? net.addr(dev, iface) : null
+      return b && b.prefix === a.prefix && b.ip !== a.ip && sameSubnet(parseIp(a.ip)!, parseIp(b.ip)!, a.prefix) && (i.area ?? 0) === (iface.area ?? 0) && (i.mtu ?? 1500) === (iface.mtu ?? 1500) ? [{ peer: dev, iface: i, ip: b.ip }] : []
+    })
   })
 }
+/** A default route is only announced while the router can use its own static one. */
+const usableDefault = (net: Net, r: Device) => !!r.routes?.some((x) => { if (x.dest !== '0.0.0.0/0') return false; const nh = parseIp(x.nextHop); return x.nextHop === 'null0' || (nh !== null && net.connectedOf(r).some((c) => sameSubnet(nh, c.net, c.prefix))) })
 export function ospfRoutes(net: Net): Map<string, RouteEntry[]> {
   const all = net.topo.devices.filter((d) => isRouter(d) && d.ospf), nb = new Map(all.map((d) => [d.id, ospfNeighbors(net, d)])), out = new Map<string, RouteEntry[]>()
   for (const src of all) {
@@ -63,7 +93,7 @@ export function ospfRoutes(net: Net): Map<string, RouteEntry[]> {
       if (!via) continue
       const r = net.device(id)!, offer = (dest: string, n: number, prefix: number, metric: number) => { if (metric < (best.get(dest)?.metric ?? Infinity)) best.set(dest, { dest, net: n, prefix, nextHop: via.ip, iface: via.iface, source: 'O', metric }) }
       for (const x of net.connectedOf(r)) offer(x.dest, x.net, x.prefix, c + (x.iface.cost ?? 1))
-      if (r.ospf!.originate && r.routes?.some((x) => x.dest === '0.0.0.0/0')) offer('0.0.0.0/0', 0, 0, c + 1)
+      if (r.ospf!.originate && usableDefault(net, r)) offer('0.0.0.0/0', 0, 0, c + 1)
     }
     out.set(src.id, [...best.values()])
   }
