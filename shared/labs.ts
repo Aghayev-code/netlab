@@ -112,9 +112,12 @@ function run(c: Check, topo: Topology, sub: LabSubmission, taskId: string): stri
   }
 }
 
+/** Makes JSON comparable: the order in which an object’s fields were written carries no meaning. */
+const sorted = (_: string, v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v)
+
 export function gradeLab(lab: Lab, sub: LabSubmission): { results: LabTaskResult[]; correct: number; total: number; passed: boolean; tampered?: string } {
   // Start devices must still exist, and locked ones must be unchanged (position and name do not matter).
-  const strip = (d: Device) => JSON.stringify({ i: d.ifaces, g: d.gateway, n: d.dns, h: d.dhcp, r: d.routes, a: d.acl, s: d.services, w: d.wifi, t: d.nat, o: d.ospf, p: d.stp, m: d.snooping })
+  const strip = (d: Device) => JSON.stringify({ i: d.ifaces, g: d.gateway, n: d.dns, h: d.dhcp, r: d.routes, a: d.acl, s: d.services, w: d.wifi, t: d.nat, o: d.ospf, p: d.stp, m: d.snooping }, sorted)
   let tampered: string | undefined
   for (const d of lab.start.devices) {
     const now = sub.net.devices.find((x) => x.id === d.id)

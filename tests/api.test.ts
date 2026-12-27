@@ -48,7 +48,7 @@ async function complete(c: Client, id: string): Promise<SubmitResult> {
     if (!step) return last
     const url = `?id=${encodeURIComponent(step.id)}`
     const r = step.kind === 'theory' ? await c.post<SubmitResult>(`/api/step/theory${url}`, { sections: step.sections!.map((x) => x.id) }) : step.kind === 'lab' ? await c.post<SubmitResult>(`/api/step/lab${url}`, solve(step.lab!.id)) : await c.submit(step, right)
-    expect(r.status, `${step.id} ${JSON.stringify(r.body).slice(0, 300)}`).toBe(200); expect(r.body.passed, step.id).toBe(true); last = r.body
+    expect(r.status, `${step.id} ${JSON.stringify(r.body).slice(0, 300)}`).toBe(200); expect(r.body.passed, `${step.id} ${JSON.stringify(r.body).slice(0, 900)}`).toBe(true); last = r.body
   }
   throw new Error(`${id} not completed`)
 }

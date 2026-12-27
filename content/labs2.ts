@@ -427,4 +427,40 @@ export const MORE_LABS: Lab[] = [
     ],
     debrief: 'Wrong next hop, wrong outside interface, wrong internal address in the static entry, wrong gateway on the server. The last one only affects the server: its replies went to an address that does not exist. Checking in the order route, marking, entry, way back finds all four without guessing.',
   },
+  {
+    id: 'bastion-host', title: 'One door instead of three', minutes: 22,
+    scenario: 'An audit complains: administrators reach WEB, DB and FILES directly from the Internet by SSH. In future there is to be a single entrance: the bastion host JUMP (172.18.5.10) in the DMZ. ADMIN is a home-office PC on the Internet. The rules on FW1 were made “temporarily” three years ago.',
+    objectives: ['Replace broad rules by precise ones', 'Permit administration only through a jump host', 'Keep the service running during the change'],
+    start: net().add('server', 'DB', 90, 100, { ip: '10.33.0.20/24', gateway: '10.33.0.1', services: { ssh: true } }).add('server', 'FILES', 90, 340, { ip: '10.33.0.30/24', gateway: '10.33.0.1', services: { ssh: true, http: true } }).add('switch', 'SW1', 230, 220)
+      .add('firewall', 'FW1', 400, 220, { ips: { inside: '10.33.0.1/24', outside: '203.0.113.1/24', dmz: '172.18.5.1/24' }, acl: [{ action: 'permit', proto: 'tcp', src: 'any', dst: '10.33.0.0/24', port: 22 }, { action: 'permit', proto: 'any', src: 'any', dst: '172.18.5.0/24' }, { action: 'permit', proto: 'any', src: '10.33.0.0/24', dst: 'any' }] })
+      .add('switch', 'SW2', 400, 380).add('server', 'JUMP', 280, 450, { ip: '172.18.5.10/24', gateway: '172.18.5.1', services: { ssh: true } }).add('server', 'WEB', 530, 450, { ip: '172.18.5.80/24', gateway: '172.18.5.1', services: { http: true, ssh: true } })
+      .add('switch', 'NET', 600, 220).add('pc', 'ADMIN', 740, 120, { ip: '203.0.113.50/24', gateway: '203.0.113.1' }).add('pc', 'STRANGER', 740, 320, { ip: '203.0.113.99/24', gateway: '203.0.113.1' })
+      .wire('DB SW1', 'FILES SW1', 'SW1 FW1:inside', 'FW1:dmz SW2', 'JUMP SW2', 'WEB SW2', 'FW1:outside NET', 'ADMIN NET', 'STRANGER NET').done(),
+    palette: [], locked: ['DB', 'FILES', 'JUMP', 'WEB', 'ADMIN', 'STRANGER'], tools: ['Device settings', 'Terminal', 'Packet view'],
+    tasks: [
+      { id: 't1', text: 'From outside, nobody reaches DB or FILES by SSH any more, not even ADMIN.', checks: ['ADMIN', 'STRANGER'].flatMap((f) => ['10.33.0.20', '10.33.0.30'].map((t) => ({ is: 'http' as const, from: f, target: t, port: 22, ok: false }))) },
+      { id: 't2', text: 'The website on WEB remains accessible to everyone.', checks: [{ is: 'http', from: 'STRANGER', target: '172.18.5.80' }, { is: 'http', from: 'ADMIN', target: '172.18.5.80' }] },
+      { id: 't3', text: 'SSH from outside is only possible to JUMP, and not to WEB.', checks: [{ is: 'http', from: 'ADMIN', target: '172.18.5.10', port: 22 }, { is: 'http', from: 'ADMIN', target: '172.18.5.80', port: 22, ok: false }, { is: 'http', from: 'STRANGER', target: '172.18.5.80', port: 22, ok: false }] },
+      { id: 't4', text: 'JUMP reaches DB and FILES by SSH, WEB does not.', hint: 'WEB and JUMP are in the same network. A rule for the entire DMZ would be too broad.', checks: [{ is: 'http', from: 'JUMP', target: '10.33.0.20', port: 22 }, { is: 'http', from: 'JUMP', target: '10.33.0.30', port: 22 }, { is: 'http', from: 'WEB', target: '10.33.0.20', port: 22, ok: false }, { is: 'http', from: 'WEB', target: '10.33.0.30', port: 22, ok: false }] },
+      { id: 't5', text: 'STRANGER can still open a connection to port 22 of JUMP. What protects it now?', options: ['Keys and a second factor, plus monitoring', 'The unusual IP address', 'The implicit deny', 'The DMZ alone'], checks: [{ is: 'choice', answer: 'Keys and a second factor, plus monitoring' }], explain: 'The door is open so that someone can knock. Who gets in is decided by the login. If administrators have fixed addresses, restrict the source as well.' },
+    ],
+    debrief: 'Three broad rules have become a few precise ones. The simulator only checks whether port 22 is reachable, not the login itself. WEB in the DMZ can still reach JUMP directly, since both are in the same network and the firewall does not see that traffic: private VLANs or a DMZ of its own would close this gap.',
+  },
+  {
+    id: 'cold-start', title: 'After the power failure', minutes: 26, quietFeedback: true,
+    scenario: 'The whole building was without power for four hours. Everything is running again, but not properly: the DHCP server INFRA has lost its unsaved address and services, NS1 answers no names, and the intranet does not open. DESK1 and DESK2 obtain their addresses automatically. Plan: router 10.45.0.1, NS1 10.45.0.5, INFRA 10.45.0.6, INTRA 10.45.0.80, pool 10.45.0.100–199.',
+    objectives: ['Start services in the order of their dependencies', 'Restore a DHCP and DNS service from a plan', 'Derive measures against a repetition'],
+    start: net().add('switch', 'SW1', 380, 220).add('pc', 'DESK1', 100, 120, { dhcp: true }).add('pc', 'DESK2', 100, 320, { dhcp: true }).add('server', 'NS1', 380, 60, { ip: '10.45.0.5/24', gateway: '10.45.0.1' }).add('server', 'INFRA', 620, 90, {}).add('server', 'INTRA', 620, 350, { ip: '10.45.0.80/24', gateway: '10.45.0.1' }).add('router', 'R1', 380, 390, { ips: { 'g0/0': '10.45.0.1/24' }, ports: { 'g0/0': { up: false } } })
+      .wire('DESK1 SW1', 'DESK2 SW1', 'NS1 SW1', 'INFRA SW1', 'INTRA SW1', 'R1:g0/0 SW1').done(),
+    palette: [], locked: [], tools: ['Terminal', 'Device settings'],
+    tasks: [
+      { id: 't1', text: 'In which order do you proceed?', options: ['Network, DNS, DHCP, application', 'Application, DHCP, DNS, network', 'DHCP, application, network, DNS', 'All PCs first'], checks: [{ is: 'choice', answer: 'Network, DNS, DHCP, application' }], explain: 'Each level needs those before it. DHCP distributes the DNS address, so DNS should already be answering.' },
+      { id: 't2', text: 'NS1 reaches the router.', checks: [{ is: 'ping', from: 'NS1', to: 'R1' }] },
+      { id: 't3', text: 'NS1 answers intra.office.test with 10.45.0.80.', checks: [{ is: 'resolve', from: 'NS1', name: 'intra.office.test', answer: '10.45.0.80' }] },
+      { id: 't4', text: 'INFRA has its planned address again and supplies DESK1 and DESK2 completely.', hint: 'Range, prefix, gateway and DNS server of the pool.', checks: [{ is: 'addressIn', dev: 'INFRA', cidr: '10.45.0.0/24' }, { is: 'leased', dev: 'DESK1', cidr: '10.45.0.0/24' }, { is: 'leased', dev: 'DESK2', cidr: '10.45.0.0/24' }, { is: 'ping', from: 'DESK1', to: 'INFRA' }, { is: 'pingIp', from: 'DESK1', ip: '10.45.0.6' }] },
+      { id: 't5', text: 'Both desks open the intranet by name.', checks: ['DESK1', 'DESK2'].map((f) => ({ is: 'http' as const, from: f, target: 'intra.office.test' })) },
+      { id: 't6', text: 'What prevents this from happening next time?', options: ['Save configurations, start services automatically, test the restart once a year', 'A faster router', 'Longer leases', 'Restarting every day'], checks: [{ is: 'choice', answer: 'Save configurations, start services automatically, test the restart once a year' }], explain: 'All the faults had existed for a long time. The power failure only made them visible.' },
+    ],
+    debrief: 'Settings that exist only in memory and services nobody has set to start automatically remain hidden for years. A written start order, a UPS and a planned restart test turn a lost day into half an hour.',
+  },
 ]

@@ -24,5 +24,12 @@ describe('labs', () => {
     const lab = LABS['bottom-up'], r = gradeLab(lab, { net: structuredClone(lab.start), log: [], answers: {} })
     for (const x of r.results) expect(x.message).toMatch(/^This does not work yet/)
   })
+  it('field order in a locked device is not a change', () => {
+    const lab = LABS['bastion-host'], sub = solve('bastion-host'), files = sub.net.devices.find((d) => d.id === 'FILES')!
+    files.services = Object.fromEntries(Object.entries(files.services!).reverse())
+    expect(gradeLab(lab, sub).passed).toBe(true)
+    files.services = { ssh: true }
+    expect(gradeLab(lab, sub).tampered).toContain('FILES')
+  })
   it('the public lab contains neither checks nor debrief', () => { const s = JSON.stringify(publicLab(LABS['ip-conflict'])); expect(s).not.toContain('checks'); expect(s).not.toContain(LABS['ip-conflict'].debrief); expect(s).not.toContain('answered last') })
 })
