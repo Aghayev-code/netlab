@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { CAPTURES, filterPackets } from '../../../shared/captures.ts'
 
 type Opts = Record<string, string>
 const OSI: [number, string, string, string, string, string, string][] = [
@@ -64,24 +63,6 @@ export function Header({ opts }: { opts: Opts }) {
       <div className="controls"><label>Header<select value={name} onChange={(e) => { setName(e.target.value); setOn(0) }}>{Object.entries(HEADERS).map(([k, v]) => <option key={k} value={k}>{v.title}</option>)}</select></label></div>
       <div className={`hgrid ${name}`}>{h.fields.map((x, i) => <button key={x[0]} aria-pressed={i === on} style={{ gridColumn: name === 'ethernet' ? undefined : `span ${Math.min(32, x[1])}` }} title={x[0]} onClick={() => setOn(i)}>{x[1] < 3 ? '' : x[0]}</button>)}</div>
       <div role="status"><h4>{f[0]} <span className="muted">{f[0].startsWith('Payload') ? '' : f[1] % 8 ? `${f[1]} bits` : f[1] === 8 ? '1 byte' : `${f[1] / 8} bytes`}</span></h4><p>{f[2]}</p></div>
-    </div>
-  )
-}
-
-export function CaptureFig({ opts }: { opts: Opts }) {
-  const [id, setId] = useState(opts.id ?? 'web'), c = CAPTURES[id], [expr, setExpr] = useState(''), [no, setNo] = useState(1), r = filterPackets(c.packets, expr), cur = c.packets.find((p) => p.no === no)!
-  const show = r.packets.some((p) => p.no === no) ? cur : r.packets[0]
-  return (
-    <div className="fig-cap">
-      <div className="controls">{!opts.id && <label>Capture<select value={id} onChange={(e) => { setId(e.target.value); setNo(1); setExpr('') }}>{Object.values(CAPTURES).map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}</select></label>}
-        <label className="grow">Display filter<input className="mono" value={expr} maxLength={120} placeholder="for example: tcp.port == 80 and ip.addr == 192.168.1.10" spellCheck={false} autoCapitalize="off" aria-invalid={!!r.error} onChange={(e) => setExpr(e.target.value)} /></label></div>
-      <p className="muted small">{c.note} {r.error ? '' : `${r.packets.length} of ${c.packets.length} packets shown.`}</p>
-      {r.error && <p className="err small" role="status">{r.error}</p>}
-      <div className="table-wrap tall" tabIndex={0} aria-label="Packet list"><table className="data cap"><thead><tr><th>No.</th><th>Time (s)</th><th>Source</th><th>Destination</th><th>Protocol</th><th>Bytes</th><th>Information</th></tr></thead><tbody>
-        {r.packets.map((p) => <tr key={p.no} className={`${show?.no === p.no ? 'on' : ''} pr-${p.proto.toLowerCase()}`} onClick={() => setNo(p.no)}><td><button className="link-btn" onClick={() => setNo(p.no)} aria-label={`Packet ${p.no}`}>{p.no}</button></td><td>{p.time}</td><td>{p.src}</td><td>{p.dst}</td><td>{p.proto}</td><td>{p.len}</td><td className="info">{p.info}</td></tr>)}
-      </tbody></table></div>
-      {show && <div className="layers" key={`${id}${show.no}`}>{show.layers.map((l, i) => <details key={i} open={i === show.layers.length - 1}><summary>{l.name}</summary><dl className="kv">{l.fields.map(([k, v], j) => <div key={j}><dt>{k}</dt><dd className="mono">{v}</dd></div>)}</dl></details>)}</div>}
-      <p className="muted small">A prepared teaching capture. For real traffic use Wireshark; its display filters look the same.</p>
     </div>
   )
 }

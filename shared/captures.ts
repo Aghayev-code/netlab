@@ -1,7 +1,7 @@
 /** Synthetic packet captures for the packet analyser. Documentation and private addresses only. */
-export interface CapLayer { name: string; fields: [string, string][] }
-export interface CapPacket { no: number; time: string; src: string; dst: string; proto: string; len: number; info: string; layers: CapLayer[]; tags: Record<string, string> }
-export interface Capture { id: string; title: string; note: string; packets: CapPacket[] }
+import type { CapLayer, CapPacket, Capture } from './capture-types.ts'
+import { SAMPLES } from './samples.ts'
+export type { CapLayer, CapPacket, Capture }
 
 const PC = { ip: '192.168.1.10', mac: '02:00:5E:00:00:0A' }, GW = { ip: '192.168.1.1', mac: '02:00:5E:00:00:01' }, WEB = { ip: '198.51.100.7', mac: GW.mac }, NAS = { ip: '192.168.1.20', mac: '02:00:5E:00:00:14' }
 type H = { ip: string; mac: string }
@@ -115,26 +115,45 @@ export const CAPTURES: Record<string, Capture> = {
   ipv6: { id: 'ipv6', title: 'IPv6 on a local link', note: 'A host joins the network 2001:db8:1::/64, pings a neighbour, and after five seconds something unexpected happens.', packets: v6.p },
   slow: { id: 'slow', title: 'A slow report', note: 'The user complains that a report takes three seconds. Captured on the PC; round-trip time about 30 ms.', packets: slow.p },
   attack: { id: 'attack', title: 'Suspicious activity on the LAN', note: 'Captured on a mirror port. The gateway is 192.168.1.1 with the MAC address 02:00:5E:00:00:01.', packets: attack.p },
+  ...SAMPLES,
 }
 
-/** A small, documented subset of display-filter syntax: protocol names, `field == value`, `and`, `or`, `not`/`!`. */
+/** A documented subset of display-filter syntax: protocols, comparisons, `contains`, `and`, `or`, `not` and parentheses. */
+const PROTOS = ['arp', 'dns', 'mdns', 'dhcp', 'http', 'icmp', 'icmpv6', 'ntp', 'tls', 'ospf', 'gre', 'esp', 'igmp', 'vrrp', 'lldp', 'eapol'], TAGGED = ['tcp', 'udp', 'ipv6', 'tls']
+const ALIAS: Record<string, string[]> = { 'ip.addr': ['ip.src', 'ip.dst'], 'ipv6.addr': ['ipv6.src', 'ipv6.dst'], 'eth.addr': ['eth.src', 'eth.dst'], 'tcp.port': ['tcp.srcport', 'tcp.dstport'], 'udp.port': ['udp.srcport', 'udp.dstport'] }
+const KNOWN = ['ip.src', 'ip.dst', 'ip.ttl', 'ip.dsfield.dscp', 'ipv6.src', 'ipv6.dst', 'eth.src', 'eth.dst', 'vlan.id', 'tcp.srcport', 'tcp.dstport', 'tcp.stream', 'tcp.len', 'tcp.seq', 'tcp.ack', 'tcp.window_size', 'tcp.flags.syn', 'tcp.flags.ack', 'tcp.flags.fin', 'tcp.flags.reset', 'tcp.flags.push', 'tcp.analysis.retransmission', 'tcp.analysis.fast_retransmission', 'tcp.analysis.duplicate_ack', 'tcp.analysis.lost_segment', 'tcp.analysis.zero_window', 'udp.srcport', 'udp.dstport', 'udp.stream', 'udp.length', 'icmp.type', 'icmp.code', 'icmpv6.type', 'icmpv6.code', 'arp.opcode', 'dns.id', 'dns.qry.name', 'dns.flags.response', 'dns.flags.rcode', 'http.request', 'http.response', 'http.request.method', 'http.request.uri', 'http.host', 'http.response.code', 'tls.handshake.type', 'tls.handshake.extensions_server_name', 'frame.len', 'frame.number', 'frame.time_relative']
+type Test = (p: CapPacket) => boolean
 export function filterPackets(ps: CapPacket[], expr: string): { packets: CapPacket[]; error?: string } {
-  const e = expr.trim().toLowerCase()
-  if (!e) return { packets: ps }
-  const term = (raw: string): ((p: CapPacket) => boolean) | null => {
-    const s = raw.trim(), neg = /^(not\s+|!)(?!=)/.exec(s)
-    if (neg) { const f = term(s.slice(neg[0].length)); return f && ((p) => !f(p)) }
-    if (/^[a-z][a-z0-9]*$/.test(s)) return s === 'ipv6' ? (p) => p.tags.ipv6 === '1' : ['arp', 'dns', 'dhcp', 'http', 'icmp', 'icmpv6'].includes(s) ? (p) => p.proto.toLowerCase() === s : s === 'tcp' || s === 'udp' ? (p) => p.tags[s] === '1' : s === 'ip' ? (p) => !!p.tags['ip.src'] : null
-    if (s === 'tcp.analysis.retransmission') return (p) => p.info.includes('Retransmission]')
-    if (s === 'tcp.analysis.duplicate_ack') return (p) => p.info.includes('Dup ACK')
-    const m = /^([a-z0-9.]+)\s*(==|!=)\s*(\S+)$/.exec(s)
-    if (!m) return null
-    const alias: Record<string, string[]> = { 'ip.addr': ['ip.src', 'ip.dst'], 'ipv6.addr': ['ipv6.src', 'ipv6.dst'], 'eth.addr': ['eth.src', 'eth.dst'], 'tcp.port': ['tcp.srcport', 'tcp.dstport'], 'udp.port': ['udp.srcport', 'udp.dstport'] }
-    const keys = alias[m[1]] ?? [m[1]]
-    if (!alias[m[1]] && !ps.some((p) => m[1] in p.tags)) return null
-    return (p) => { const hit = keys.some((k) => p.tags[k] === m[3]); return m[2] === '==' ? hit : !hit }
+  const fail = { packets: [], error: 'Filter not understood. Try: dns · tcp.port == 80 · ip.addr == 192.168.1.20 · frame.len > 1000 · tcp.flags.syn == 1 and tcp.flags.ack == 0' }
+  if (!expr.trim()) return { packets: ps }
+  const tok = expr.match(/"[^"]*"|\(|\)|&&|\|\||[=!<>]=|[<>]|!|[^\s()=!<>&|"]+/g) ?? []
+  if (tok.join('').length !== expr.replace(/"[^"]*"/g, (q) => q.replace(/\s/g, '\u0001')).replace(/\s/g, '').length) return fail
+  let i = 0; const word = () => tok[i]?.toLowerCase(), value = (p: CapPacket, k: string) => p.tags[k] ?? (k === 'frame.len' ? String(p.len) : k === 'frame.number' ? String(p.no) : k === 'frame.time_relative' ? p.time : undefined)
+  const or = (): Test => { let a = and(); while (word() === 'or' || word() === '||') { i++; const l = a, r = and(); a = (p) => l(p) || r(p) } return a }
+  const and = (): Test => { let a = not(); while (word() === 'and' || word() === '&&') { i++; const l = a, r = not(); a = (p) => l(p) && r(p) } return a }
+  const not = (): Test => {
+    const t = word()
+    if (t === 'not' || t === '!') { i++; const f = not(); return (p) => !f(p) }
+    if (t === '(') { i++; const f = or(); if (word() !== ')') throw new SyntaxError(); i++; return f }
+    if (!t || !/^[a-z][a-z0-9_.]*$/.test(t)) throw new SyntaxError()
+    i++; const op = word()
+    if (!op || !['==', '!=', '<', '>', '<=', '>=', 'contains'].includes(op)) {
+      if (t === 'tcp.analysis.retransmission') return (p) => p.info.includes('Retransmission]')
+      if (t === 'tcp.analysis.duplicate_ack') return (p) => p.info.includes('Dup ACK')
+      if (TAGGED.includes(t)) return (p) => p.tags[t] === '1'
+      if (t === 'ip') return (p) => !!p.tags['ip.src']
+      if (PROTOS.includes(t)) return (p) => p.proto.toLowerCase() === t
+      if (KNOWN.includes(t)) return (p) => value(p, t) !== undefined
+      throw new SyntaxError()
+    }
+    i++; const raw = tok[i++], keys = ALIAS[t] ?? [t]
+    if (raw === undefined || /^(\(|\)|and|or)$/i.test(raw) || !keys.every((k) => KNOWN.includes(k))) throw new SyntaxError()
+    const v = raw.replace(/^"|"$/g, '').toLowerCase(), n = Number(v), eq: Test = (p) => keys.some((k) => value(p, k) === v || (v !== '' && !Number.isNaN(n) && value(p, k) !== undefined && Number(value(p, k)) === n))
+    if (op === '==') return eq
+    if (op === '!=') return (p) => !eq(p)
+    if (op === 'contains') return (p) => keys.some((k) => value(p, k)?.toLowerCase().includes(v))
+    if (Number.isNaN(n)) throw new SyntaxError()
+    return (p) => keys.some((k) => { const x = value(p, k); if (x === undefined) return false; const d = Number(x) - n; return op === '<' ? d < 0 : op === '>' ? d > 0 : op === '<=' ? d <= 0 : d >= 0 })
   }
-  const ors = e.split(/\s+or\s+|\s*\|\|\s*/).map((o) => o.split(/\s+and\s+|\s*&&\s*/).map(term))
-  if (ors.some((o) => o.some((t) => !t))) return { packets: [], error: 'Filter not understood. Try: dns · tcp.port == 80 · ip.addr == 192.168.1.20 · tcp.flags.syn == 1 and tcp.flags.ack == 0' }
-  return { packets: ps.filter((p) => ors.some((o) => o.every((t) => t!(p)))) }
+  try { const f = or(); return i < tok.length ? fail : { packets: ps.filter(f) } } catch (e) { if (e instanceof SyntaxError) return fail; throw e }
 }

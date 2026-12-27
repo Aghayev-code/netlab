@@ -1,4 +1,5 @@
 import { RULE_SETS } from '../shared/acl.ts'
+import { LOADS } from '../shared/metrics.ts'
 import { ZONES } from '../shared/zone.ts'
 import { describe, expect, it } from 'vitest'
 import { join } from 'node:path'
@@ -13,7 +14,7 @@ import { subnetInfo, parseIp } from '../shared/ip.ts'
 import type { Fig } from '../shared/api.ts'
 
 const course = loadCourse(join(import.meta.dirname, '../content'))
-const FIGS = ['topologies', 'signal', 'bits', 'subnet', 'transfer', 'packets', 'delivery', 'encapsulation', 'osi', 'header', 'seq', 'flow', 'terminal', 'capture', 'split', 'vlsm', 'drill', 'ipv6', 'wildcard', 'channels', 'zone', 'link', 'airtime', 'rules']
+const FIGS = ['topologies', 'signal', 'bits', 'subnet', 'transfer', 'packets', 'delivery', 'encapsulation', 'osi', 'header', 'seq', 'flow', 'terminal', 'capture', 'split', 'vlsm', 'drill', 'ipv6', 'wildcard', 'channels', 'zone', 'link', 'airtime', 'rules', 'import', 'load', 'counter']
 
 describe('curriculum', () => {
   it('has 21 modules with 10 submodules each and at least 2 lessons per submodule', () => {
@@ -39,6 +40,8 @@ describe('curriculum', () => {
       if (f.opts.net) { expect(PRESETS, f.opts.net).toHaveProperty(f.opts.net); const t = PRESETS[f.opts.net](); for (const k of ['from', 'to', 'dev', 'table']) if (f.opts[k]) expect(t.devices.some((d) => d.id === f.opts[k]), `${f.opts.net}:${f.opts[k]}`).toBe(true) }
       if (f.name === 'seq') expect(SEQUENCES).toHaveProperty(f.opts.id)
       if (f.name === 'rules') expect(RULE_SETS).toHaveProperty(f.opts.id)
+      if (f.name === 'load') expect(LOADS).toHaveProperty(f.opts.id)
+      if (f.opts.filter) expect(filterPackets(CAPTURES[f.opts.id].packets, f.opts.filter.replace(/"/g, '')).error, f.opts.filter).toBeUndefined()
       if (f.name === 'zone') expect(ZONES).toHaveProperty(f.opts.id)
       if (f.name === 'capture') expect(CAPTURES).toHaveProperty(f.opts.id)
     }
