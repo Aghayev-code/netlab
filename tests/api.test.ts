@@ -1,0 +1,124 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { join } from 'node:path'
+import { loadCourse } from '../content/load.ts'
+import { buildApp } from '../server/app.ts'
+import { openDb, type Db } from '../server/db.ts'
+import type { PathView, StageView, StepView, SubmitResult } from '../shared/api.ts'
+import { hash, type Answer, type Question } from '../shared/questions.ts'
+import { solve } from './solutions.ts'
+
+const course = loadCourse(join(import.meta.dirname, '../content'))
+let db: Db, app: Awaited<ReturnType<typeof buildApp>>
+beforeAll(async () => { db = await openDb(process.env.TEST_DATABASE_URL); if (process.env.TEST_DATABASE_URL) await db.q('TRUNCATE users CASCADE'); app = await buildApp({ db, course, secure: false }) })
+afterAll(async () => { await app.close(); await db.close() })
+
+/** Answers from the authored content, looked up by question id – the way a perfect learner would answer. */
+const bank = new Map<string, Question>(course.stages.flatMap((s) => s.steps.flatMap((x) => x.questions ?? [])).map((q) => [q.id, q]))
+function right(id: string): Answer {
+  const q = bank.get(id)!, o = (t: string) => hash(`${q.id}|${t}`)
+  switch (q.type) {
+    case 'single': return o(q.options.find((x) => x.correct)!.text)
+    case 'multi': return q.options.filter((x) => x.correct).map((x) => o(x.text))
+    case 'match': return Object.fromEntries(q.pairs.map(([l, r]) => [o(l), o(r)]))
+    case 'sort': return Object.fromEntries(q.groups.flatMap((g) => g.items.map((i) => [o(i), o(g.name)])))
+    case 'order': return q.items.map(o)
+    case 'input': return q.accept[0]
+  }
+}
+function wrong(id: string): Answer { const q = bank.get(id)!, r = right(id), o = (t: string) => hash(`${q.id}|${t}`); return q.type === 'input' ? 'definitely wrong' : q.type === 'single' ? o(q.options.find((x) => !x.correct)!.text) : q.type === 'multi' ? [o(q.options.find((x) => !x.correct)!.text)] : q.type === 'order' ? [...(r as string[])].reverse() : Object.fromEntries(Object.keys(r).map((k) => [k, 'x'])) }
+
+class Client {
+  cookie = ''
+  async req<T = any>(method: 'GET' | 'POST' | 'PUT', url: string, payload?: object, headers: Record<string, string> = {}) {
+    const r = await app.inject({ method, url, payload, headers: { ...(this.cookie ? { cookie: this.cookie } : {}), ...headers }, remoteAddress: `10.9.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}` })
+    const c = r.headers['set-cookie']; if (c) this.cookie = String(c).split(';')[0]
+    return { status: r.statusCode, body: r.json() as T }
+  }
+  get = <T = any>(u: string) => this.req<T>('GET', u); post = <T = any>(u: string, b: object = {}, h?: Record<string, string>) => this.req<T>('POST', u, b, h)
+  stage = async (id: string) => (await this.get<StageView>(`/api/stage?id=${encodeURIComponent(id)}`)).body
+  submit = (s: StepView, pick: (id: string) => Answer) => this.post<SubmitResult>(`/api/step/answers?id=${encodeURIComponent(s.id)}`, { attempt: s.attempts, answers: Object.fromEntries(s.questions!.map((q) => [q.id, pick(q.id)])) })
+}
+let n = 0
+const join_ = async () => { const c = new Client(), email = `learner${++n}@example.test`; const r = await c.post('/api/auth/signup', { email, name: 'Test Learner', password: 'correct horse battery' }); expect(r.status).toBe(200); return { c, email } }
+/** Passes one stage step by step, through the public API only. */
+async function complete(c: Client, id: string): Promise<SubmitResult> {
+  let last!: SubmitResult
+  for (let guard = 0; guard < 8; guard++) {
+    const s = await c.stage(id), step = s.steps.find((x) => x.state !== 'done')
+    if (!step) return last
+    const url = `?id=${encodeURIComponent(step.id)}`
+    const r = step.kind === 'theory' ? await c.post<SubmitResult>(`/api/step/theory${url}`, { sections: step.sections!.map((x) => x.id) }) : step.kind === 'lab' ? await c.post<SubmitResult>(`/api/step/lab${url}`, solve(step.lab!.id)) : await c.submit(step, right)
+    expect(r.status, `${step.id} ${JSON.stringify(r.body).slice(0, 300)}`).toBe(200); expect(r.body.passed, step.id).toBe(true); last = r.body
+  }
+  throw new Error(`${id} not completed`)
+}
+
+describe('accounts', () => {
+  it('signs up, out and in; refuses weak or duplicate data', async () => {
+    const { c, email } = await join_()
+    expect((await c.get('/api/me')).body.user).toMatchObject({ email, name: 'Test Learner' }); expect(JSON.stringify((await c.get('/api/me')).body)).not.toContain('hash')
+    await c.post('/api/auth/logout'); expect((await c.get('/api/path')).status).toBe(401)
+    expect((await c.post('/api/auth/login', { email, password: 'wrong password!!' })).status).toBe(401)
+    expect((await c.post('/api/auth/login', { email: email.toUpperCase(), password: 'correct horse battery' })).status).toBe(200)
+    expect((await c.post('/api/auth/signup', { email, name: 'x', password: 'correct horse battery' })).status).toBe(409)
+    expect((await c.post('/api/auth/signup', { email: 'nope', name: 'x', password: 'correct horse battery' })).status).toBe(422)
+    expect((await c.post('/api/auth/signup', { email: 'a@example.test', name: 'x', password: 'short' })).status).toBe(422)
+  })
+  it('changes the password, ends other sessions, deletes the account', async () => {
+    const { c, email } = await join_(), other = new Client(); await other.post('/api/auth/login', { email, password: 'correct horse battery' })
+    expect((await c.post('/api/me/password', { current: 'nope nope nope', next: 'new password 123' })).status).toBe(401)
+    expect((await c.post('/api/me/password', { current: 'correct horse battery', next: 'new password 123' })).status).toBe(200)
+    expect((await other.get('/api/path')).status).toBe(401); expect((await c.get('/api/path')).status).toBe(200)
+    expect((await c.post('/api/me/delete', { password: 'new password 123' })).status).toBe(200)
+    expect((await new Client().post('/api/auth/login', { email, password: 'new password 123' })).status).toBe(401)
+  })
+  it('refuses cross-site requests and brute force', async () => {
+    const { c, email } = await join_()
+    expect((await c.post('/api/me/name', { name: 'x' }, { origin: 'https://evil.example' })).status).toBe(403)
+    const codes: number[] = []; for (let i = 0; i < 12; i++) codes.push((await new Client().post('/api/auth/login', { email, password: `guess number ${i}` })).status)
+    expect(codes.at(-1)).toBe(429)
+  })
+})
+
+describe('learning', () => {
+  const [first, second] = course.stages
+  it('a new learner starts at lesson 1; everything else is locked', async () => {
+    const { c } = await join_(), p = (await c.get<PathView>('/api/path')).body
+    expect(p.modules).toHaveLength(21); expect(p.current?.id).toBe(first.id); expect(p.modules.slice(1).every((m) => m.state === 'locked')).toBe(true)
+    expect((await c.get(`/api/stage?id=${second.id}`)).status).toBe(403); expect((await c.get('/api/stage?id=nope')).status).toBe(404)
+    const s = await c.stage(first.id); expect(s.steps[0].state).toBe('open'); expect(s.steps[1]).not.toHaveProperty('questions')
+    expect((await c.post(`/api/step/answers?id=${encodeURIComponent(s.steps[1].id)}`, { attempt: 0, answers: {} })).status).toBe(403)
+    expect((await c.post(`/api/step/theory?id=${encodeURIComponent(s.steps[0].id)}`, { sections: ['s1'] })).status).toBe(422)
+  })
+  it('explains wrong answers, keeps the step open, then passes and unlocks', async () => {
+    const { c } = await join_(); let s = await c.stage(first.id)
+    await c.post(`/api/step/theory?id=${encodeURIComponent(s.steps[0].id)}`, { sections: s.steps[0].sections!.map((x) => x.id) })
+    s = await c.stage(first.id); const check = s.steps[1]; expect(check.state).toBe('open')
+    const raw = JSON.stringify(s); expect(raw).not.toContain('"correct"'); expect(raw).not.toContain('"explain"'); expect(raw).not.toContain('"why"')
+    expect((await c.post(`/api/step/answers?id=${encodeURIComponent(check.id)}`, { attempt: 0, answers: {} })).status).toBe(422)
+    const bad = (await c.submit(check, wrong)).body
+    expect(bad.passed).toBe(false); expect(bad.results!.every((r) => !r.correct && r.explain.length > 10 && r.solution)).toBe(true)
+    expect((await c.submit(check, right)).status).toBe(409) // same attempt number twice
+    await complete(c, first.id)
+    const p = (await c.get<PathView>('/api/path')).body; expect(p.current?.id).toBe(second.id); expect(p.completed).toBe(1)
+    const h = (await c.get('/api/history')).body; expect(h.filter((x: any) => !x.passed)).toHaveLength(1); expect(h.length).toBeGreaterThanOrEqual(2)
+    expect((await c.stage(first.id)).state).toBe('done') // still open for review
+  })
+  it('a full run through all four modules works through the API, one user does not affect another, and progress survives a restart', async () => {
+    const { c } = await join_(), { c: idle } = await join_()
+    const { Limiter } = await import('../server/auth.ts'), hit = Limiter.prototype.hit; Limiter.prototype.hit = () => true
+    try { for (const s of course.stages) { const r = await complete(c, s.id); expect(r.stageDone, s.id).toBe(true) } } finally { Limiter.prototype.hit = hit }
+    const p = (await c.get<PathView>('/api/path')).body
+    expect(p.completed).toBe(course.stages.length); expect(p.current).toBeUndefined(); expect(p.modules.slice(0, 4).map((m) => m.state)).toEqual(['done', 'done', 'done', 'done']); expect(p.modules[4].state).toBe('open'); expect(p.modules[5].state).toBe('locked')
+    expect((await idle.get<PathView>('/api/path')).body.completed).toBe(0)
+    const again = await buildApp({ db, course, secure: false }), r = await again.inject({ url: '/api/path', headers: { cookie: c.cookie } }); expect(r.json().completed).toBe(course.stages.length); await again.close()
+  })
+  it('stores and validates workspaces', async () => {
+    const { c } = await join_(), sub = solve('first-lan')
+    expect((await c.get('/api/workspace/first-lan')).body.state).toBeNull(); expect((await c.req('PUT', '/api/workspace/first-lan', sub)).status).toBe(200)
+    expect((await c.get('/api/workspace/first-lan')).body.state).toEqual(sub)
+    expect((await c.req('PUT', '/api/workspace/unknown-lab', sub)).status).toBe(404)
+    const bad = structuredClone(sub) as any; bad.net.devices[0].evil = '<script>'; expect((await c.req('PUT', '/api/workspace/sandbox', bad)).status).toBe(422)
+    bad.net = structuredClone(sub.net); bad.net.devices[1].name = bad.net.devices[0].name; expect((await c.req('PUT', '/api/workspace/sandbox', bad)).status).toBe(422)
+  })
+})

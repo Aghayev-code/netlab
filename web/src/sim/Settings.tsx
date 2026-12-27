@@ -1,0 +1,111 @@
+import { Plus, Trash2 } from 'lucide-react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
+import { parseCidr, parseIp } from '../../../shared/ip.ts'
+import { DEVICE_LABEL, isHost, isRouter } from '../../../shared/sim/build.ts'
+import type { Net } from '../../../shared/sim/engine.ts'
+import type { AclRule, Device, Iface } from '../../../shared/sim/types.ts'
+
+export const isIp = (s: string) => parseIp(s) !== null, isNet = (s: string) => s === 'any' || isIp(s) || !!parseCidr(s)
+/** Text field that commits on blur or Enter and refuses invalid input visibly instead of silently. */
+export function Field({ label, value, onCommit, valid = () => true, error = 'Not valid', placeholder, max = 40, mono = true, hideLabel }: { label: string; value: string; onCommit: (v: string) => void; valid?: (v: string) => boolean; error?: string; placeholder?: string; max?: number; mono?: boolean; hideLabel?: boolean }) {
+  const [v, setV] = useState(value), id = useId(), bad = v.trim() !== '' && !valid(v.trim())
+  useEffect(() => setV(value), [value])
+  const commit = () => { const t = v.trim(); if (!bad && t !== value) onCommit(t) }
+  return (
+    <div className={`field ${bad ? 'bad' : ''}`}>
+      <label htmlFor={id} className={hideLabel ? 'sr' : ''}>{label}</label>
+      <input id={id} className={mono ? 'mono' : ''} value={v} placeholder={placeholder} maxLength={max} spellCheck={false} autoCapitalize="off" autoComplete="off" aria-invalid={bad} aria-describedby={bad ? `${id}e` : undefined} onChange={(e) => setV(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') commit() }} />
+      {bad && <span id={`${id}e`} className="err small">{error}</span>}
+    </div>
+  )
+}
+const Check = ({ label, on, set }: { label: string; on: boolean; set: (v: boolean) => void }) => <label className="check"><input type="checkbox" checked={on} onChange={(e) => set(e.target.checked)} /> {label}</label>
+const Group = ({ title, children }: { title: string; children: ReactNode }) => <fieldset className="group"><legend>{title}</legend>{children}</fieldset>
+const IP_ERR = 'Four numbers from 0 to 255, separated by dots'
+
+export function Settings({ d, net, locked, names, onChange, onRemove }: { d: Device; net: Net; locked: boolean; names: string[]; onChange: (d: Device) => void; onRemove?: () => void }) {
+  const set = (p: Partial<Device>) => onChange({ ...d, ...p }), svc = (p: Partial<NonNullable<Device['services']>>) => set({ services: { ...d.services, ...p } })
+  const iface = (id: string, p: Partial<Iface>) => set({ ifaces: d.ifaces.map((i) => (i.id === id ? { ...i, ...p } : i)) })
+  const addrFields = (i: Iface) => (
+    <div className="row2">
+      <Field label="IP address" value={i.ip ?? ''} valid={isIp} error={IP_ERR} placeholder="192.168.1.10" max={15} onCommit={(v) => iface(i.id, { ip: v || undefined, prefix: v ? i.prefix ?? 24 : undefined })} />
+      <Field label="Prefix" value={i.prefix === undefined ? '' : String(i.prefix)} valid={(v) => /^\/?\d+$/.test(v) && +v.replace('/', '') <= 32 && +v.replace('/', '') >= 1} error="1 to 32" placeholder="24" max={3} onCommit={(v) => iface(i.id, { prefix: v ? +v.replace('/', '') : undefined })} />
+    </div>
+  )
+  const nd = net.device(d.id), peer = (i: Iface) => { const s = nd && net.linkState(nd, i); return s?.peer?.name ?? 'not connected' }
+  const lease = d.dhcp && nd ? net.addr(nd) : null
+  return (
+    <div className="settings" key={d.id}>
+      <header><h3>{d.name}</h3><span className="muted">{DEVICE_LABEL[d.type]}</span></header>
+      {locked && <p className="note">Managed by someone else in this scenario: you can look, but not change it.</p>}
+      <fieldset disabled={locked} className="plain">
+        {onRemove && <Field label="Name" value={d.name} mono={false} max={20} valid={(v) => /^[\w-]+$/.test(v) && !names.includes(v)} error="Letters, digits and hyphens; must be unique" onCommit={(v) => v && set({ name: v })} />}
+        {isHost(d) && <Group title={d.type === 'laptop' ? 'Wi-Fi adapter' : 'Network adapter'}>
+          <Check label="Adapter enabled" on={d.ifaces[0].up} set={(up) => iface(d.ifaces[0].id, { up })} />
+          {d.type !== 'server' && <Check label="Obtain address automatically (DHCP)" on={!!d.dhcp} set={(dhcp) => set({ dhcp })} />}
+          {d.dhcp ? <p className="small mono">{lease ? `Lease: ${lease.ip}/${lease.prefix} · gateway ${(nd && net.gatewayOf(nd)) || 'none'} · DNS ${(nd && net.dnsOf(nd)) || 'none'}` : 'No lease: no DHCP server answered.'}</p> : <>
+            {addrFields(d.ifaces[0])}
+            <Field label="Default gateway" value={d.gateway ?? ''} valid={isIp} error={IP_ERR} placeholder="none" max={15} onCommit={(v) => set({ gateway: v || undefined })} />
+            <Field label="DNS server" value={d.dns ?? ''} valid={isIp} error={IP_ERR} placeholder="none" max={15} onCommit={(v) => set({ dns: v || undefined })} />
+          </>}
+          <p className="muted small mono">MAC {d.ifaces[0].mac}</p>
+        </Group>}
+        {(d.type === 'laptop' || d.type === 'ap') && <Group title="Wi-Fi network">
+          <Field label="Network name (SSID)" mono={false} value={d.wifi?.ssid ?? ''} max={32} onCommit={(ssid) => set({ wifi: { ssid, key: d.wifi?.key ?? '' } })} />
+          <Field label="Passphrase" value={d.wifi?.key ?? ''} max={63} onCommit={(key) => set({ wifi: { ssid: d.wifi?.ssid ?? '', key } })} />
+        </Group>}
+        {isRouter(d) && <Group title="Interfaces">{d.ifaces.map((i) => <div className="iface" key={i.id}><div className="iface-head"><b className="mono">{i.id}</b><span className="muted small">{peer(i)}</span><Check label="Enabled" on={i.up} set={(up) => iface(i.id, { up })} /></div>{addrFields(i)}</div>)}</Group>}
+        {isRouter(d) && <Group title="Static routes">
+          {(d.routes ?? []).map((r, n) => { const upd = (p: object) => set({ routes: d.routes!.map((x, k) => (k === n ? { ...x, ...p } : x)) }); return (
+            <div className="rule" key={n}><Field label="Destination" value={r.dest} valid={(v) => !!parseCidr(v)} error="Network with prefix, for example 10.0.2.0/24" placeholder="10.0.2.0/24" max={18} onCommit={(dest) => upd({ dest })} /><Field label="Next hop" value={r.nextHop} valid={isIp} error={IP_ERR} placeholder="10.0.0.2" max={15} onCommit={(nextHop) => upd({ nextHop })} /><button type="button" className="icon-btn" aria-label={`Remove route ${n + 1}`} onClick={() => set({ routes: d.routes!.filter((_, k) => k !== n) })}><Trash2 /></button></div>) })}
+          <button type="button" className="btn small" disabled={(d.routes?.length ?? 0) >= 20} onClick={() => set({ routes: [...(d.routes ?? []), { dest: '', nextHop: '' }] })}><Plus /> Add route</button>
+        </Group>}
+        {d.type === 'firewall' && <Group title="Rules, first match wins">
+          {(d.acl ?? []).map((r, n) => { const upd = (p: Partial<AclRule>) => set({ acl: d.acl!.map((x, k) => (k === n ? { ...x, ...p } : x)) }), swap = () => { const a = [...d.acl!]; [a[n - 1], a[n]] = [a[n], a[n - 1]]; set({ acl: a }) }; return (
+            <div className="acl" key={n}>
+              <div className="acl-head"><b>{n + 1}</b>
+                <select aria-label={`Rule ${n + 1} action`} value={r.action} onChange={(e) => upd({ action: e.target.value as AclRule['action'] })}><option>permit</option><option>deny</option></select>
+                <select aria-label={`Rule ${n + 1} protocol`} value={r.proto} onChange={(e) => { const proto = e.target.value as AclRule['proto']; upd({ proto, ...(proto === 'any' || proto === 'icmp' ? { port: undefined } : {}) }) }}><option>any</option><option>icmp</option><option>tcp</option><option>udp</option></select>
+                <button type="button" className="link-btn small" disabled={n === 0} onClick={swap}>Move up</button><button type="button" className="icon-btn" aria-label={`Remove rule ${n + 1}`} onClick={() => set({ acl: d.acl!.filter((_, k) => k !== n) })}><Trash2 /></button></div>
+              <div className="row3"><Field label="Source" value={r.src} valid={isNet} error="any, address or network" max={18} onCommit={(v) => upd({ src: v || 'any' })} /><Field label="Destination" value={r.dst} valid={isNet} error="any, address or network" max={18} onCommit={(v) => upd({ dst: v || 'any' })} />
+                {(r.proto === 'tcp' || r.proto === 'udp') && <Field label="Port" value={r.port ? String(r.port) : ''} placeholder="any" valid={(v) => /^\d+$/.test(v) && +v > 0 && +v < 65536} error="1 to 65535" max={5} onCommit={(v) => upd({ port: v ? +v : undefined })} />}</div>
+            </div>) })}
+          <button type="button" className="btn small" disabled={(d.acl?.length ?? 0) >= 30} onClick={() => set({ acl: [...(d.acl ?? []), { action: 'permit', proto: 'tcp', src: 'any', dst: 'any' }] })}><Plus /> Add rule</button>
+          <p className="muted small">Implicit last rule: deny everything. Replies to permitted sessions are always allowed.</p>
+        </Group>}
+        {d.type === 'switch' && <Group title="Ports">
+          <div className="table-wrap"><table className="data ports"><thead><tr><th>Port</th><th>Connected to</th><th>On</th><th>Mode</th><th>VLAN</th></tr></thead><tbody>
+            {d.ifaces.map((i) => <tr key={i.id}><td className="mono">{i.id}</td><td>{peer(i)}</td><td><input type="checkbox" aria-label={`${i.id} enabled`} checked={i.up} onChange={(e) => iface(i.id, { up: e.target.checked })} /></td>
+              <td><select aria-label={`${i.id} mode`} value={i.mode ?? 'access'} onChange={(e) => iface(i.id, { mode: e.target.value as Iface['mode'] })}><option>access</option><option>trunk</option></select></td>
+              <td>{i.mode === 'trunk' ? <span className="muted small">all</span> : <Field hideLabel label={`${i.id} VLAN`} value={String(i.vlan ?? 1)} valid={(v) => /^\d+$/.test(v) && +v >= 1 && +v <= 4094} error="1–4094" max={4} onCommit={(v) => iface(i.id, { vlan: +v || 1 })} />}</td></tr>)}
+          </tbody></table></div>
+        </Group>}
+        {d.type === 'hub' && <p className="muted">A hub has no settings. It repeats every signal on all other ports.</p>}
+        {d.type === 'server' && <Services d={d} svc={svc} />}
+        {onRemove && <button type="button" className="btn danger small" onClick={onRemove}><Trash2 /> Remove {d.name}</button>}
+      </fieldset>
+    </div>
+  )
+}
+function Services({ d, svc }: { d: Device; svc: (p: Partial<NonNullable<Device['services']>>) => void }) {
+  const s = d.services ?? {}, zone = Object.entries(s.dns ?? {}), pool = s.dhcp, [name, setName] = useState(''), [ip, setIp] = useState('')
+  const okName = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(name.trim())
+  const p = (x: object) => svc({ dhcp: { ...pool!, ...x } })
+  return (
+    <Group title="Services">
+      <Check label="Web server (TCP 80)" on={!!s.http} set={(http) => svc({ http })} />
+      <Check label="SSH (TCP 22)" on={!!s.ssh} set={(ssh) => svc({ ssh })} />
+      <Check label="DNS server (UDP 53)" on={!!s.dns} set={(on) => svc({ dns: on ? {} : undefined })} />
+      {s.dns && <div className="sub">
+        {zone.map(([n, a]) => <div className="rule" key={n}><span className="mono small grow">{n}</span><Field hideLabel label={`Address of ${n}`} value={a} valid={isIp} error={IP_ERR} max={15} onCommit={(v) => v && svc({ dns: { ...s.dns, [n]: v } })} /><button type="button" className="icon-btn" aria-label={`Remove ${n}`} onClick={() => svc({ dns: Object.fromEntries(zone.filter(([x]) => x !== n)) })}><Trash2 /></button></div>)}
+        <div className="rule"><div className="field grow"><label>New name<input className="mono" value={name} maxLength={100} placeholder="shop.example.test" spellCheck={false} autoCapitalize="off" onChange={(e) => setName(e.target.value)} /></label></div><div className="field"><label>Address<input className="mono" value={ip} maxLength={15} placeholder="10.0.0.5" onChange={(e) => setIp(e.target.value)} /></label></div></div>
+        <button type="button" className="btn small" disabled={!okName || !isIp(ip.trim()) || zone.length >= 30} onClick={() => { svc({ dns: { ...s.dns, [name.trim().toLowerCase()]: ip.trim() } }); setName(''); setIp('') }}><Plus /> Add record</button>
+      </div>}
+      <Check label="DHCP server (UDP 67)" on={!!pool} set={(on) => svc({ dhcp: on ? { start: '192.168.1.100', end: '192.168.1.199', prefix: 24 } : undefined })} />
+      {pool && <div className="sub">
+        <div className="row2"><Field label="First address" value={pool.start} valid={isIp} error={IP_ERR} max={15} onCommit={(v) => v && p({ start: v })} /><Field label="Last address" value={pool.end} valid={isIp} error={IP_ERR} max={15} onCommit={(v) => v && p({ end: v })} /></div>
+        <div className="row3"><Field label="Prefix" value={String(pool.prefix)} valid={(v) => /^\d+$/.test(v) && +v >= 8 && +v <= 30} error="8 to 30" max={2} onCommit={(v) => v && p({ prefix: +v })} /><Field label="Gateway" value={pool.gateway ?? ''} placeholder="none" valid={isIp} error={IP_ERR} max={15} onCommit={(v) => p({ gateway: v || undefined })} /><Field label="DNS server" value={pool.dns ?? ''} placeholder="none" valid={isIp} error={IP_ERR} max={15} onCommit={(v) => p({ dns: v || undefined })} /></div>
+      </div>}
+    </Group>
+  )
+}

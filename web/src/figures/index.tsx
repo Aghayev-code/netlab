@@ -1,0 +1,19 @@
+import type { ComponentType } from 'react'
+import type { Fig } from '../../../shared/api.ts'
+import { CaptureFig, Delivery, Encapsulation, Header, Osi, Packets, Topologies } from './models.tsx'
+import { Flow, Seq, TerminalFig } from './network.tsx'
+import { Bits, Signal, Subnet, Transfer } from './numbers.tsx'
+import { Inline } from '../ui/Markdown.tsx'
+
+/** Names used by `::figure` lines and `@practice` headers in the content files. */
+export const FIGURES: Record<string, { title: string; C: ComponentType<{ opts: Record<string, string> }>; sim?: boolean }> = {
+  flow: { title: 'Packet flow', C: Flow, sim: true }, terminal: { title: 'Terminal', C: TerminalFig, sim: true }, seq: { title: 'Protocol sequence', C: Seq }, capture: { title: 'Packet analysis', C: CaptureFig },
+  subnet: { title: 'Subnet visualiser', C: Subnet }, bits: { title: 'Binary switchboard', C: Bits }, transfer: { title: 'Transfer time calculator', C: Transfer }, signal: { title: 'Signals', C: Signal },
+  osi: { title: 'Layer explorer', C: Osi }, encapsulation: { title: 'Encapsulation', C: Encapsulation }, header: { title: 'Header explorer', C: Header },
+  topologies: { title: 'Topologies', C: Topologies }, packets: { title: 'Packet switching', C: Packets }, delivery: { title: 'Delivery modes', C: Delivery },
+}
+export function Figure({ fig }: { fig: Fig }) {
+  const f = FIGURES[fig.name]
+  if (!f) return null
+  return <figure className="figure"><div className="figure-head"><b>{f.title}</b>{f.sim && <span title="Behaviour is computed by NETLAB’s own teaching model, not by real device software.">Simulation</span>}</div><f.C opts={fig.opts} />{fig.caption && <figcaption><Inline text={fig.caption} /></figcaption>}</figure>
+}

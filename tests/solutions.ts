@@ -1,0 +1,35 @@
+import type { LabSubmission } from '../shared/labs.ts'
+import { LABS } from '../content/labs.ts'
+import { connect, makeDevice } from '../shared/sim/build.ts'
+import type { Device, DeviceType, Iface, Topology } from '../shared/sim/types.ts'
+
+/** Reference solutions, using only operations the workspace offers. Test-only: never shipped to the browser. */
+class Fix {
+  t: Topology; log: { dev: string; cmd: string }[] = []; answers: Record<string, string> = {}
+  constructor(id: string) { this.t = structuredClone(LABS[id].start) }
+  d(id: string) { return this.t.devices.find((d) => d.id === id)! }
+  add(type: DeviceType, id: string) { this.t.devices.push(makeDevice(type, id, 40 + this.t.devices.length, 400, 200)); return this }
+  wire(a: string, b: string) { const r = connect(this.t, a, b); if (!r.link) throw new Error(r.error); this.t.links.push(r.link); return this }
+  set(id: string, p: Partial<Device>) { Object.assign(this.d(id), p); return this }
+  port(id: string, i: string, p: Partial<Iface>) { Object.assign(this.d(id).ifaces.find((x) => x.id === i)!, p); return this }
+  run(dev: string, ...cmds: string[]) { for (const cmd of cmds) this.log.push({ dev, cmd }); return this }
+  say(task: string, a: string) { this.answers[task] = a; return this }
+}
+const steps: Record<string, (f: Fix) => unknown> = {
+  'first-lan': (f) => f.add('switch', 'SW1').wire('PC1', 'SW1').wire('PC2', 'SW1').port('PC1', 'eth0', { ip: '192.168.10.1', prefix: 24 }).port('PC2', 'eth0', { ip: '192.168.10.2', prefix: 24 }).run('PC1', 'ping 192.168.10.2'),
+  'ip-conflict': (f) => f.run('ADA', 'ipconfig').run('BEN', 'ipconfig').say('t2', 'Both use the same IP address').port('BEN', 'eth0', { ip: '10.0.5.22' }).port('CARL', 'eth0', { ip: '10.0.5.23' }),
+  'connect-subnets': (f) => f.port('R1', 'g0/0', { ip: '192.168.10.1', prefix: 24 }).port('R1', 'g0/1', { ip: '192.168.20.1', prefix: 24 }).set('SALES1', { gateway: '192.168.10.1' }).set('SHOP1', { gateway: '192.168.20.1' }).run('SALES1', 'tracert 192.168.20.11'),
+  'static-routes': (f) => f.run('R1', 'show ip route').say('t2', 'It discards it, because no route matches').set('R1', { routes: [{ dest: '172.16.2.0/24', nextHop: '10.0.0.2' }] }).set('R2', { routes: [{ dest: '172.16.1.0/24', nextHop: '10.0.0.1' }] }),
+  'wifi-office': (f) => f.wire('AP1', 'SW1').wire('RECEPTION', 'AP1').set('AP1', { wifi: { ssid: 'CLINIC-STAFF', key: 'Quiet-River-27' } }).set('RECEPTION', { wifi: { ssid: 'CLINIC-STAFF', key: 'Quiet-River-27' } }),
+  'staff-guest-vlan': (f) => f.port('SW1', 'fa0/1', { vlan: 10 }).port('SW1', 'fa0/2', { vlan: 10 }).port('SW1', 'fa0/3', { vlan: 20 }).port('SW1', 'fa0/4', { vlan: 20 }),
+  'firewall-dmz': (f) => f.set('FW1', { acl: [{ action: 'permit', proto: 'tcp', src: 'any', dst: '172.16.50.10', port: 80 }, { action: 'permit', proto: 'tcp', src: '192.168.1.0/24', dst: '172.16.50.10', port: 22 }] }),
+  'small-office': (f) => { f.add('switch', 'SW1').wire('SRV1', 'SW1'); for (const p of ['PC1', 'PC2', 'PC3']) f.add('pc', p).wire(p, 'SW1').set(p, { dhcp: true }) },
+  'layer-one': (f) => f.run('SW1', 'show interfaces status').say('t2', 'Its switch port is disabled').port('SW1', 'fa0/3', { up: true }).wire('PRINTER', 'SW1'),
+  'layer-three': (f) => f.run('ACC1', 'ipconfig').run('ACC2', 'ipconfig').run('ACC3', 'ipconfig /all').say('t2', 'Prefix length too long, so the gateway lies outside its subnet').set('ACC1', { gateway: '192.168.60.1' }).port('ACC3', 'eth0', { prefix: 24 }),
+  'bottom-up': (f) => f.port('PC1', 'eth0', { up: true }).port('SW1', 'fa0/2', { vlan: 1 }).set('PC3', { gateway: '10.8.0.1' }).set('PC4', { dns: '10.9.0.5' }),
+  'dhcp-failure': (f) => { f.run('ARCH1', 'ipconfig /renew').say('t2', 'The client received no DHCP answer and configured itself').port('SW2', 'fa0/8', { vlan: 1 }); f.d('DHCP1').services!.dhcp!.gateway = '10.30.0.1' },
+  'dns-failure': (f) => { f.run('CLASS1', 'ping 10.41.0.20').run('CLASS2', 'nslookup shop.school.test').set('CLASS1', { dns: '10.40.0.53' }); Object.assign(f.d('NS1').services!.dns!, { 'shop.school.test': '10.41.0.20', 'mail.school.test': '10.41.0.25' }) },
+  'stack-capstone': (f) => { f.port('R-EAST', 'g0/1', { ip: '10.255.0.1', prefix: 30 }).set('R-EAST', { routes: [{ dest: '10.70.0.0/24', nextHop: '10.255.0.2' }] }).set('R-WEST', { routes: [{ dest: '10.60.0.0/24', nextHop: '10.255.0.1' }] }).run('KIOSK1', 'tracert 10.70.0.10'); Object.assign(f.d('EASTSRV').services!.dhcp!, { gateway: '10.60.0.1', dns: '10.70.0.53' }); f.d('NS-WEST').services!.dns = { 'tickets.museum.test': '10.70.0.10' } },
+}
+export const solved = Object.keys(steps)
+export function solve(id: string): LabSubmission { const f = new Fix(id); steps[id](f); return { net: f.t, log: f.log, answers: f.answers } }

@@ -1,0 +1,90 @@
+/** Practical lab engine: declarative checks evaluated against a learner's topology by the simulator. */
+import { parseIp, sameSubnet } from './ip.ts'
+import { Net } from './sim/engine.ts'
+import type { Device, DeviceType, Topology } from './sim/types.ts'
+
+export type Check =
+  | { is: 'ping'; from: string; to: string; ok?: boolean }          // `to` is a device name; pings its first address
+  | { is: 'pingIp'; from: string; ip: string; ok?: boolean }
+  | { is: 'http'; from: string; target: string; port?: number; ok?: boolean }
+  | { is: 'resolve'; from: string; name: string; answer: string }
+  | { is: 'leased'; dev: string }
+  | { is: 'addressIn'; dev: string; cidr: string }
+  | { is: 'uniqueIps' }
+  | { is: 'count'; type: DeviceType; min: number }
+  | { is: 'linked'; a: string; b: string }
+  | { is: 'vlan'; dev: string; vlan: number }                       // the switch port this host is plugged into
+  | { is: 'static'; dev: string }                                   // address set by hand, not leased
+  | { is: 'ran'; dev: string; cmd: string }                         // a command matching this pattern was run on the device
+  | { is: 'choice'; answer: string }                                // written diagnosis, see LabTask.options
+
+export interface LabTask { id: string; text: string; hint?: string; checks: Check[]; options?: string[]; explain?: string }
+export interface Lab {
+  id: string; title: string; minutes: number; scenario: string; objectives: string[]; start: Topology
+  palette: DeviceType[]                // device types the learner may add; empty = the inventory is fixed
+  locked: string[]                     // devices whose configuration must stay as delivered
+  tools: string[]; tasks: LabTask[]; quietFeedback?: boolean // troubleshooting labs do not reveal the cause
+  debrief: string
+}
+export type PublicLab = Omit<Lab, 'tasks' | 'debrief'> & { tasks: { id: string; text: string; hint?: string; options?: string[] }[] }
+export interface LabSubmission { net: Topology; log: { dev: string; cmd: string }[]; answers: Record<string, string> }
+export interface LabTaskResult { id: string; ok: boolean; message: string }
+
+export const publicLab = ({ tasks, debrief: _d, ...rest }: Lab): PublicLab => ({ ...rest, tasks: tasks.map(({ id, text, hint, options }) => ({ id, text, hint, options })) })
+
+const firstAddr = (net: Net, d: Device) => d.ifaces.map((i) => net.addr(d, i)?.ip).find(Boolean)
+
+function run(c: Check, topo: Topology, sub: LabSubmission, taskId: string): string | null {
+  const net = new Net(structuredClone(topo)) // a fresh network per check: no learned state leaks between tasks
+  const dev = (n: string) => net.find(n)
+  const missing = (n: string) => `${n} is not in the topology.`
+  switch (c.is) {
+    case 'ping': case 'pingIp': {
+      const f = dev(c.from); if (!f) return missing(c.from)
+      let ip: string | undefined
+      if (c.is === 'ping') { const t = dev(c.to); if (!t) return missing(c.to); ip = firstAddr(net, t); if (!ip) return `${c.to} has no IP address.` } else ip = c.ip
+      const r = net.ping(f.id, ip), label = c.is === 'ping' ? c.to : c.ip
+      if ((c.ok ?? true) === r.ok) return null
+      return r.ok ? `${c.from} can still reach ${label}, but it should not.` : `${c.from} cannot reach ${label}. ${r.reason}`
+    }
+    case 'http': {
+      const f = dev(c.from); if (!f) return missing(c.from)
+      const t = parseIp(c.target) === null && dev(c.target) ? firstAddr(net, dev(c.target)!) ?? c.target : c.target
+      const r = net.tcp(f.id, t, c.port ?? 80)
+      if ((c.ok ?? true) === r.ok) return null
+      return r.ok ? `${c.from} can still open ${c.target}${c.port ? ` on port ${c.port}` : ''}, but it should not.` : `${c.from} cannot open ${c.target}. ${r.reason}`
+    }
+    case 'resolve': { const f = dev(c.from); if (!f) return missing(c.from); const r = net.resolve(f.id, c.name); return r.answer === c.answer ? null : r.ok ? `${c.name} resolves to ${r.answer}, which is not the right server.` : `${c.from} cannot resolve ${c.name}. ${r.reason}` }
+    case 'leased': { const d = dev(c.dev); return !d ? missing(c.dev) : !d.dhcp ? `${c.dev} is not set to obtain its address automatically.` : net.leases.has(d.id) ? null : `${c.dev} did not receive a DHCP lease.` }
+    case 'addressIn': { const d = dev(c.dev), [n, p] = c.cidr.split('/'); if (!d) return missing(c.dev); const a = d.ifaces.map((i) => net.addr(d, i)).find((x) => x && sameSubnet(parseIp(x.ip)!, parseIp(n)!, +p)); return !a ? `${c.dev} has no address in ${c.cidr}.` : a.prefix !== +p ? `${c.dev} uses /${a.prefix}, but the plan calls for /${p}.` : null }
+    case 'uniqueIps': { const all = topo.devices.flatMap((d) => d.ifaces.map((i) => net.addr(d, i)?.ip).filter((x): x is string => !!x)); const dup = all.find((x, i) => all.indexOf(x) !== i); return dup ? `${dup} is used by more than one device.` : null }
+    case 'count': { const n = topo.devices.filter((d) => d.type === c.type).length; return n >= c.min ? null : `The topology has ${n} of at least ${c.min} required devices of type "${c.type}".` }
+    case 'linked': { const a = dev(c.a), b = dev(c.b); if (!a || !b) return missing(!a ? c.a : c.b); return topo.links.some((l) => [l.a[0], l.b[0]].includes(a.id) && [l.a[0], l.b[0]].includes(b.id)) ? null : `${c.a} is not connected to ${c.b}.` }
+    case 'vlan': { const d = dev(c.dev); if (!d) return missing(c.dev); const s = net.linkState(d, d.ifaces[0]); return s.peerIf && (s.peerIf.vlan ?? 1) === c.vlan && s.peerIf.mode !== 'trunk' ? null : `${c.dev}'s switch port is not an access port in VLAN ${c.vlan}.` }
+    case 'static': { const d = dev(c.dev); return !d ? missing(c.dev) : d.dhcp ? `${c.dev} still takes its address from DHCP.` : null }
+    case 'ran': { const d = dev(c.dev), re = new RegExp(c.cmd, 'i'); return d && sub.log.some((l) => l.dev === d.id && re.test(l.cmd)) ? null : `Run the command from ${c.dev}'s terminal first.` }
+    case 'choice': { const a = sub.answers[taskId]; return !a ? 'Choose your diagnosis.' : a === c.answer ? null : 'That does not match the evidence. Collect more facts and compare them.' }
+  }
+}
+
+export function gradeLab(lab: Lab, sub: LabSubmission): { results: LabTaskResult[]; correct: number; total: number; passed: boolean; tampered?: string } {
+  // Start devices must still exist, and locked ones must be unchanged (position and name do not matter).
+  const strip = (d: Device) => JSON.stringify({ i: d.ifaces, g: d.gateway, n: d.dns, h: d.dhcp, r: d.routes, a: d.acl, s: d.services, w: d.wifi })
+  let tampered: string | undefined
+  for (const d of lab.start.devices) {
+    const now = sub.net.devices.find((x) => x.id === d.id)
+    if (!now || now.type !== d.type || now.name !== d.name) tampered ??= `${d.name} must stay in the topology with its original name.`
+    else if (lab.locked.includes(d.id) && strip(now) !== strip(structuredClone(d))) tampered ??= `${d.name} is not yours to change in this scenario. Reset it to its original configuration.`
+  }
+  const extra = sub.net.devices.find((x) => !lab.start.devices.some((d) => d.id === x.id) && !lab.palette.includes(x.type))
+  if (extra) tampered ??= `${extra.name} is not part of the available inventory.`
+  const results = lab.tasks.map((t) => {
+    if (tampered) return { id: t.id, ok: false, message: tampered }
+    const fail = t.checks.map((c) => run(c, sub.net, sub, t.id)).find((m) => m !== null)
+    if (!fail) return { id: t.id, ok: true, message: t.explain ?? 'Verified by simulation.' }
+    const hide = lab.quietFeedback && !t.checks.some((c) => ['ran', 'choice'].includes(c.is))
+    return { id: t.id, ok: false, message: hide ? 'This does not work yet. Test it from the terminal and narrow down where it breaks.' : fail }
+  })
+  const correct = results.filter((r) => r.ok).length
+  return { results, correct, total: results.length, passed: correct === results.length, tampered }
+}

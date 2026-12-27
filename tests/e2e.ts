@@ -1,0 +1,92 @@
+/** Browser test of the built app against an in-memory database. Run `npm run build` first. SHOTS=dir saves screenshots. */
+import { createRequire } from 'node:module'
+import { join } from 'node:path'
+import assert from 'node:assert/strict'
+import { loadCourse } from '../content/load.ts'
+import { buildApp } from '../server/app.ts'
+import { Limiter } from '../server/auth.ts'
+import { openDb } from '../server/db.ts'
+import { type Question } from '../shared/questions.ts'
+
+const { chromium } = createRequire(import.meta.url)('playwright'), root = join(import.meta.dirname, '..'), course = loadCourse(join(root, 'content')), db = await openDb(undefined)
+Limiter.prototype.hit = () => true
+const app = await buildApp({ db, course, webDir: join(root, 'dist/web'), secure: false }), base = await app.listen({ port: 0, host: '127.0.0.1' })
+const browser = await chromium.launch(), SHOTS = process.env.SHOTS, problems: string[] = []
+const open = async (o = {}) => { const c = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce', deviceScaleFactor: +(process.env.SCALE ?? 1), ...o }), p = await c.newPage(); p.setDefaultTimeout(8000); p.on('pageerror', (e: Error) => problems.push(`${p.url()}: ${e.message}`)); p.on('console', (m: any) => { if (m.type() === 'error' && !/40[139]/.test(m.text())) problems.push(`${p.url()}: ${m.text()}`) }); return p }
+const page = await open(), log = (s: string) => console.log(`ok  ${s}`)
+const shot = async (n: string, p = page, full = false) => { if (SHOTS) await p.screenshot({ path: join(SHOTS, `${n}.png`), fullPage: full }) }
+const bank = new Map<string, Question>(course.stages.flatMap((s) => s.steps.flatMap((x) => x.questions ?? [])).map((q) => [q.prompt.replace(/[`*]/g, ''), q]))
+/** Answers the visible question set by operating the controls. `right=false` makes the first choice question wrong. */
+async function answer(right = true) {
+  let spoil = !right
+  const qs = page.locator('.question'), n = await qs.count(); assert(n > 0)
+  for (let i = 0; i < n; i++) {
+    const el = qs.nth(i), text = (await el.locator('h3 > span').nth(1).innerText()).trim(), q = bank.get(text); assert(q, `unknown question ${text}`)
+    const plain = (s: string) => s.replace(/[`*]/g, ''), pick = (t: string) => el.locator('.opts label').filter({ has: page.getByText(plain(t), { exact: true }) }).first()
+    if (q.type === 'single' || q.type === 'multi') { if (spoil) { await pick(q.options.find((o) => !o.correct)!.text).click(); spoil = false } else for (const o of q.options.filter((x) => x.correct)) await pick(o.text).click() }
+    else if (q.type === 'match') for (const [l, r] of q.pairs) await el.locator('.match label').filter({ has: page.locator('span', { hasText: plain(l) }) }).locator('select').first().selectOption({ label: plain(r) })
+    else if (q.type === 'input') await el.locator('.answer').fill(q.accept[0])
+    else if (q.type === 'sort') { let first = true; for (const g of q.groups) for (const it of g.items) { const chip = el.locator('.pool .chip').filter({ has: page.getByText(plain(it), { exact: true }) }).or(el.locator('.pool .chip', { hasText: plain(it) })).first(), bin = el.locator('.bin').filter({ has: page.locator('.bin-head', { hasText: plain(g.name) }) }).first(); if (first) { await chip.dragTo(bin); first = false } else { await chip.click(); await bin.locator('.bin-head').click() } } assert.equal(await el.locator('.pool .chip').count(), 0) }
+    else if (q.type === 'order') for (let k = 0; k < q.items.length; k++) { for (let guard = 0; guard < 12; guard++) { const texts: string[] = await el.locator('.order li > span').allInnerTexts(), at = texts.findIndex((x) => x.trim() === plain(q.items[k])); assert(at >= 0); if (at <= k) break; await el.locator('.order li').nth(at).getByRole('button', { name: /up$/ }).click() } if (k === q.items.length - 1 && await el.getByRole('button', { name: 'Keep this order' }).count()) await el.getByRole('button', { name: 'Keep this order' }).click() }
+  }
+  await page.getByRole('button', { name: 'Check answers' }).click(); await page.locator('#outcome').waitFor()
+}
+async function readTheory() { for (const e of await page.locator('[data-end]').all()) await e.scrollIntoViewIfNeeded(); await page.locator('.theory .submit .btn.primary').click(); await page.locator('.question').first().waitFor() }
+
+try {
+  // ---- account and first lesson
+  await page.goto(`${base}/signup`); await shot('signup')
+  await page.getByLabel('Name').fill('Sam Rivera'); await page.getByLabel('Email').fill('sam@example.test'); await page.getByLabel('Password').fill('a long password'); await page.getByRole('button', { name: 'Create account' }).click()
+  await page.getByRole('heading', { name: 'Welcome, Sam Rivera' }).waitFor(); await shot('dashboard-new'); log('sign up → dashboard')
+  await page.getByRole('link', { name: /Start the first lesson/ }).click(); await page.locator('.theory').waitFor(); await shot('lesson-theory')
+  assert(await page.locator('.theory .submit .btn.primary').isDisabled(), 'continue must be disabled before reading'); assert(await page.locator('.steps button').nth(1).isDisabled())
+  await readTheory(); log('theory gate')
+  await answer(false); const passed = await page.locator('#outcome.ok').count(); assert(await page.locator('.question.bad .feedback').count() >= 1); await shot('check-feedback', page, true)
+  if (!passed) { await page.getByRole('button', { name: 'Try again' }).first().click(); await answer(); }
+  await page.locator('#outcome.ok').waitFor(); log('wrong answers are explained, check passes')
+  // ---- finish the first submodule entirely by clicking
+  const [m1] = course.modules, sub = m1.subs[0]; let guard = 0
+  while (guard++ < 14) {
+    await page.locator('#outcome .btn.primary').click(); await page.waitForFunction(() => !document.querySelector('#outcome')); await page.locator('.theory, .question').first().waitFor()
+    const at = decodeURIComponent(new URL(page.url()).pathname); if (!at.includes(`/${sub.id}/`)) break
+    if (await page.locator('.theory').count()) await readTheory(); await answer(); await page.locator('#outcome.ok').waitFor()
+  }
+  log(`submodule “${sub.title}” completed by hand, next submodule opened`)
+  const user = (await db.q<{ id: string }>('SELECT id FROM users'))[0].id
+  const passUntil = async (stage: string, step?: string) => { for (const s of course.stages) { for (const x of s.steps) { if (s.id === stage && (!step || x.kind === step)) return; await db.q('INSERT INTO step_passes(user_id, step_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [user, x.id]) } if (s.id === stage) return } }
+  // ---- first lab, built with the mouse and keyboard
+  const labStage = course.stages.find((s) => s.steps.some((x) => x.lab === 'first-lan'))!; await passUntil(labStage.id, 'lab')
+  await page.goto(`${base}/learn/${labStage.id}?step=lab`); await page.locator('.workspace').waitFor(); await shot('lab-start')
+  await page.getByRole('button', { name: 'Check my network' }).click(); await page.getByText(/of 5 tasks complete/).waitFor(); assert.equal(await page.locator('#outcome').count(), 0)
+  await page.getByRole('button', { name: 'Switch', exact: true }).click()
+  const dev = (n: string) => page.locator(`[data-dev=${n}]`), box = async (n: string) => { const b = (await dev(n).locator('rect').first().boundingBox())!; return [b.x + b.width / 2, b.y + b.height / 2] }
+  const [x, y] = await box('SW1'); await page.mouse.move(x, y); await page.mouse.down(); const [px, py] = await box('PC1'), [qx] = await box('PC2'); await page.mouse.move((px + qx) / 2, py + 60, { steps: 6 }); await page.mouse.up()
+  const [nx] = await box('SW1'); assert(Math.abs(nx - (px + qx) / 2) < 8, 'dragging moves a device')
+  await page.getByRole('button', { name: 'Cable', exact: true }).click(); for (const n of ['PC1', 'SW1', 'PC2', 'SW1']) await dev(n).click(); assert.equal(await page.locator('.topo-link.up').count(), 2)
+  await page.getByRole('button', { name: 'Select', exact: true }).click()
+  for (const [n, ip] of [['PC1', '192.168.10.1'], ['PC2', '192.168.10.2']]) { await dev(n).click(); await page.getByRole('tab', { name: 'Settings' }).click(); await page.getByLabel('IP address').fill(ip); await page.getByLabel('IP address').press('Enter'); await page.waitForFunction(() => [...document.querySelectorAll<HTMLInputElement>('.settings input')].some((e) => e.placeholder === '24' && e.value === '24')) }
+  await dev('PC1').click(); await page.getByRole('tab', { name: 'Terminal' }).click(); await page.getByLabel('Command for PC1').fill('ping 192.168.10.2'); await page.getByLabel('Command for PC1').press('Enter')
+  await page.getByText(/Reply from 192\.168\.10\.2/).first().waitFor(); await shot('lab-ping'); await page.getByRole('tab', { name: 'Packet view' }).click(); await page.locator('.trace-log li').first().waitFor(); await shot('lab-packets')
+  await page.locator('.save.saved').waitFor(); await page.reload(); await page.locator('[data-dev=SW1]').waitFor(); assert.equal(await page.locator('.topo-link.up').count(), 2); log('lab workspace survives a reload')
+  await page.getByRole('button', { name: 'Check my network' }).click(); await page.getByRole('heading', { name: 'Lab completed' }).waitFor(); await shot('lab-done'); log('first lab built and verified through the interface')
+  // ---- every page, tool and lesson step renders
+  await passUntil('')
+  const other = course.modules[7].id
+  const routes: [string, string][] = [['dashboard', '/'], ['path', '/path'], ['module', `/path/${m1.id}`], ['outline', `/path/${other}`], ['labs', '/labs'], ['tools', '/tools'], ['results', '/results'], ['account', '/account'], ...['sandbox', 'flow', 'terminal', 'subnet', 'split', 'vlsm', 'bits', 'transfer', 'seq', 'capture', 'osi', 'encapsulation', 'header'].map((t): [string, string] => [`tool-${t}`, `/tools/${t}`])]
+  const small = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, storageState: await page.context().storageState() }), tablet = await open({ viewport: { width: 1024, height: 768 }, storageState: await page.context().storageState() })
+  const overflow = async (p: any, name: string) => { const o = await p.evaluate((w: number) => document.documentElement.scrollWidth - w, p.viewportSize().width); if (o > 1) problems.push(`${name}: page is ${o}px wider than the screen at ${p.viewportSize().width}px`) }
+  for (const [n, u] of routes) for (const [suffix, p] of [['', page], ['-mobile', small], ['-tablet', tablet]] as const) { await p.goto(base + u); await p.locator('h1').first().waitFor(); await p.waitForFunction(() => !document.querySelector('.loading')); assert.equal(await p.locator('.failure').count(), 0, u); await overflow(p, u); if (suffix !== '-tablet' || ['dashboard', 'tool-sandbox'].includes(n)) await shot(n + suffix, p) }
+  log(`${routes.length} pages at three widths`)
+  const steps = course.stages.flatMap((s) => s.steps.map((x) => [s.id, x.kind] as const)), todo = [...steps]
+  const worker = async (o: object) => { const p = await open({ ...o, storageState: await page.context().storageState() }); for (let s = todo.shift(); s; s = todo.shift()) { await p.goto(`${base}/learn/${s[0]}?step=${s[1]}`); await p.locator('.lesson-main .theory, .lesson-main .question, .lesson-main .workspace').first().waitFor(); assert.equal(await p.locator('.failure').count(), 0, s[0]); await overflow(p, s.join('#')) } }
+  await Promise.all([worker({}), worker({ viewport: { width: 390, height: 844 } }), worker({}), worker({ viewport: { width: 390, height: 844 } })]); log(`${steps.length} lesson steps render`)
+  // ---- tools do what they say
+  await page.goto(`${base}/tools/flow`); await page.getByRole('button', { name: 'Send' }).click(); await page.locator('.trace-log li').first().waitFor(); for (let i = 0; i < 9; i++) await page.getByRole('button', { name: 'Next step' }).click(); await shot('flow-running')
+  await page.goto(`${base}/tools/subnet`); await page.getByLabel('IPv4 address').fill('172.16.45.200/20'); await page.getByText('172.16.32.0/20').waitFor(); await page.goto(`${base}/tools/vlsm`); await page.getByText('192.168.10.128/26').first().waitFor()
+  await page.goto(`${base}/tools/capture`); await page.getByLabel('Display filter').fill('tcp.flags.syn == 1'); await page.getByText('2 of').waitFor(); await page.getByLabel('Display filter').fill('zzz'); await page.getByText('Filter not understood').waitFor()
+  const th = (f: string) => course.stages.find((s) => s.steps[0].sections?.some((x) => x.body.includes(`::${f}`)))!.id
+  await page.goto(`${base}/learn/${th('packets')}?step=theory`); await page.getByRole('button', { name: 'Send message' }).click(); await page.getByText(/Message complete/).waitFor({ timeout: 20000 }); await page.locator('.fig-packets').scrollIntoViewIfNeeded(); await shot('fig-packets')
+  await page.goto(`${base}/learn/${th('topologies')}?step=theory`); await page.getByRole('button', { name: 'Device Switch' }).click(); await page.getByText('0 of 15').waitFor(); await page.locator('.fig-shapes').scrollIntoViewIfNeeded(); await shot('fig-topologies'); log('figures react to input')
+  await page.goto(`${base}/account`); await page.getByRole('button', { name: 'Sign out' }).click(); await page.getByRole('heading', { name: 'Sign in' }).waitFor(); log('sign out')
+  assert.deepEqual(problems, []); console.log('All browser checks passed.')
+} catch (e) { await shot('failure'); if (problems.length) console.error([...new Set(problems)].join('\n')); console.error(e); process.exitCode = 1 } finally { await browser.close(); await app.close(); await db.close() }

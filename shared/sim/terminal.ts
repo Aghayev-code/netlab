@@ -1,0 +1,142 @@
+/** Simulated command line. Every answer is computed from the current simulated network, never canned. */
+import { fmtIp, maskOf, parseIp } from '../ip.ts'
+import { isHost, isRouter } from './build.ts'
+import type { Net } from './engine.ts'
+import type { Device, OpResult } from './types.ts'
+
+export interface TermResult { out: string[]; op?: OpResult; clear?: boolean }
+const col = (s: string | number, n: number) => String(s).padEnd(n)
+const WIN = ['ping', 'tracert', 'ipconfig', 'nslookup', 'arp', 'netstat', 'curl', 'hostname', 'help', 'cls']
+const LIN = ['ping', 'traceroute', 'ip', 'ifconfig', 'dhclient', 'nslookup', 'arp', 'ss', 'netstat', 'curl', 'hostname', 'help', 'clear']
+const IOS = ['ping', 'traceroute', 'show ip route', 'show ip interface brief', 'show arp', 'help', 'clear']
+const SW = ['show mac address-table', 'show vlan brief', 'show interfaces status', 'help', 'clear']
+
+export const promptOf = (d: Device) => (!isHost(d) ? `${d.name}#` : d.os === 'windows' ? 'C:\\>' : `student@${d.name.toLowerCase()}:~$`)
+export const commandsOf = (d: Device) => (d.type === 'switch' || d.type === 'ap' ? SW : isRouter(d) ? IOS : d.os === 'windows' ? WIN : LIN)
+
+export function exec(net: Net, devId: string, line: string): TermResult {
+  const d = net.device(devId)!, argv = line.trim().split(/\s+/), cmd = argv[0]?.toLowerCase() ?? '', a = argv.slice(1), win = d.os === 'windows'
+  if (!cmd) return { out: [] }
+  const known = commandsOf(d)
+  const unknown = { out: [win ? `'${argv[0]}' is not recognized as an internal or external command.` : isHost(d) ? `${argv[0]}: command not found` : '% Invalid input detected.', 'Type "help" to list the commands this simulator supports.'] }
+  if (cmd === 'clear' || cmd === 'cls') return { out: [], clear: true }
+  if (cmd === 'help' || cmd === '?') return { out: ['Commands supported by this simulator:', ...known.map((k) => `  ${k}`)] }
+  if (cmd === 'show') return show(net, d, a.join(' ').toLowerCase()) ?? unknown
+  if (!known.some((k) => k.split(' ')[0] === cmd)) return unknown
+  switch (cmd) {
+    case 'hostname': return { out: [d.name] }
+    case 'ping': return ping(net, d, a)
+    case 'tracert': case 'traceroute': return trace(net, d, a)
+    case 'ipconfig': return ipconfig(net, d, a)
+    case 'ifconfig': return { out: ifconfig(net, d) }
+    case 'ip': return ip(net, d, a) ?? { out: ['Usage: ip { addr | link | route | neigh }'] }
+    case 'dhclient': { if (!d.dhcp) return { out: ['This interface uses a static configuration.'] }; const r = net.dhcp(d.id); return { out: [r.ok ? `bound to ${r.answer}` : 'No DHCPOFFERS received.'], op: r } }
+    case 'arp': {
+      if (a[0] === '-d') { net.arp.get(d.id)!.clear(); return { out: ['ARP cache cleared.'] } }
+      const e = [...net.arp.get(d.id)!]
+      if (!e.length) return { out: ['No ARP entries found.'] }
+      return { out: win ? ['  Internet Address      Physical Address      Type', ...e.map(([i, m]) => `  ${col(i, 22)}${col(m.toLowerCase().replaceAll(':', '-'), 22)}dynamic`)] : ['Address            HWtype  HWaddress           Iface', ...e.map(([i, m]) => `${col(i, 19)}ether   ${col(m.toLowerCase(), 20)}${d.ifaces[0].id}`)] }
+    }
+    case 'nslookup': {
+      if (!a[0]) return { out: ['Usage: nslookup name [server]'] }
+      const srv = a[1] ?? net.dnsOf(d)
+      const r = net.resolve(d.id, a[0], a[1])
+      const head = [`Server:   ${srv ?? 'none configured'}`, `Address:  ${srv ?? '-'}`, '']
+      if (r.ok) return { out: [...head, `Name:     ${a[0]}`, `Address:  ${r.answer}`], op: r }
+      return { out: [...head, r.code === 'nxdomain' ? `*** ${srv} can't find ${a[0]}: Non-existent domain` : r.code === 'no-dns' ? '*** No DNS server is configured on this device.' : `*** Request to ${srv} timed out.`], op: r }
+    }
+    case 'curl': {
+      if (!a[0]) return { out: ['Usage: curl http://name-or-address[:port]'] }
+      const m = /^(?:http:\/\/)?([^/:]+)(?::(\d+))?/.exec(a[0])
+      if (!m) return { out: ['curl: (3) malformed URL'] }
+      const r = net.tcp(d.id, m[1], m[2] ? +m[2] : 80)
+      return { out: [r.ok ? (r.answer ? r.answer.replace(/^200 OK /, 'HTTP/1.1 200 OK\n\n') : r.reason) : r.code.startsWith('dns') ? `curl: (6) Could not resolve host: ${m[1]}` : r.code === 'refused' ? `curl: (7) Failed to connect to ${m[1]}: Connection refused` : `curl: (28) Failed to connect to ${m[1]}: Connection timed out`].flatMap((x) => x.split('\n')), op: r }
+    }
+    case 'netstat': case 'ss': {
+      const l = net.listening(d)
+      return { out: [col('Proto', 8) + col('Local address', 24) + 'State', ...(l.length ? l.map((x) => col(x.proto, 8) + col(`0.0.0.0:${x.port}`, 24) + (x.proto === 'tcp' ? 'LISTEN' : 'UNCONN') + `   (${x.name})`) : ['(no listening services)'])] }
+    }
+  }
+  return unknown
+}
+
+function target(net: Net, d: Device, t: string): { ip?: string; err?: string } {
+  if (parseIp(t) !== null) return { ip: t }
+  if (t === 'localhost') return { ip: '127.0.0.1' }
+  const r = net.resolve(d.id, t)
+  return r.ok ? { ip: r.answer } : { err: d.os === 'windows' ? `Ping request could not find host ${t}. Please check the name and try again.` : `${t}: Name or service not known` }
+}
+function ping(net: Net, d: Device, a: string[]): TermResult {
+  let count = d.os === 'windows' ? 4 : 3, ttl: number | undefined, host = ''
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] === '-n' || a[i] === '-c') count = Math.max(1, Math.min(10, +a[++i] || 1))
+    else if (a[i] === '-i' || a[i] === '-t') ttl = Math.max(1, Math.min(255, +a[++i] || 1))
+    else host = a[i]
+  }
+  if (!host) return { out: ['Usage: ping address'] }
+  const t = target(net, d, host)
+  if (!t.ip) return { out: [t.err!] }
+  const win = d.os === 'windows', out = [win ? `Pinging ${host === t.ip ? t.ip : `${host} [${t.ip}]`} with 32 bytes of data:` : `PING ${host} (${t.ip}) 56(84) bytes of data.`]
+  let ok = 0, first: OpResult | undefined
+  for (let i = 0; i < count; i++) {
+    const r = net.ping(d.id, t.ip, ttl)
+    first ??= r
+    if (r.ok) ok++
+    out.push(r.ok ? (win ? `Reply from ${r.from}: bytes=32 TTL=${r.ttl}` : `64 bytes from ${r.from}: icmp_seq=${i + 1} ttl=${r.ttl}`)
+      : r.code === 'ttl' ? (win ? `Reply from ${r.from}: TTL expired in transit.` : `From ${r.from} icmp_seq=${i + 1} Time to live exceeded`)
+        : r.code === 'arp-timeout' || r.code.startsWith('unreach') ? (win ? `Reply from ${r.from}: Destination ${r.code === 'unreach-net' ? 'net' : 'host'} unreachable.` : `From ${r.from} icmp_seq=${i + 1} Destination ${r.code === 'unreach-net' ? 'Net' : 'Host'} Unreachable`)
+          : r.code === 'timeout' ? (win ? 'Request timed out.' : `(no answer for icmp_seq=${i + 1})`)
+            : win ? 'PING: transmit failed. General failure.' : 'ping: connect: Network is unreachable')
+    if (!win && ['no-ip', 'no-route', 'link-down'].includes(r.code)) return { out, op: first }
+  }
+  const lost = count - ok
+  out.push('', win ? `    Packets: Sent = ${count}, Received = ${ok}, Lost = ${lost} (${Math.round((lost / count) * 100)}% loss)` : `${count} packets transmitted, ${ok} received, ${Math.round((lost / count) * 100)}% packet loss`)
+  return { out, op: first }
+}
+function trace(net: Net, d: Device, a: string[]): TermResult {
+  const host = a.filter((x) => !x.startsWith('-')).at(-1)
+  if (!host) return { out: ['Usage: traceroute address'] }
+  const t = target(net, d, host)
+  if (!t.ip) return { out: [t.err!] }
+  const r = net.traceroute(d.id, t.ip)
+  return { out: [`Tracing route to ${t.ip} (maximum 15 hops)`, ...r.hops.map((h, i) => `  ${col(i + 1, 4)}${h ?? '*        Request timed out.'}`), '', r.reason] }
+}
+function ipconfig(net: Net, d: Device, a: string[]): TermResult {
+  const f = a[0]?.toLowerCase()
+  if (f === '/release') { if (!d.dhcp) return { out: ['The operation failed: the adapter is not enabled for DHCP.'] }; net.leases.delete(d.id); return { out: ['The DHCP lease has been released.'] } }
+  if (f === '/renew') { if (!d.dhcp) return { out: ['The operation failed: the adapter is not enabled for DHCP.'] }; const r = net.dhcp(d.id); return { out: r.ok ? ['Lease renewed.', ...ipconfig(net, d, []).out] : ['An error occurred while renewing interface Ethernet0:', 'unable to contact your DHCP server. Request has timed out.'], op: r } }
+  if (f && f !== '/all') return { out: ['Supported: ipconfig, ipconfig /all, ipconfig /release, ipconfig /renew'] }
+  const i = d.ifaces[0], s = net.linkState(d, i), ad = net.addr(d, i), all = f === '/all'
+  const row = (k: string, v: string) => `   ${k.padEnd(32, ' .')} : ${v}`
+  const out = [`${i.radio ? 'Wireless LAN' : 'Ethernet'} adapter ${i.radio ? 'Wi-Fi' : 'Ethernet0'}:`, '']
+  if (!s.up) out.push(row('Media State', 'Media disconnected'))
+  if (all) out.push(row('Physical Address', i.mac.replaceAll(':', '-')), row('DHCP Enabled', d.dhcp ? 'Yes' : 'No'))
+  if (ad) out.push(row('IPv4 Address', ad.ip), row('Subnet Mask', fmtIp(maskOf(ad.prefix))))
+  else if (d.dhcp && s.up) { const apipa = `169.254.${parseInt(i.mac.slice(12, 14), 16)}.${parseInt(i.mac.slice(15, 17), 16) + 9}`; out.push(row('Autoconfiguration IPv4 Address', apipa), row('Subnet Mask', '255.255.0.0')) }
+  out.push(row('Default Gateway', net.gatewayOf(d) ?? ''))
+  if (all) { const l = net.leases.get(d.id); if (l?.server) out.push(row('DHCP Server', l.server)); out.push(row('DNS Servers', net.dnsOf(d) ?? '')) }
+  return { out }
+}
+function ifconfig(net: Net, d: Device): string[] {
+  return d.ifaces.flatMap((i) => { const a = net.addr(d, i), up = net.linkState(d, i).up; return [`${i.id}: flags=<${i.up ? 'UP,' : ''}BROADCAST${up ? ',RUNNING' : ''},MULTICAST>  mtu 1500`, ...(a ? [`        inet ${a.ip}  netmask ${fmtIp(maskOf(a.prefix))}`] : []), `        ether ${i.mac.toLowerCase()}`, ''] })
+}
+function ip(net: Net, d: Device, a: string[]): TermResult | null {
+  const s = a[0] ?? ''
+  if ('address'.startsWith(s) && s) return { out: d.ifaces.flatMap((i, n) => { const ad = net.addr(d, i), up = net.linkState(d, i).up; return [`${n + 2}: ${i.id}: <BROADCAST,MULTICAST${i.up ? ',UP' : ''}${up ? ',LOWER_UP' : ''}> mtu 1500 state ${up ? 'UP' : 'DOWN'}`, `    link/ether ${i.mac.toLowerCase()} brd ff:ff:ff:ff:ff:ff`, ...(ad ? [`    inet ${ad.ip}/${ad.prefix} scope global ${i.id}`] : [])] }) }
+  if ('link'.startsWith(s) && s) return { out: d.ifaces.map((i, n) => `${n + 2}: ${i.id}: state ${net.linkState(d, i).up ? 'UP' : 'DOWN'} link/ether ${i.mac.toLowerCase()}`) }
+  if ('route'.startsWith(s) && s) { const r = net.routes(d); return { out: r.length ? r.map((x) => (x.source === 'C' ? `${x.dest} dev ${x.iface.id} proto kernel scope link` : `${x.prefix === 0 ? 'default' : x.dest} via ${x.nextHop} dev ${x.iface.id}`)) : ['(routing table is empty)'] } }
+  if ('neighbour'.startsWith(s) && s || s === 'neigh') { const e = [...net.arp.get(d.id)!]; return { out: e.length ? e.map(([i, m]) => `${i} dev ${d.ifaces[0].id} lladdr ${m.toLowerCase()} REACHABLE`) : ['(neighbour table is empty)'] } }
+  return null
+}
+function show(net: Net, d: Device, what: string): TermResult | null {
+  if (isRouter(d)) {
+    if (what === 'ip route') { const r = net.routes(d); return { out: ['Codes: C - connected, S - static', '', ...(r.length ? r.map((x) => `${x.source}${x.prefix === 0 ? '*' : ' '}   ${col(x.dest, 20)}${x.source === 'C' ? 'is directly connected' : `[1/0] via ${x.nextHop}`}, ${x.iface.id}`) : ['(no routes)'])] } }
+    if (what === 'ip interface brief') return { out: [col('Interface', 12) + col('IP-Address', 18) + col('Status', 24) + 'Protocol', ...d.ifaces.map((i) => col(i.id, 12) + col(i.ip ?? 'unassigned', 18) + col(i.up ? 'up' : 'administratively down', 24) + (net.linkState(d, i).up ? 'up' : 'down'))] }
+    if (what === 'arp') { const e = [...net.arp.get(d.id)!]; return { out: e.length ? e.map(([i, m]) => `Internet  ${col(i, 18)}${m.toLowerCase()}  ARPA`) : ['(ARP table is empty)'] } }
+  } else if (!isHost(d)) {
+    if (what === 'mac address-table') { const m = [...net.mac.get(d.id)!.values()].sort((a, b) => a.vlan - b.vlan || a.iface.localeCompare(b.iface)); return { out: [col('Vlan', 8) + col('Mac Address', 22) + col('Type', 12) + 'Port', ...m.map((e) => col(e.vlan, 8) + col(e.mac.toLowerCase(), 22) + col('DYNAMIC', 12) + e.iface), ...(m.length ? [] : ['(empty: no frames seen yet)'])] } }
+    if (what === 'vlan brief') { const v = new Map<number, string[]>(); for (const i of d.ifaces) if (i.mode !== 'trunk') v.set(i.vlan ?? 1, [...(v.get(i.vlan ?? 1) ?? []), i.id]); return { out: [col('VLAN', 8) + 'Ports', ...[...v].sort((a, b) => a[0] - b[0]).map(([k, p]) => col(k, 8) + p.join(', '))] } }
+    if (what === 'interfaces status') return { out: [col('Port', 10) + col('Status', 16) + 'Vlan', ...d.ifaces.map((i) => col(i.id, 10) + col(net.linkState(d, i).up ? 'connected' : i.up ? 'notconnect' : 'disabled', 16) + (i.mode === 'trunk' ? 'trunk' : String(i.vlan ?? 1)))] }
+  }
+  return null
+}
