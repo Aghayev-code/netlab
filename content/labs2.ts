@@ -338,4 +338,41 @@ export const MORE_LABS: Lab[] = [
     ],
     debrief: 'The home router is still connected and still answers, but the switch no longer lets its offers through. On SW-1 the uplink is trusted, on SW-0 the port of DHCP1. If you had trusted the port of the home router, the first floor would have been in the wrong network again. In practice, switching off fa0/5 would be the immediate measure and snooping the permanent one.',
   },
+  {
+    id: 'dns-differs', title: 'One name, two answers', minutes: 18, quietFeedback: true,
+    scenario: 'Since yesterday’s move, portal.firm.test has been running on NEW (10.71.0.30). LENA sees the new portal, MARCO and NORA do not. OLD (10.71.0.20) still runs and shows the old portal. There are two DNS servers: NS1 (10.71.0.5) and NS2 (10.71.0.6).',
+    objectives: ['Query DNS servers directly and compare', 'Separate server faults from client faults', 'Give every client a consistent configuration'],
+    start: net().add('switch', 'SW1', 400, 220).add('pc', 'LENA', 90, 80, { ip: '10.71.0.101/24', dns: '10.71.0.5' }).add('pc', 'MARCO', 90, 220, { ip: '10.71.0.102/24', dns: '10.71.0.6' }).add('pc', 'NORA', 90, 360, { ip: '10.71.0.103/24', dns: '10.71.0.20' })
+      .add('server', 'NS1', 400, 60, { ip: '10.71.0.5/24', services: { dns: { 'portal.firm.test': '10.71.0.30', 'ns1.firm.test': '10.71.0.5', 'ns2.firm.test': '10.71.0.6' } } }).add('server', 'NS2', 400, 390, { ip: '10.71.0.6/24', services: { dns: { 'portal.firm.test': '10.71.0.20', 'ns1.firm.test': '10.71.0.5', 'ns2.firm.test': '10.71.0.6' } } })
+      .add('server', 'OLD', 700, 110, { ip: '10.71.0.20/24', services: { http: true } }).add('server', 'NEW', 700, 330, { ip: '10.71.0.30/24', services: { http: true } })
+      .wire('LENA SW1', 'MARCO SW1', 'NORA SW1', 'NS1 SW1', 'NS2 SW1', 'OLD SW1', 'NEW SW1').done(),
+    palette: [], locked: ['OLD', 'NEW', 'LENA'], tools: ['Terminal', 'Device settings'],
+    tasks: [
+      { id: 't1', text: 'From LENA, ask both DNS servers directly for portal.firm.test.', hint: 'nslookup portal.firm.test 10.71.0.5, then the same with 10.71.0.6', checks: [{ is: 'ran', dev: 'LENA', cmd: '^nslookup\\s+portal\\.firm\\.test\\.?\\s+10\\.71\\.0\\.5$' }, { is: 'ran', dev: 'LENA', cmd: '^nslookup\\s+portal\\.firm\\.test\\.?\\s+10\\.71\\.0\\.6$' }] },
+      { id: 't2', text: 'What have the two queries proved?', options: ['NS2 delivers outdated data', 'MARCO’s cache is outdated', 'NEW is unreachable', 'The TTL has not expired yet'], checks: [{ is: 'choice', answer: 'NS2 delivers outdated data' }], explain: 'You asked the servers directly. Client caches are not involved.' },
+      { id: 't3', text: 'NS2 gives the same answer as NS1. MARCO opens the new portal by name.', checks: [{ is: 'resolve', from: 'MARCO', name: 'portal.firm.test', answer: '10.71.0.30' }, { is: 'http', from: 'MARCO', target: 'portal.firm.test' }] },
+      { id: 't4', text: 'NORA resolves the name too.', hint: 'Which server does NORA ask? Does DNS run there?', checks: [{ is: 'resolve', from: 'NORA', name: 'portal.firm.test', answer: '10.71.0.30' }, { is: 'http', from: 'NORA', target: 'portal.firm.test' }] },
+      { id: 't5', text: 'Both servers know the name, also when asked by others.', checks: [{ is: 'resolve', from: 'LENA', name: 'portal.firm.test', answer: '10.71.0.30' }, { is: 'resolve', from: 'NS2', name: 'ns1.firm.test', answer: '10.71.0.5' }] },
+    ],
+    debrief: 'Two people, two different causes with nearly the same complaint: an outdated secondary and a client that asked a computer without a DNS service. In a real network NS2 would fetch the zone itself; there you would look for a serial number that was not increased or a blocked transfer. The last task requires NS2 itself to have a DNS server configured, which is often forgotten.',
+  },
+  {
+    id: 'dns-or-not', title: 'It is DNS. Or is it?', minutes: 24, quietFeedback: true,
+    scenario: 'Four users report: “DNS is broken.” TOM cannot open wiki.lab.test, UTA cannot open shop.lab.test, VERA cannot open crm.lab.test, WIM can open nothing at all by name. DNS server: NS (10.72.0.5). WIKI and CRM are in the local network, SHOP is behind R1. Only two of the four complaints have anything to do with DNS.',
+    objectives: ['Separate name resolution from reachability', 'Repair the actual cause', 'Avoid treating symptoms'],
+    start: net().add('switch', 'SW1', 300, 220).add('pc', 'TOM', 70, 70, { ip: '10.72.0.11/24', gateway: '10.72.0.1', dns: '10.72.0.5' }).add('pc', 'UTA', 70, 170, { ip: '10.72.0.12/24', gateway: '10.72.0.254', dns: '10.72.0.5' }).add('pc', 'VERA', 70, 270, { ip: '10.72.0.13/24', gateway: '10.72.0.1', dns: '10.72.0.5' }).add('pc', 'WIM', 70, 380, { ip: '10.72.0.14/24', gateway: '10.72.0.1', dns: '10.72.0.50' })
+      .add('server', 'NS', 300, 50, { ip: '10.72.0.5/24', gateway: '10.72.0.1', services: { dns: { 'shop.lab.test': '172.31.7.10', 'crm.lab.test': '10.72.0.8', 'ns.lab.test': '10.72.0.5' } } }).add('server', 'WIKI', 230, 400, { ip: '10.72.0.7/24', services: { http: true } }).add('server', 'CRM', 390, 400, { ip: '10.72.0.8/24', services: { ssh: true } })
+      .add('router', 'R1', 510, 220, { ips: { 'g0/0': '10.72.0.1/24', 'g0/1': '172.31.7.1/24' } }).add('server', 'SHOP', 700, 220, { ip: '172.31.7.10/24', gateway: '172.31.7.1', services: { http: true } })
+      .wire('TOM SW1', 'UTA SW1', 'VERA SW1', 'WIM SW1', 'NS SW1', 'WIKI SW1', 'CRM SW1', 'R1:g0/0 SW1', 'R1:g0/1 SHOP').done(),
+    palette: [], locked: ['R1', 'SHOP', 'WIKI'], tools: ['Terminal', 'Device settings', 'Packet view'],
+    tasks: [
+      { id: 't1', text: 'Which two complaints are not caused by DNS? Test before you answer.', options: ['UTA and VERA', 'TOM and WIM', 'TOM and UTA', 'VERA and WIM'], checks: [{ is: 'choice', answer: 'UTA and VERA' }], explain: 'For UTA and VERA, nslookup returns the right address. What follows fails.' },
+      { id: 't2', text: 'Prove it: use nslookup on UTA for shop.lab.test and on VERA for crm.lab.test.', checks: [{ is: 'ran', dev: 'UTA', cmd: '^nslookup\\s+shop\\.lab\\.test' }, { is: 'ran', dev: 'VERA', cmd: '^nslookup\\s+crm\\.lab\\.test' }] },
+      { id: 't3', text: 'TOM opens wiki.lab.test.', checks: [{ is: 'http', from: 'TOM', target: 'wiki.lab.test' }] },
+      { id: 't4', text: 'UTA opens shop.lab.test.', checks: [{ is: 'http', from: 'UTA', target: 'shop.lab.test' }] },
+      { id: 't5', text: 'VERA opens crm.lab.test.', hint: '“Connection refused” is an answer. From whom, and what does it say?', checks: [{ is: 'http', from: 'VERA', target: 'crm.lab.test' }] },
+      { id: 't6', text: 'WIM opens all three pages by name.', checks: ['wiki', 'shop', 'crm'].map((n) => ({ is: 'http' as const, from: 'WIM', target: `${n}.lab.test` })) },
+    ],
+    debrief: 'TOM: the record was missing (non-existent domain). WIM: wrong DNS server (timeout). UTA: wrong gateway, the name resolved perfectly. VERA: the web service on CRM was off (connection refused). Three commands separate the cases: nslookup, ping, curl.',
+  },
 ]

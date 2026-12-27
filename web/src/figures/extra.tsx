@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { DRILLS, drillTask, sameAnswer, type DrillTask } from '../../../shared/drill.ts'
 import { fmtIp, parseIp, toBinary } from '../../../shared/ip.ts'
+import { parseZone, queryZone, ZONES, ZONE_TYPES } from '../../../shared/zone.ts'
 import { eui64, full6, network6, parse6, short6, solicited6, type6 } from '../../../shared/ip6.ts'
 
 type Opts = Record<string, string>
@@ -73,6 +74,19 @@ export function Wildcard({ opts }: { opts: Opts }) {
         <div className="bitrows">{row('Rule', A, (i) => (free[i] === '1' ? 'host' : 'net'))}{row('Wildcard', W, (i) => (free[i] === '1' ? 'host' : 'net'))}{row('Test', T, (i) => (free[i] === '1' ? 'host' : diff[i] === '1' ? 'miss' : 'net'))}</div>
         <p className="legend"><span className="net">0: must match</span><span className="host">1: ignored</span></p>
         <p role="status"><b>{hit ? 'Match.' : 'No match.'}</b> The rule covers {(2 ** bits).toLocaleString('en-US')} {bits ? 'addresses' : 'address'}{contiguous ? `, ${fmtIp((A & ~W) >>> 0)} to ${fmtIp((A | W) >>> 0)}` : ' that are not one continuous range'}.</p></>}
+    </div>
+  )
+}
+
+export function ZoneEditor({ opts }: { opts: Opts }) {
+  const id = opts.id ?? 'clean', src = ZONES[id] ?? ZONES.clean, [text, setText] = useState(src.text), [name, setName] = useState(opts.name ?? `www.${src.origin}`), [type, setType] = useState(opts.type ?? 'A')
+  const z = useMemo(() => parseZone(text, src.origin), [text, src.origin]), a = useMemo(() => queryZone(z, name, type), [z, name, type]), lines = text.split('\n').length
+  return (
+    <div className="zone">
+      <div className="zone-edit"><pre aria-hidden="true">{Array.from({ length: lines }, (_, i) => i + 1).join('\n')}</pre><textarea aria-label={`Zone file of ${src.origin}`} className="mono" spellCheck={false} wrap="off" rows={Math.min(lines + 1, 24)} maxLength={8000} value={text} onChange={(e) => setText(e.target.value)} /></div>
+      <div role="status">{z.problems.length === 0 ? <p className="ok-text">No problems found. {z.records.length} records loaded.</p> : <><b>{z.problems.length} {z.problems.length === 1 ? 'problem' : 'problems'} found</b><ul className="zone-problems">{z.problems.map((p, i) => <li key={i}><span className="mono">line {p.line}</span> {p.text}</li>)}</ul></>}</div>
+      <div className="controls"><label>Name to query<input className="mono" value={name} maxLength={120} spellCheck={false} onChange={(e) => setName(e.target.value)} /></label><label>Type<select value={type} onChange={(e) => setType(e.target.value)}>{ZONE_TYPES.map((t) => <option key={t}>{t}</option>)}</select></label><button type="button" className="btn" onClick={() => setText(src.text)}>Reset the zone</button></div>
+      <pre className="code" tabIndex={0} aria-label="Answer">{[`$ dig ${name} ${type} +norecurse`, `;; status: ${a.rcode}${a.rcode === 'REFUSED' ? '' : ', flags: qr aa'}, answers: ${a.answers.length}`, ...a.answers.map((r) => `${r.name}  ${r.ttl}  IN  ${r.type}  ${r.data}`), ...(a.soa && !a.answers.length ? [`;; authority: ${a.soa.name}  SOA  ${a.soa.data}`] : [])].join('\n')}</pre>
     </div>
   )
 }
