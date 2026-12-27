@@ -2,6 +2,9 @@ export type DeviceType = 'pc' | 'laptop' | 'server' | 'switch' | 'hub' | 'router
 export interface Iface {
   id: string; mac: string; up: boolean; ip?: string; prefix?: number
   mode?: 'access' | 'trunk'; vlan?: number // switch ports
+  allowed?: string; native?: number // trunk: "10,20-30" (undefined = all) and the untagged VLAN (default 1)
+  isolated?: boolean // protected port: no traffic to other isolated ports of the same switch
+  trusted?: boolean // DHCP snooping: server messages may enter here
   radio?: boolean
   parent?: string // router sub-interface: tagged with `vlan` on the parent port
   mtu?: number // IP MTU, default 1500
@@ -17,6 +20,7 @@ export interface Device {
   id: string; type: DeviceType; name: string; x: number; y: number; ifaces: Iface[]
   os?: 'windows' | 'linux'
   gateway?: string; dns?: string; dhcp?: boolean
+  snooping?: boolean // switch: DHCP server messages only from trusted ports
   routes?: Route[]; acl?: AclRule[]
   services?: { http?: boolean; ssh?: boolean; dns?: Record<string, string>; dhcp?: DhcpPool; pools?: DhcpPool[]; reserved?: Record<string, string> } // pools: further subnets served through a relay; reserved: MAC → address
   wifi?: { ssid: string; key: string }

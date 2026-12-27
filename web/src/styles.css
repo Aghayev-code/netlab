@@ -211,3 +211,4 @@ table.data { width: 100%; border-collapse: collapse; font-size: .92rem; } .data 
   .steps button { padding-right: 6px; margin-right: 10px; font-size: .92rem; } .tabs button { font-size: .86rem; } input, select { font-size: 16px !important; } .hgrid button { font-size: .72rem; } .steps button:not([aria-current]) span { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001s !important; transition: none !important; } }
+.trunk { display: grid; gap: 4px; min-width: 92px; } .trunk .field { grid-template-columns: 52px minmax(0, 1fr); align-items: center; } .trunk .err { grid-column: 1 / -1; }

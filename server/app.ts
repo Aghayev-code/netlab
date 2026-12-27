@@ -1,3 +1,4 @@
+import { validVlanList } from '../shared/sim/build.ts'
 import cookie from '@fastify/cookie'
 import helmet from '@fastify/helmet'
 import fastifyStatic from '@fastify/static'
@@ -12,7 +13,7 @@ import type { Db } from './db.ts'
 import { ApiError, Learning } from './learning.ts'
 
 const s = (n: number) => z.string().max(n), ip = s(18)
-const iface = z.strictObject({ id: s(20), mac: z.string().regex(/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/), up: z.boolean(), ip: ip.optional(), prefix: z.number().int().min(0).max(32).optional(), mode: z.enum(['access', 'trunk']).optional(), vlan: z.number().int().min(1).max(4094).optional(), radio: z.boolean().optional(), parent: s(20).optional(), mtu: z.number().int().min(576).max(9216).optional(), helper: ip.optional(), cost: z.number().int().min(1).max(65535).optional(), area: z.number().int().min(0).max(999).optional(), passive: z.boolean().optional() })
+const iface = z.strictObject({ id: s(20), mac: z.string().regex(/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/), up: z.boolean(), ip: ip.optional(), prefix: z.number().int().min(0).max(32).optional(), mode: z.enum(['access', 'trunk']).optional(), vlan: z.number().int().min(1).max(4094).optional(), radio: z.boolean().optional(), allowed: z.string().max(60).refine(validVlanList).optional(), native: z.number().int().min(1).max(4094).optional(), isolated: z.boolean().optional(), trusted: z.boolean().optional(), parent: s(20).optional(), mtu: z.number().int().min(576).max(9216).optional(), helper: ip.optional(), cost: z.number().int().min(1).max(65535).optional(), area: z.number().int().min(0).max(999).optional(), passive: z.boolean().optional() })
 const port = z.number().int().min(1).max(65535), pool = z.strictObject({ start: ip, end: ip, prefix: z.number().int().min(8).max(30), gateway: ip.optional(), dns: ip.optional() })
 const device = z.strictObject({
   id: s(30), type: z.enum(['pc', 'laptop', 'server', 'switch', 'hub', 'router', 'firewall', 'ap']), name: z.string().min(1).max(30), x: z.number(), y: z.number(), ifaces: z.array(iface).min(1).max(24),
@@ -20,7 +21,7 @@ const device = z.strictObject({
   acl: z.array(z.strictObject({ action: z.enum(['permit', 'deny']), proto: z.enum(['any', 'icmp', 'tcp', 'udp']), src: s(20), dst: s(20), port: z.number().int().min(1).max(65535).optional() })).max(30).optional(),
   services: z.strictObject({ http: z.boolean().optional(), ssh: z.boolean().optional(), dns: z.record(s(100), ip).refine((r) => Object.keys(r).length <= 30).optional(), dhcp: pool.optional(), pools: z.array(pool).max(8).optional(), reserved: z.record(s(17), ip).refine((r) => Object.keys(r).length <= 30).optional() }).optional(),
   nat: z.strictObject({ outside: s(20), overload: z.boolean(), statics: z.array(z.strictObject({ ext: ip, extPort: port.optional(), int: ip, intPort: port.optional() })).max(20) }).optional(),
-  ospf: z.strictObject({ originate: z.boolean().optional() }).optional(), stp: z.number().int().min(0).max(61440).optional(),
+  ospf: z.strictObject({ originate: z.boolean().optional() }).optional(), snooping: z.boolean().optional(), stp: z.number().int().min(0).max(61440).optional(),
   wifi: z.strictObject({ ssid: s(32), key: s(63) }).optional(),
 })
 const end = z.tuple([s(30), s(20)])

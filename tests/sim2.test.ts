@@ -74,3 +74,20 @@ describe('answers of the Spanning Tree labs', () => {
     expect(blocked(t)).toEqual(['S4→S2', 'S5→S3'])
   })
 })
+
+describe('trunk options, isolation and DHCP snooping', () => {
+  it('native VLAN mismatch joins two VLANs, allowed lists filter at both ends', () => {
+    expect(on('trunk').ping('GUEST1', '10.0.20.12').ok).toBe(true)
+    expect(on('trunk', (t) => { port(t, 'SW2', 'fa0/8').allowed = '10' }).ping('GUEST1', '10.0.20.12').ok).toBe(false)
+    expect(on('trunk', (t) => { port(t, 'SW2', 'fa0/8').native = 20 }).ping('GUEST1', '10.0.20.12').ok).toBe(false)
+    expect(on('trunk', (t) => { port(t, 'SW2', 'fa0/8').native = 20; port(t, 'SW1', 'fa0/8').native = 10; dev(t, 'GUEST2').ifaces[0].ip = '10.0.10.99' }).ping('STAFF1', '10.0.10.99').ok).toBe(true)
+  })
+  it('isolated ports only reach normal ports', () => {
+    const n = on('lan', (t) => { for (const i of ['fa0/1', 'fa0/2']) port(t, 'SW1', i).isolated = true })
+    expect(n.ping('A', '192.168.1.20').ok).toBe(false); expect(n.ping('A', '192.168.1.30').ok).toBe(true)
+  })
+  it('snooping stops servers behind untrusted ports', () => {
+    expect(on('services', (t) => { dev(t, 'SW1').snooping = true }).leases.size).toBe(0)
+    expect(on('services', (t) => { dev(t, 'SW1').snooping = true; port(t, 'SW1', 'fa0/3').trusted = true }).leases.size).toBe(2)
+  })
+})

@@ -1,7 +1,7 @@
 import { Plus, Trash2 } from 'lucide-react'
 import { useEffect, useId, useState, type ReactNode } from 'react'
 import { parseCidr, parseIp } from '../../../shared/ip.ts'
-import { DEVICE_LABEL, isHost, isRouter, subIface } from '../../../shared/sim/build.ts'
+import { DEVICE_LABEL, isHost, isRouter, subIface, validVlanList } from '../../../shared/sim/build.ts'
 import type { Net } from '../../../shared/sim/engine.ts'
 import type { AclRule, Device, DhcpPool, Iface, NatStatic } from '../../../shared/sim/types.ts'
 
@@ -77,11 +77,11 @@ export function Settings({ d, net, locked, names, onChange, onRemove }: { d: Dev
         </Group>}
         {d.type === 'switch' && <Group title="Spanning Tree"><Check label="Enabled" on={d.stp !== undefined} set={(on) => set({ stp: on ? 32768 : undefined })} />{d.stp !== undefined && <label className="field">Bridge priority<select value={d.stp} onChange={(e) => set({ stp: +e.target.value })}>{Array.from({ length: 16 }, (_, n) => <option key={n}>{n * 4096}</option>)}</select></label>}</Group>}
         {d.type === 'switch' && <Group title="Ports">
-          <div className="table-wrap"><table className="data ports"><thead><tr><th>Port</th><th>Connected to</th><th>On</th><th>Mode</th><th>VLAN</th><th>MTU</th></tr></thead><tbody>
+          <div className="table-wrap"><table className="data ports"><thead><tr><th>Port</th><th>Connected to</th><th>On</th><th>Mode</th><th>VLAN</th><th>MTU</th><th>Isolated</th>{d.snooping && <th>Trusted</th>}</tr></thead><tbody>
             {d.ifaces.map((i) => <tr key={i.id}><td className="mono">{i.id}</td><td>{peer(i)}</td><td><input type="checkbox" aria-label={`${i.id} enabled`} checked={i.up} onChange={(e) => iface(i.id, { up: e.target.checked })} /></td>
               <td><select aria-label={`${i.id} mode`} value={i.mode ?? 'access'} onChange={(e) => iface(i.id, { mode: e.target.value as Iface['mode'] })}><option>access</option><option>trunk</option></select></td>
-              <td>{i.mode === 'trunk' ? <span className="muted small">all</span> : <Field hideLabel label={`${i.id} VLAN`} value={String(i.vlan ?? 1)} valid={(v) => /^\d+$/.test(v) && +v >= 1 && +v <= 4094} error="1–4094" max={4} onCommit={(v) => iface(i.id, { vlan: +v || 1 })} />}</td><td><Mtu i={i} iface={iface} /></td></tr>)}
-          </tbody></table></div>
+              <td>{i.mode === 'trunk' ? <div className="trunk"><Field label="Allowed" value={i.allowed ?? ''} placeholder="all" valid={validVlanList} error="e.g. 10,20-30" max={60} onCommit={(v) => iface(i.id, { allowed: v || undefined })} /><Field label="Native" value={String(i.native ?? 1)} valid={(v) => /^\d+$/.test(v) && +v >= 1 && +v <= 4094} error="1–4094" max={4} onCommit={(v) => iface(i.id, { native: +v || 1 })} /></div> : <Field hideLabel label={`${i.id} VLAN`} value={String(i.vlan ?? 1)} valid={(v) => /^\d+$/.test(v) && +v >= 1 && +v <= 4094} error="1–4094" max={4} onCommit={(v) => iface(i.id, { vlan: +v || 1 })} />}</td><td><Mtu i={i} iface={iface} /></td><td><input type="checkbox" aria-label={`${i.id} isolated`} checked={!!i.isolated} onChange={(e) => iface(i.id, { isolated: e.target.checked || undefined })} /></td>{d.snooping && <td><input type="checkbox" aria-label={`${i.id} trusted`} checked={!!i.trusted} onChange={(e) => iface(i.id, { trusted: e.target.checked || undefined })} /></td>}</tr>)}
+          </tbody></table></div><Check label="DHCP snooping: server answers only from trusted ports" on={!!d.snooping} set={(on) => set({ snooping: on || undefined })} />
         </Group>}
         {d.type === 'hub' && <p className="muted">A hub has no settings. It repeats every signal on all other ports.</p>}
         {d.type === 'server' && <Services d={d} svc={svc} />}

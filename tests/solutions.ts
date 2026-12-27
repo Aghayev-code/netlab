@@ -1,6 +1,6 @@
 import type { LabSubmission } from '../shared/labs.ts'
 import { LABS } from '../content/labs.ts'
-import { connect, makeDevice } from '../shared/sim/build.ts'
+import { connect, makeDevice, subIface } from '../shared/sim/build.ts'
 import type { Device, DeviceType, Iface, Topology } from '../shared/sim/types.ts'
 
 /** Reference solutions, using only operations the workspace offers. Test-only: never shipped to the browser. */
@@ -39,6 +39,10 @@ const steps: Record<string, (f: Fix) => unknown> = {
   'prefix-hunt': (f) => f.run('PC2', 'tracert 10.7.1.30').say('t2', 'PC2 considers PC3 remote: its prefix is too long').port('PC2', 'eth0', { prefix: 23 }).port('PC4', 'eth0', { prefix: 23 }).port('FILES', 'eth0', { prefix: 23 }),
   'storm-stop': (f) => { f.run('ANA', 'ping 10.9.0.5').say('t2', 'Two'); f.t.links = f.t.links.filter((l) => !(l.a[0] === 'BLDG-C' && l.b[0] === 'DESK')); f.set('CORE', { stp: 4096 }).set('BLDG-A', { stp: 32768 }).set('BLDG-B', { stp: 32768 }).set('BLDG-C', { stp: 32768 }) },
   'stp-five': (f) => f.say('t1', 'S3').say('t2', 'S2 towards S5 and S4 towards S2').run('S2', 'show spanning-tree').run('S4', 'show spanning-tree').set('S1', { stp: 4096 }).set('S2', { stp: 8192 }).say('t5', 'S4 – S1 – S2 – S5'),
+  'trunk-five': (f) => f.run('SW1', 'show interfaces trunk').run('SW2', 'show int trunk').say('t2', 'SW2 does not permit it on its end').port('SW1', 'fa0/8', { allowed: '10,20,30,40,50' }).port('SW2', 'fa0/8', { allowed: '10,20,30,40,50' }),
+  'stick-build': (f) => { f.port('SW1', 'fa0/1', { vlan: 10 }).port('SW1', 'fa0/2', { vlan: 20 }).port('SW1', 'fa0/3', { vlan: 30 }).port('SW1', 'fa0/4', { vlan: 66 }).port('SW1', 'fa0/8', { mode: 'trunk', allowed: '10,20,30' }); for (const v of [10, 20, 30]) f.d('R1').ifaces.push({ ...subIface(f.d('R1'), 'g0/0', v), ip: `10.6.${v}.1`, prefix: 24 }) },
+  'hotel-isolation': (f) => f.port('SW-A', 'fa0/1', { isolated: true }).port('SW-A', 'fa0/2', { isolated: true }).port('SW-A', 'fa0/7', { isolated: true }).port('SW-B', 'fa0/1', { isolated: true }).port('SW-B', 'fa0/2', { isolated: true }),
+  'vlan-six': (f) => f.port('ACC1', 'fa0/1', { vlan: 10 }).port('ACC2', 'fa0/2', { up: true }).port('CORE', 'fa0/1', { allowed: undefined }).port('ACC3', 'fa0/8', { native: undefined }).port('ACC2', 'fa0/8', { allowed: '10-50' }).port('ACC3', 'fa0/3', { vlan: 50 }),
 }
 export const solved = Object.keys(steps)
 export function solve(id: string): LabSubmission { const f = new Fix(id); steps[id](f); return { net: f.t, log: f.log, answers: f.answers } }

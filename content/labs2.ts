@@ -140,4 +140,74 @@ export const MORE_LABS: Lab[] = [
     ],
     debrief: 'Five switches, six links, four active: the arithmetic check always works. Before the change, all traffic between the floors ran through a floor switch; now it runs through the core.',
   },
+  {
+    id: 'trunk-five', title: 'Three of five VLANs', minutes: 20,
+    scenario: 'Two buildings are connected by the trunk between SW1 and SW2 (fa0/8 on both). Since yesterday’s change, VLANs 10, 20 and 30 work across it, 40 and 50 do not. VLAN 60 was only a laboratory and must no longer be carried.',
+    objectives: ['Compare both ends of a trunk', 'Correct allowed lists', 'Prune what is not needed'],
+    start: net().add('switch', 'SW1', 290, 250, { ports: { 'fa0/1': { vlan: 10 }, 'fa0/2': { vlan: 20 }, 'fa0/3': { vlan: 40 }, 'fa0/4': { vlan: 50 }, 'fa0/8': { mode: 'trunk', allowed: '10,20,30,40,60' } } }).add('switch', 'SW2', 510, 250, { ports: { 'fa0/1': { vlan: 10 }, 'fa0/2': { vlan: 20 }, 'fa0/3': { vlan: 40 }, 'fa0/4': { vlan: 50 }, 'fa0/8': { mode: 'trunk', allowed: '10,20,30,50,60' } } })
+      .add('pc', 'A10', 80, 70, { ip: '10.5.10.1/24' }).add('pc', 'A20', 80, 190, { ip: '10.5.20.1/24' }).add('pc', 'A40', 80, 310, { ip: '10.5.40.1/24' }).add('pc', 'A50', 80, 430, { ip: '10.5.50.1/24' })
+      .add('pc', 'B10', 720, 70, { ip: '10.5.10.2/24' }).add('pc', 'B20', 720, 190, { ip: '10.5.20.2/24' }).add('pc', 'B40', 720, 310, { ip: '10.5.40.2/24' }).add('pc', 'B50', 720, 430, { ip: '10.5.50.2/24' })
+      .wire('A10 SW1:fa0/1', 'A20 SW1:fa0/2', 'A40 SW1:fa0/3', 'A50 SW1:fa0/4', 'B10 SW2:fa0/1', 'B20 SW2:fa0/2', 'B40 SW2:fa0/3', 'B50 SW2:fa0/4', 'SW1:fa0/8 SW2:fa0/8').done(),
+    palette: [], locked: ['A10', 'A20', 'A40', 'A50', 'B10', 'B20', 'B40', 'B50'], tools: ['Terminal', 'Device settings', 'Packet view'],
+    tasks: [
+      { id: 't1', text: 'Compare both ends with show interfaces trunk.', checks: [{ is: 'ran', dev: 'SW1', cmd: '^sh(ow)?\\s+int\\S*\\s+trunk' }, { is: 'ran', dev: 'SW2', cmd: '^sh(ow)?\\s+int\\S*\\s+trunk' }] },
+      { id: 't2', text: 'Why does VLAN 40 fail although SW1 permits it?', options: ['SW2 does not permit it on its end', 'SW2 has no port in VLAN 40', 'VLAN 40 is the native VLAN', 'The cable carries at most three VLANs'], checks: [{ is: 'choice', answer: 'SW2 does not permit it on its end' }], explain: 'A VLAN passes only if both ends permit it. SW1 sends the frame, SW2 discards it on arrival.' },
+      { id: 't3', text: 'VLANs 40 and 50 work across the trunk, and 10 and 20 still do.', checks: [{ is: 'ping', from: 'A40', to: 'B40' }, { is: 'ping', from: 'A50', to: 'B50' }, { is: 'ping', from: 'A10', to: 'B10' }, { is: 'ping', from: 'A20', to: 'B20' }] },
+      { id: 't4', text: 'The trunk carries exactly 10, 20, 30, 40 and 50 at both ends. VLAN 60 and VLAN 1 are pruned.', checks: [{ is: 'trunk', a: 'SW1', b: 'SW2', vlans: [10, 20, 30, 40, 50], not: [1, 60] }] },
+    ],
+    debrief: 'Each end had forgotten a different VLAN. Looking at only one switch would have revealed only half of the fault. Emptying the list would have made everything work too, and brought every VLAN with all its broadcasts into both buildings.',
+  },
+  {
+    id: 'stick-build', title: 'Router on a stick', minutes: 24,
+    scenario: 'A company wants VLAN 10 (staff, 10.6.10.0/24), VLAN 20 (servers, 10.6.20.0/24) and VLAN 30 (printers, 10.6.30.0/24) to be routed by R1 over a single cable. VLAN 66 (laboratory) must stay isolated. All hosts are addressed and use .1 as their gateway.',
+    objectives: ['Assign access ports', 'Set up a trunk with an allowed list', 'Create sub-interfaces as gateways'],
+    start: net().add('router', 'R1', 400, 70).add('switch', 'SW1', 400, 230)
+      .add('pc', 'STAFF1', 90, 250, { ip: '10.6.10.11/24', gateway: '10.6.10.1' }).add('server', 'FILES', 210, 400, { ip: '10.6.20.5/24', gateway: '10.6.20.1', services: { http: true } }).add('pc', 'PRINTER', 560, 400, { ip: '10.6.30.9/24', gateway: '10.6.30.1' }).add('pc', 'LAB1', 710, 250, { ip: '10.6.66.7/24', gateway: '10.6.66.1' })
+      .wire('STAFF1 SW1:fa0/1', 'FILES SW1:fa0/2', 'PRINTER SW1:fa0/3', 'LAB1 SW1:fa0/4', 'R1:g0/0 SW1:fa0/8').done(),
+    palette: [], locked: ['STAFF1', 'FILES', 'PRINTER', 'LAB1'], tools: ['Device settings', 'Terminal', 'Packet view'],
+    tasks: [
+      { id: 't1', text: 'Assign the access ports: STAFF1 to VLAN 10, FILES to 20, PRINTER to 30, LAB1 to 66.', checks: [{ is: 'vlan', dev: 'STAFF1', vlan: 10 }, { is: 'vlan', dev: 'FILES', vlan: 20 }, { is: 'vlan', dev: 'PRINTER', vlan: 30 }, { is: 'vlan', dev: 'LAB1', vlan: 66 }] },
+      { id: 't2', text: 'Make fa0/8 a trunk that carries VLANs 10, 20 and 30, but not 66.', checks: [{ is: 'trunk', a: 'SW1', b: 'R1', vlans: [10, 20, 30], not: [66] }] },
+      { id: 't3', text: 'Create the three gateways on R1.', hint: 'Device settings of R1 → sub-interfaces. Use the first address of each subnet.', checks: [{ is: 'addressIn', dev: 'R1', cidr: '10.6.10.0/24' }, { is: 'addressIn', dev: 'R1', cidr: '10.6.20.0/24' }, { is: 'addressIn', dev: 'R1', cidr: '10.6.30.0/24' }, { is: 'pingIp', from: 'STAFF1', ip: '10.6.10.1' }] },
+      { id: 't4', text: 'Staff open the web page on FILES and reach the printer.', checks: [{ is: 'http', from: 'STAFF1', target: 'FILES' }, { is: 'ping', from: 'STAFF1', to: 'PRINTER' }] },
+      { id: 't5', text: 'LAB1 remains isolated from everyone.', checks: [{ is: 'vlan', dev: 'LAB1', vlan: 66 }, { is: 'ping', from: 'LAB1', to: 'STAFF1', ok: false }, { is: 'ping', from: 'LAB1', to: 'FILES', ok: false }, { is: 'ping', from: 'STAFF1', to: 'LAB1', ok: false }] },
+    ],
+    debrief: 'Access port, trunk, sub-interface: if one of the three does not match, the VLAN is dead. VLAN 66 is isolated twice, by the missing gateway and by the allowed list. Between 10, 20 and 30, on the other hand, everything is open: a router connects, it does not restrict.',
+  },
+  {
+    id: 'hotel-isolation', title: 'Rooms that cannot see each other', minutes: 18,
+    scenario: 'A hotel has four rooms on two switches, all in the same VLAN and subnet. Rooms must reach the Internet (WEB), but not each other. SW-A is the central switch: the router R1 and SW-B are connected to it. Addresses and VLANs stay as they are.',
+    objectives: ['Isolate ports of one switch', 'Extend the isolation across two switches', 'Keep the gateway reachable'],
+    start: net().add('switch', 'SW-A', 350, 180).add('switch', 'SW-B', 350, 370).add('router', 'R1', 540, 100, { ips: { 'g0/0': '10.8.0.1/24', 'g0/1': '203.0.113.1/24' } }).add('server', 'WEB', 710, 100, { ip: '203.0.113.80/24', gateway: '203.0.113.1', services: { http: true } })
+      .add('pc', 'ROOM1', 100, 90, { ip: '10.8.0.11/24', gateway: '10.8.0.1' }).add('pc', 'ROOM2', 100, 220, { ip: '10.8.0.12/24', gateway: '10.8.0.1' }).add('pc', 'ROOM3', 100, 350, { ip: '10.8.0.13/24', gateway: '10.8.0.1' }).add('pc', 'ROOM4', 100, 460, { ip: '10.8.0.14/24', gateway: '10.8.0.1' })
+      .wire('ROOM1 SW-A:fa0/1', 'ROOM2 SW-A:fa0/2', 'ROOM3 SW-B:fa0/1', 'ROOM4 SW-B:fa0/2', 'SW-A:fa0/7 SW-B:fa0/8', 'SW-A:fa0/8 R1:g0/0', 'R1:g0/1 WEB').done(),
+    palette: [], locked: ['ROOM1', 'ROOM2', 'ROOM3', 'ROOM4', 'R1', 'WEB'], tools: ['Device settings', 'Terminal'],
+    tasks: [
+      { id: 't1', text: 'ROOM1 and ROOM2 can no longer reach each other.', hint: 'The column “Isolated” in the port table.', checks: [{ is: 'ping', from: 'ROOM1', to: 'ROOM2', ok: false }, { is: 'ping', from: 'ROOM1', to: 'WEB' }] },
+      { id: 't2', text: 'ROOM3 and ROOM4 can no longer reach each other.', checks: [{ is: 'ping', from: 'ROOM3', to: 'ROOM4', ok: false }, { is: 'ping', from: 'ROOM3', to: 'WEB' }] },
+      { id: 't3', text: 'Rooms on different switches cannot reach each other either.', hint: 'Which ports does a frame from ROOM3 pass on SW-A on its way to ROOM1?', checks: [{ is: 'ping', from: 'ROOM1', to: 'ROOM3', ok: false }, { is: 'ping', from: 'ROOM4', to: 'ROOM2', ok: false }] },
+      { id: 't4', text: 'All rooms still open the page on WEB.', checks: ['ROOM1', 'ROOM2', 'ROOM3', 'ROOM4'].map((from) => ({ is: 'http' as const, from, target: 'WEB' })) },
+    ],
+    debrief: 'The decisive port was the one from SW-A to SW-B. Isolated there as well, SW-B can only reach the router. The router’s port is never isolated, otherwise nobody would have a gateway. On a real router you would add a rule against traffic from the guest network back into the guest network.',
+  },
+  {
+    id: 'vlan-six', title: 'Five VLANs, four switches, six faults', minutes: 28, quietFeedback: true,
+    scenario: 'After a weekend of work on the network, no VLAN works completely. CORE connects ACC1, ACC2 and ACC3 with trunks (fa0/8 on the access switches). According to the plan: every trunk carries VLANs 10 to 50, native VLAN 1 everywhere. The last digit pair in a host’s name is its VLAN, and its address is 10.3.VLAN.x. Six faults are hidden. No host is wrongly configured.',
+    objectives: ['Test one VLAN at a time', 'Compare both ends of every trunk', 'Repair without causing new faults'],
+    start: net().add('switch', 'CORE', 400, 90, { ports: { 'fa0/1': { mode: 'trunk', allowed: '10,20,40,50' }, 'fa0/2': { mode: 'trunk' }, 'fa0/3': { mode: 'trunk' } } })
+      .add('switch', 'ACC1', 150, 240, { ports: { 'fa0/1': { vlan: 1 }, 'fa0/2': { vlan: 20 }, 'fa0/3': { vlan: 30 }, 'fa0/4': { vlan: 40 }, 'fa0/8': { mode: 'trunk' } } }).add('switch', 'ACC2', 400, 270, { ports: { 'fa0/1': { vlan: 10 }, 'fa0/2': { vlan: 20, up: false }, 'fa0/3': { vlan: 50 }, 'fa0/8': { mode: 'trunk', allowed: '10,20,30,40' } } }).add('switch', 'ACC3', 650, 240, { ports: { 'fa0/1': { vlan: 30 }, 'fa0/2': { vlan: 40 }, 'fa0/3': { vlan: 5 }, 'fa0/8': { mode: 'trunk', native: 40 } } })
+      .add('pc', 'A10', 40, 380, { ip: '10.3.10.1/24' }).add('pc', 'A20', 115, 460, { ip: '10.3.20.1/24' }).add('pc', 'A30', 195, 380, { ip: '10.3.30.1/24' }).add('pc', 'A40', 265, 460, { ip: '10.3.40.1/24' })
+      .add('pc', 'B10', 345, 380, { ip: '10.3.10.2/24' }).add('pc', 'B20', 415, 460, { ip: '10.3.20.2/24' }).add('pc', 'B50', 490, 380, { ip: '10.3.50.2/24' }).add('pc', 'C30', 575, 460, { ip: '10.3.30.3/24' }).add('pc', 'C40', 660, 380, { ip: '10.3.40.3/24' }).add('pc', 'C50', 750, 460, { ip: '10.3.50.3/24' })
+      .wire('CORE:fa0/1 ACC1:fa0/8', 'CORE:fa0/2 ACC2:fa0/8', 'CORE:fa0/3 ACC3:fa0/8', 'A10 ACC1:fa0/1', 'A20 ACC1:fa0/2', 'A30 ACC1:fa0/3', 'A40 ACC1:fa0/4', 'B10 ACC2:fa0/1', 'B20 ACC2:fa0/2', 'B50 ACC2:fa0/3', 'C30 ACC3:fa0/1', 'C40 ACC3:fa0/2', 'C50 ACC3:fa0/3').done(),
+    palette: [], locked: ['A10', 'A20', 'A30', 'A40', 'B10', 'B20', 'B50', 'C30', 'C40', 'C50'], tools: ['Terminal', 'Device settings', 'Packet view'],
+    tasks: [
+      { id: 't1', text: 'VLAN 10: A10 reaches B10.', checks: [{ is: 'ping', from: 'A10', to: 'B10' }, { is: 'vlan', dev: 'A10', vlan: 10 }] },
+      { id: 't2', text: 'VLAN 20: A20 reaches B20.', checks: [{ is: 'ping', from: 'A20', to: 'B20' }, { is: 'vlan', dev: 'B20', vlan: 20 }] },
+      { id: 't3', text: 'VLAN 30: A30 reaches C30.', checks: [{ is: 'ping', from: 'A30', to: 'C30' }] },
+      { id: 't4', text: 'VLAN 40: A40 reaches C40.', checks: [{ is: 'ping', from: 'A40', to: 'C40' }] },
+      { id: 't5', text: 'VLAN 50: B50 reaches C50.', checks: [{ is: 'ping', from: 'B50', to: 'C50' }, { is: 'vlan', dev: 'C50', vlan: 50 }] },
+      { id: 't6', text: 'All three trunks follow the plan.', checks: [{ is: 'trunk', a: 'CORE', b: 'ACC1', vlans: [10, 20, 30, 40, 50] }, { is: 'trunk', a: 'CORE', b: 'ACC2', vlans: [10, 20, 30, 40, 50] }, { is: 'trunk', a: 'CORE', b: 'ACC3', vlans: [10, 20, 30, 40, 50] }] },
+    ],
+    debrief: 'Two wrong access ports, one port switched off, two incomplete allowed lists and one different native VLAN. Every fault affected only one VLAN, which is typical: the pattern of what works leads to the place faster than reading four configurations.',
+  },
 ]

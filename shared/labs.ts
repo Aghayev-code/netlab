@@ -1,5 +1,6 @@
 /** Practical lab engine: declarative checks evaluated against a learner's topology by the simulator. */
 import { parseIp, sameSubnet } from './ip.ts'
+import { inVlanList } from './sim/build.ts'
 import { Net } from './sim/engine.ts'
 import type { Device, DeviceType, Topology } from './sim/types.ts'
 
@@ -21,6 +22,7 @@ export type Check =
   | { is: 'count'; type: DeviceType; min: number }
   | { is: 'linked'; a: string; b: string }
   | { is: 'vlan'; dev: string; vlan: number }                       // the switch port this host is plugged into
+  | { is: 'trunk'; a: string; b: string; vlans: number[]; not?: number[] } // both ends of the link between two switches agree and carry these VLANs
   | { is: 'static'; dev: string }                                   // address set by hand, not leased
   | { is: 'ran'; dev: string; cmd: string }                         // a command matching this pattern was run on the device
   | { is: 'choice'; answer: string }                                // written diagnosis, see LabTask.options
@@ -75,6 +77,19 @@ function run(c: Check, topo: Topology, sub: LabSubmission, taskId: string): stri
     case 'count': { const n = topo.devices.filter((d) => d.type === c.type).length; return n >= c.min ? null : `The topology has ${n} of at least ${c.min} required devices of type "${c.type}".` }
     case 'linked': { const a = dev(c.a), b = dev(c.b); if (!a || !b) return missing(!a ? c.a : c.b); return topo.links.some((l) => [l.a[0], l.b[0]].includes(a.id) && [l.a[0], l.b[0]].includes(b.id)) ? null : `${c.a} is not connected to ${c.b}.` }
     case 'vlan': { const d = dev(c.dev); if (!d) return missing(c.dev); const s = net.linkState(d, d.ifaces[0]); return s.peerIf && (s.peerIf.vlan ?? 1) === c.vlan && s.peerIf.mode !== 'trunk' ? null : `${c.dev}'s switch port is not an access port in VLAN ${c.vlan}.` }
+    case 'trunk': {
+      const a = dev(c.a), b = dev(c.b); if (!a || !b) return missing(!a ? c.a : c.b)
+      const l = topo.links.find((x) => [x.a[0], x.b[0]].includes(a.id) && [x.a[0], x.b[0]].includes(b.id)); if (!l) return `${c.a} is not connected to ${c.b}.`
+      const ends = [l.a, l.b].map(([d, i]) => ({ d: topo.devices.find((x) => x.id === d)!, i: topo.devices.find((x) => x.id === d)!.ifaces.find((x) => x.id === i)! }))
+      if (ends[0].d.type === 'switch' && ends[1].d.type === 'switch' && (ends[0].i.native ?? 1) !== (ends[1].i.native ?? 1)) return `The native VLAN differs between ${c.a} and ${c.b}.`
+      for (const e of ends.filter((x) => x.d.type === 'switch')) {
+        if (e.i.mode !== 'trunk') return `${e.d.name} ${e.i.id} is not a trunk.`
+        const no = c.vlans.find((v) => !inVlanList(e.i.allowed, v)), yes = c.not?.find((v) => inVlanList(e.i.allowed, v))
+        if (no) return `${e.d.name} ${e.i.id} does not carry VLAN ${no}.`
+        if (yes) return `${e.d.name} ${e.i.id} still carries VLAN ${yes}.`
+      }
+      return null
+    }
     case 'static': { const d = dev(c.dev); return !d ? missing(c.dev) : d.dhcp ? `${c.dev} still takes its address from DHCP.` : null }
     case 'ran': { const d = dev(c.dev), re = new RegExp(c.cmd, 'i'); return d && sub.log.some((l) => l.dev === d.id && re.test(l.cmd)) ? null : `Run the command from ${c.dev}'s terminal first.` }
     case 'choice': { const a = sub.answers[taskId]; return !a ? 'Choose your diagnosis.' : a === c.answer ? null : 'That does not match the evidence. Collect more facts and compare them.' }
@@ -83,7 +98,7 @@ function run(c: Check, topo: Topology, sub: LabSubmission, taskId: string): stri
 
 export function gradeLab(lab: Lab, sub: LabSubmission): { results: LabTaskResult[]; correct: number; total: number; passed: boolean; tampered?: string } {
   // Start devices must still exist, and locked ones must be unchanged (position and name do not matter).
-  const strip = (d: Device) => JSON.stringify({ i: d.ifaces, g: d.gateway, n: d.dns, h: d.dhcp, r: d.routes, a: d.acl, s: d.services, w: d.wifi, t: d.nat, o: d.ospf, p: d.stp })
+  const strip = (d: Device) => JSON.stringify({ i: d.ifaces, g: d.gateway, n: d.dns, h: d.dhcp, r: d.routes, a: d.acl, s: d.services, w: d.wifi, t: d.nat, o: d.ospf, p: d.stp, m: d.snooping })
   let tampered: string | undefined
   for (const d of lab.start.devices) {
     const now = sub.net.devices.find((x) => x.id === d.id)

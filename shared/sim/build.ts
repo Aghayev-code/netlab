@@ -5,6 +5,9 @@ export const DEVICE_LABEL: Record<DeviceType, string> = {
 }
 export const isHost = (d: Device) => d.type === 'pc' || d.type === 'laptop' || d.type === 'server'
 export const isRouter = (d: Device) => d.type === 'router' || d.type === 'firewall'
+/** Does a trunk carry this VLAN? `list` as in "10,20-30"; undefined means every VLAN. */
+export const inVlanList = (list: string | undefined, vlan: number) => list === undefined || list.split(',').some((x) => { const [a, b = a] = x.split('-').map(Number); return vlan >= a && vlan <= b })
+export const validVlanList = (s: string) => /^\d{1,4}(-\d{1,4})?(,\d{1,4}(-\d{1,4})?)*$/.test(s) && s.split(/[,-]/).every((n) => +n >= 1 && +n <= 4094)
 export const isBridge = (d: Device) => d.type === 'switch' || d.type === 'ap'
 
 const PORTS: Record<DeviceType, string[]> = {

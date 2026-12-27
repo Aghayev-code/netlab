@@ -8,7 +8,7 @@
  * (what the learner sees) and on the server (what a lab submission is graded against).
  */
 import { fmtIp, networkOf, parseCidr, parseIp, sameSubnet } from '../ip.ts'
-import { isBridge, isHost, isRouter } from './build.ts'
+import { isBridge, isHost, isRouter, inVlanList } from './build.ts'
 import { ospfRoutes, stpTree, type StpTree } from './control.ts'
 import type { AppData, Device, Frame, Iface, IpPacket, OpResult, Topology, TraceStep } from './types.ts'
 
@@ -126,8 +126,12 @@ export class Net {
     if ((frame.ip?.size ?? 0) > (iface.mtu ?? 1500)) { this.log(t, dev, 2, 'drop', `${dev.name} discards a frame with a ${frame.ip!.size}-byte packet on ${iface.id}: larger than its MTU of ${iface.mtu ?? 1500}. A switch sends no error message.`, { frame }); return }
     const portVlan = iface.vlan ?? 1
     let vlan = portVlan
-    if (iface.mode === 'trunk') vlan = frame.vlan ?? 1
+    if (iface.mode === 'trunk') {
+      vlan = frame.vlan ?? iface.native ?? 1
+      if (!inVlanList(iface.allowed, vlan)) { this.log(t, dev, 2, 'drop', `${dev.name} discards a frame of VLAN ${vlan} on trunk ${iface.id}: this VLAN is not in the allowed list (${iface.allowed}).`, { frame }); return }
+    }
     else if (frame.vlan !== undefined && frame.vlan !== portVlan) { this.log(t, dev, 2, 'drop', `${dev.name} drops a frame tagged VLAN ${frame.vlan} arriving on access port ${iface.id} (VLAN ${portVlan}).`, { frame }); return }
+    if (dev.snooping && !iface.trusted && frame.ip?.data && 'dhcp' in frame.ip.data && (frame.ip.data.dhcp.op === 'OFFER' || frame.ip.data.dhcp.op === 'ACK')) { this.log(t, dev, 2, 'drop', `${dev.name} discards a DHCP ${frame.ip.data.dhcp.op}: port ${iface.id} is not trusted (DHCP snooping).`, { frame }); return }
     const table = this.mac.get(dev.id)!, key = `${vlan}|${frame.src}`
     if (table.get(key)?.iface !== iface.id) this.log(t, dev, 2, 'learn', `${dev.name} learns ${frame.src} on port ${iface.id}${dev.type === 'switch' ? ` (VLAN ${vlan})` : ''}.`, { frame })
     table.set(key, { iface: iface.id, vlan, mac: frame.src })
@@ -139,10 +143,11 @@ export class Net {
       return
     }
     const hit = frame.dst === BROADCAST ? undefined : table.get(`${vlan}|${frame.dst}`)
-    const carries = (p: Iface) => p.mode === 'trunk' || (p.vlan ?? 1) === vlan
-    const send = (p: Iface) => this.transmit(dev, p, { ...frame, vlan: p.mode === 'trunk' && vlan !== 1 ? vlan : undefined }, t)
+    const carries = (p: Iface) => (p.mode === 'trunk' ? inVlanList(p.allowed, vlan) : (p.vlan ?? 1) === vlan) && !(iface.isolated && p.isolated)
+    const send = (p: Iface) => this.transmit(dev, p, { ...frame, vlan: p.mode === 'trunk' && vlan !== (p.native ?? 1) ? vlan : undefined }, t)
     if (hit) {
       if (hit.iface === iface.id) { this.log(t, dev, 2, 'drop', `${dev.name} filters the frame: the destination is on the port it came from.`, { frame }); return }
+      if (iface.isolated && dev.ifaces.find((p) => p.id === hit.iface)?.isolated) { this.log(t, dev, 2, 'drop', `${dev.name} discards the frame: ${iface.id} and ${hit.iface} are isolated from each other.`, { frame }); return }
       this.log(t, dev, 2, 'forward', `${dev.name} finds ${frame.dst} in its MAC table and forwards out of ${hit.iface} only.`, { frame })
       send(dev.ifaces.find((p) => p.id === hit.iface)!)
       return
