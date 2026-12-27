@@ -463,4 +463,23 @@ export const MORE_LABS: Lab[] = [
     ],
     debrief: 'Settings that exist only in memory and services nobody has set to start automatically remain hidden for years. A written start order, a UPS and a planned restart test turn a lost day into half an hour.',
   },
+  {
+    id: 'wifi-four', title: '“Wi-Fi is bad”, four times', minutes: 26, quietFeedback: true,
+    scenario: 'Four people complain about the Wi-Fi called STUDIO (passphrase Green-Lamp-58). IDA cannot connect at all, JON is connected but has no usable address, KIM has an address but cannot open anything by name, and LEO cannot open the Internet page WEB although all internal pages work. AP1 and AP2 are access points in VLAN 20, SRV (10.52.0.5) provides DHCP, DNS and the intranet, R1 (10.52.0.1) leads to WEB.',
+    objectives: ['Assign each complaint to client, air or wire', 'Repair the cause and not the symptom', 'Verify from the point of view of each user'],
+    start: net().add('laptop', 'IDA', 70, 70, { dhcp: true, wifi: { ssid: 'STUDIO', key: 'green-lamp-58' } }).add('laptop', 'KIM', 70, 180, { dhcp: true, dns: '10.52.0.50', wifi: { ssid: 'STUDIO', key: 'Green-Lamp-58' } }).add('laptop', 'JON', 70, 290, { dhcp: true, wifi: { ssid: 'STUDIO', key: 'Green-Lamp-58' } }).add('laptop', 'LEO', 70, 400, { ip: '10.52.0.44/24', gateway: '10.52.0.11', dns: '10.52.0.5', wifi: { ssid: 'STUDIO', key: 'Green-Lamp-58' } })
+      .add('ap', 'AP1', 230, 120, { wifi: { ssid: 'STUDIO', key: 'Green-Lamp-58' } }).add('ap', 'AP2', 230, 350, { wifi: { ssid: 'STUDIO', key: 'Green-Lamp-58' } })
+      .add('switch', 'SW1', 400, 230, { ports: { 'fa0/1': { vlan: 20 }, 'fa0/2': { vlan: 20 }, 'fa0/3': { vlan: 20 }, 'fa0/4': { vlan: 20 } } }).add('ap', 'AP3', 230, 235, { wifi: { ssid: 'STUDIO', key: 'Green-Lamp-58' } })
+      .add('server', 'SRV', 560, 100, { ip: '10.52.0.5/24', gateway: '10.52.0.1', services: { http: true, dhcp: { start: '10.52.0.100', end: '10.52.0.149', prefix: 24, gateway: '10.52.0.1', dns: '10.52.0.5' }, dns: { 'intra.studio.test': '10.52.0.5', 'web.example.test': '198.51.100.7' } } }).add('router', 'R1', 560, 350, { ips: { 'g0/0': '10.52.0.1/24', 'g0/1': '198.51.100.1/24' } }).add('server', 'WEB', 730, 350, { ip: '198.51.100.7/24', gateway: '198.51.100.1', services: { http: true } })
+      .wire('SW1:fa0/1 AP1', 'SW1:fa0/2 AP2', 'SW1:fa0/3 SRV', 'SW1:fa0/4 R1:g0/0', 'SW1:fa0/5 AP3', 'R1:g0/1 WEB', 'IDA AP1', 'KIM AP1', 'JON AP3', 'LEO AP2').done(),
+    palette: [], locked: ['AP1', 'AP2', 'AP3', 'SRV', 'R1', 'WEB'], tools: ['Terminal', 'Device settings', 'Packet view'],
+    tasks: [
+      { id: 't1', text: 'Which complaint is really located in the radio part, i.e. before DHCP?', options: ['IDA', 'JON', 'KIM', 'LEO'], checks: [{ is: 'choice', answer: 'IDA' }], explain: 'IDA fails when joining. All the others are associated; their faults lie on the wire or in the settings.' },
+      { id: 't2', text: 'IDA receives an address and opens intra.studio.test.', checks: [{ is: 'leased', dev: 'IDA', cidr: '10.52.0.0/24' }, { is: 'http', from: 'IDA', target: 'intra.studio.test' }] },
+      { id: 't3', text: 'JON receives an address and opens intra.studio.test.', hint: 'JON is the only one on AP3. Follow the cable to the switch.', checks: [{ is: 'leased', dev: 'JON', cidr: '10.52.0.0/24' }, { is: 'http', from: 'JON', target: 'intra.studio.test' }] },
+      { id: 't4', text: 'KIM opens intra.studio.test and web.example.test.', checks: [{ is: 'http', from: 'KIM', target: 'intra.studio.test' }, { is: 'http', from: 'KIM', target: 'web.example.test' }] },
+      { id: 't5', text: 'LEO opens web.example.test, with an address from the DHCP server like everyone else.', checks: [{ is: 'leased', dev: 'LEO', cidr: '10.52.0.0/24' }, { is: 'http', from: 'LEO', target: 'web.example.test' }] },
+    ],
+    debrief: 'One wrong letter in a passphrase, one switch port in the wrong VLAN, one manually entered DNS server, one manually entered gateway. Four “Wi-Fi” complaints, one of which concerned Wi-Fi. The simulator does not model signal strength or interference; in reality you would additionally check RSSI, SNR and the retry rate.',
+  },
 ]

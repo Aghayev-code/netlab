@@ -4,6 +4,8 @@ import { fmtIp, parseIp, toBinary } from '../../../shared/ip.ts'
 import { parseZone, queryZone, ZONES, ZONE_TYPES } from '../../../shared/zone.ts'
 import { eui64, full6, network6, parse6, short6, solicited6, type6 } from '../../../shared/ip6.ts'
 
+import { airtime, BANDS, ENVIRONMENTS, linkBudget, MCS, TURN_OVERHEAD, WALLS, type Band } from '../../../shared/radio.ts'
+
 type Opts = Record<string, string>
 
 export function Drill({ opts }: { opts: Opts }) {
@@ -87,6 +89,50 @@ export function ZoneEditor({ opts }: { opts: Opts }) {
       <div role="status">{z.problems.length === 0 ? <p className="ok-text">No problems found. {z.records.length} records loaded.</p> : <><b>{z.problems.length} {z.problems.length === 1 ? 'problem' : 'problems'} found</b><ul className="zone-problems">{z.problems.map((p, i) => <li key={i}><span className="mono">line {p.line}</span> {p.text}</li>)}</ul></>}</div>
       <div className="controls"><label>Name to query<input className="mono" value={name} maxLength={120} spellCheck={false} onChange={(e) => setName(e.target.value)} /></label><label>Type<select value={type} onChange={(e) => setType(e.target.value)}>{ZONE_TYPES.map((t) => <option key={t}>{t}</option>)}</select></label><button type="button" className="btn" onClick={() => setText(src.text)}>Reset the zone</button></div>
       <pre className="code" tabIndex={0} aria-label="Answer">{[`$ dig ${name} ${type} +norecurse`, `;; status: ${a.rcode}${a.rcode === 'REFUSED' ? '' : ', flags: qr aa'}, answers: ${a.answers.length}`, ...a.answers.map((r) => `${r.name}  ${r.ttl}  IN  ${r.type}  ${r.data}`), ...(a.soa && !a.answers.length ? [`;; authority: ${a.soa.name}  SOA  ${a.soa.data}`] : [])].join('\n')}</pre>
+    </div>
+  )
+}
+
+const num = (v: string, min: number, max: number) => Math.min(max, Math.max(min, Number(v) || min))
+export function LinkBudget({ opts }: { opts: Opts }) {
+  const [x, setX] = useState({ band: (opts.band ?? '5') as Band, distance: +(opts.d ?? 15), tx: +(opts.tx ?? 20), gainTx: +(opts.gtx ?? 3), gainRx: +(opts.grx ?? 0), env: opts.env ?? 'office', width: +(opts.width ?? 20), walls: Object.fromEntries((opts.walls ?? '').split(',').filter(Boolean).map((w) => { const [k, n] = w.split(':'); return [k, +(n ?? 1)] })) as Record<string, number> })
+  const r = linkBudget(x), set = (p: Partial<typeof x>) => setX({ ...x, ...p }), db = (n: number) => `${n < 0 ? '−' : ''}${Math.abs(n).toFixed(1)}`
+  const field = (label: string, k: 'distance' | 'tx' | 'gainTx' | 'gainRx', min: number, max: number) => <label>{label}<input type="number" value={x[k]} min={min} max={max} step={1} onChange={(e) => set({ [k]: num(e.target.value, min, max) })} /></label>
+  const verdict = r.mcs < 0 ? 'No usable connection.' : r.snr < 20 ? 'Works, but slowly and without reserve.' : r.snr < 25 ? 'Good enough for web and mail; calls need about 25 dB.' : 'Good for calls and fast transfers.'
+  return (
+    <div>
+      <div className="controls radio-inputs"><label>Band<select value={x.band} onChange={(e) => set({ band: e.target.value as Band })}>{Object.keys(BANDS).sort().map((b) => <option key={b} value={b}>{b} GHz</option>)}</select></label>
+        <label>Channel width<select value={x.width} onChange={(e) => set({ width: +e.target.value })}>{[20, 40, 80, 160].filter((w) => x.band !== '2.4' || w <= 40).map((w) => <option key={w} value={w}>{w} MHz</option>)}</select></label>
+        <label>Surroundings<select value={x.env} onChange={(e) => set({ env: e.target.value })}>{Object.entries(ENVIRONMENTS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select></label>
+        {field('Distance in m', 'distance', 1, 20000)}{field('Transmit power in dBm', 'tx', 0, 30)}{field('Sender antenna in dBi', 'gainTx', 0, 30)}{field('Receiver antenna in dBi', 'gainRx', 0, 30)}</div>
+      <fieldset className="controls radio-walls"><legend>Obstacles in the way</legend>{Object.entries(WALLS).map(([k, w]) => <label key={k}>{w.label}<input type="number" min={0} max={9} value={x.walls[k] ?? 0} onChange={(e) => set({ walls: { ...x.walls, [k]: num(e.target.value, 0, 9) } })} /></label>)}</fieldset>
+      <div className="table-wrap"><table className="data"><tbody>
+        <tr><th scope="row">Power and antennas</th><td className="mono">{db(x.tx + x.gainTx + x.gainRx)} dBm</td></tr>
+        <tr><th scope="row">Loss by distance</th><td className="mono">−{r.path.toFixed(1)} dB</td></tr>
+        <tr><th scope="row">Loss by obstacles</th><td className="mono">{r.walls ? '−' : ''}{r.walls.toFixed(1)} dB</td></tr>
+        <tr><th scope="row">Received signal</th><td className="mono"><b>{db(r.rssi)} dBm</b></td></tr>
+        <tr><th scope="row">Noise floor at {x.width} MHz</th><td className="mono">{db(r.noise)} dBm</td></tr>
+        <tr><th scope="row">Signal-to-noise ratio</th><td className="mono"><b>{db(r.snr)} dB</b></td></tr>
+        <tr><th scope="row">Data rate, Wi-Fi 6, one stream</th><td className="mono"><b>{r.rate ? `${r.rate.toFixed(0)} Mbit/s` : 'none'}</b>{r.mcs >= 0 && ` (step ${r.mcs} of ${MCS.length - 1})`}</td></tr></tbody></table></div>
+      <p role="status" className={r.mcs < 0 ? 'err' : r.snr < 25 ? undefined : 'ok-text'}>{verdict}</p>
+      <p className="muted small">Typical values for teaching. Interference and reflections are not included; a survey on site replaces the estimate.</p>
+    </div>
+  )
+}
+
+const RATES = [6, 24, 54, 144, 300, 600, 1200]
+export function Airtime({ opts }: { opts: Opts }) {
+  const [rates, setRates] = useState((opts.rates ?? '600,600,600').split(',').map(Number)), [frames, setFrames] = useState(+(opts.frames ?? 1)), [mode, setMode] = useState<'turns' | 'time'>(opts.mode === 'time' ? 'time' : 'turns')
+  const r = airtime(rates, frames, mode)
+  return (
+    <div>
+      <div className="controls"><label>Data per turn<select value={frames} onChange={(e) => setFrames(+e.target.value)}><option value={1}>1 packet</option><option value={16}>16 packets bundled</option><option value={64}>64 packets bundled</option></select></label>
+        <label>Sharing<select value={mode} onChange={(e) => setMode(e.target.value as 'turns' | 'time')}><option value="turns">Equal turns</option><option value="time">Equal airtime</option></select></label>
+        <button className="btn ghost small" disabled={rates.length >= 8} onClick={() => setRates([...rates, 6])}>Add slow client</button><button className="btn ghost small" disabled={rates.length >= 8} onClick={() => setRates([...rates, 600])}>Add fast client</button><button className="btn ghost small" disabled={rates.length <= 1} onClick={() => setRates(rates.slice(0, -1))}>Remove last</button></div>
+      <div className="airtime" role="img" aria-label={`Share of airtime: ${r.rows.map((x, i) => `client ${i + 1} ${(x.share * 100).toFixed(0)} percent`).join(', ')}`}>{r.rows.map((x, i) => <span key={i} className={x.rate <= 24 ? 'slow' : ''} style={{ flexGrow: x.share }}>{x.share > 0.07 && i + 1}</span>)}</div>
+      <div className="table-wrap"><table className="data"><thead><tr><th>Client</th><th>Data rate</th><th>Time per turn</th><th>Share of airtime</th><th>Real throughput</th></tr></thead><tbody>
+        {r.rows.map((x, i) => <tr key={i}><td>{i + 1}</td><td><select aria-label={`Data rate of client ${i + 1}`} value={x.rate} onChange={(e) => setRates(rates.map((y, k) => (k === i ? +e.target.value : y)))}>{RATES.map((y) => <option key={y} value={y}>{y} Mbit/s</option>)}</select></td><td className="mono">{x.micros < 1000 ? `${x.micros.toFixed(0)} µs` : `${(x.micros / 1000).toFixed(1)} ms`}</td><td className="mono">{(x.share * 100).toFixed(1)} %</td><td className="mono">{x.mbps.toFixed(1)} Mbit/s</td></tr>)}</tbody></table></div>
+      <p role="status"><b>{r.total.toFixed(1)} Mbit/s</b> for all clients together. Each turn costs {TURN_OVERHEAD} µs for waiting, preamble and acknowledgement, no matter how much data follows.</p>
     </div>
   )
 }

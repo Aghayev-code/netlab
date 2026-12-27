@@ -12,7 +12,7 @@ import { subnetInfo, parseIp } from '../shared/ip.ts'
 import type { Fig } from '../shared/api.ts'
 
 const course = loadCourse(join(import.meta.dirname, '../content'))
-const FIGS = ['topologies', 'signal', 'bits', 'subnet', 'transfer', 'packets', 'delivery', 'encapsulation', 'osi', 'header', 'seq', 'flow', 'terminal', 'capture', 'split', 'vlsm', 'drill', 'ipv6', 'wildcard', 'channels', 'zone']
+const FIGS = ['topologies', 'signal', 'bits', 'subnet', 'transfer', 'packets', 'delivery', 'encapsulation', 'osi', 'header', 'seq', 'flow', 'terminal', 'capture', 'split', 'vlsm', 'drill', 'ipv6', 'wildcard', 'channels', 'zone', 'link', 'airtime']
 
 describe('curriculum', () => {
   it('has 21 modules with 10 submodules each and at least 2 lessons per submodule', () => {
