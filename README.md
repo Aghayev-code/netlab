@@ -17,6 +17,8 @@ Needs Node 22 or newer. No database to install: development uses an embedded Pos
 
 Production: set `DATABASE_URL` (see `.env.example`), then `npm run build` and `npm start`. `Dockerfile` and `render.yaml` are included.
 
+Without costs: create a free PostgreSQL database at Neon and give Render its connection string as `DATABASE_URL`. The free web service sleeps when idle, so the first visit takes about a minute. Free plans have no guarantees: export the database regularly with `pg_dump`.
+
 ## Check it
 
     npm run check      # types, tests, build

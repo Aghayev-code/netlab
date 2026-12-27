@@ -62,7 +62,8 @@ export async function buildApp({ db, course, webDir, secure, trustProxy, clientI
   const body = <T extends z.ZodType>(schema: T, req: FastifyRequest): z.infer<T> => schema.parse(req.body)
   const limit = (l: Limiter, key: string) => { if (!l.hit(key)) throw new ApiError(429, 'slow_down', 'Too many attempts. Please wait a few minutes.') }
 
-  app.get('/api/health', async () => { await db.q('SELECT 1'); return { ok: true } })
+  // No query here: frequent health checks would keep a free database that sleeps when idle awake. Start-up fails without a database.
+  app.get('/api/health', async () => ({ ok: true }))
   app.post('/api/auth/signup', async (req, rep) => {
     limit(byIp, `s${clientIp(req)}`)
     const b = body(Signup, req), email = b.email.trim().toLowerCase()
