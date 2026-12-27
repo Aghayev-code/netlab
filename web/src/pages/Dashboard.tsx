@@ -17,7 +17,7 @@ export function Dashboard() {
       <div className="dash-top">
         <section className="continue panel">
           {d.current ? <><p className="muted">{mod ? `Module ${mod.num}, ${mod.title}` : ''} › {d.current.sub}</p><h2>{d.current.title}</h2><Link className="btn primary big" to={`/learn/${d.current.id}`}>{d.completed ? 'Continue learning' : 'Start the first lesson'} <ArrowRight /></Link></>
-            : <><h2>You have completed all published modules</h2><p>Modules 5 to 21 are in preparation. Everything you finished stays open for review, and the tools are always available.</p><Link className="btn primary big" to="/tools">Open the tools <ArrowRight /></Link></>}
+            : <><h2>{live.length === d.modules.length ? "You have completed the whole course" : "You have completed all published modules"}</h2><p>{live.length < d.modules.length ? `Modules ${live.length + 1} to ${d.modules.length} are in preparation. ` : ""}Everything you finished stays open for review, and the tools are always available.</p><Link className="btn primary big" to="/tools">Open the tools <ArrowRight /></Link></>}
         </section>
         <section className="panel progress-panel"><h2>Progress</h2><p className="bigfig">{pct}<small>%</small></p><progress max={d.available} value={d.completed} aria-label="Overall progress" /><p className="muted">{d.completed} of {d.available} stages in the {live.length} published modules. {live.filter((m) => m.state === 'done').length} modules completed.</p></section>
       </div>

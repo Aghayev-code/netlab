@@ -65,6 +65,10 @@ describe('answers derived from tools', () => {
     expect(run('services', 'PC1', 'curl http://intranet.netlab.test')[0]).toContain('200 OK')
     expect(run('services', 'SRV', 'ip addr')[0]).toContain('10.50.0.2/24')
   })
+  it('terminal practices, modules 5 and up', () => {
+    const big = run('internet', 'PC1', 'ping -f -l 1472 198.51.100.7', 'ping -f -l 1473 198.51.100.7', 'ping -l 3000 198.51.100.7')
+    expect(big[0]).toContain('bytes=1472'); expect(big[1]).toContain('DF set'); expect(big[2]).toContain('Reply from 198.51.100.7')
+  })
   it('flow practices', () => {
     const lan = new Net(PRESETS.lan()); lan.ping('A', '192.168.1.20'); expect(lan.mac.get('SW1')!.size).toBe(2)
     const again = lan.ping('A', '192.168.1.20'); expect(again.trace.some((s) => s.kind === 'hop' && ['C', 'D'].includes(s.to!))).toBe(false)

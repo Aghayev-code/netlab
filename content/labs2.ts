@@ -23,4 +23,54 @@ export const MORE_LABS: Lab[] = [
     ],
     debrief: 'A single port left at 1500 bytes stops every large frame, and a switch reports nothing. The proof came from pings of different sizes, the location from testing sections. Note that only the direction in which the large frame enters this port is affected, which is why you always test both ways.',
   },
+  {
+    id: 'pool-overlap', title: 'Static addresses in the pool', minutes: 16,
+    scenario: 'In a tax office two employees lose their connection at random. The DHCP server SRV1 distributes 10.44.0.10 to 10.44.0.60. The printer and the scanner were set up by hand years ago, and nobody wrote down their addresses. The rule for the new plan: static devices below .50, DHCP pool from .100 to .199.',
+    objectives: ['Find conflicts between leases and static addresses', 'Separate the static range and the pool', 'Verify every client'],
+    start: net().add('pc', 'ANNA', 110, 90, { dhcp: true }).add('pc', 'BORIS', 110, 220, { dhcp: true }).add('pc', 'CLARA', 110, 350, { dhcp: true }).add('switch', 'SW1', 370, 220)
+      .add('server', 'PRINTER', 620, 90, { ip: '10.44.0.10/24', services: { http: true } }).add('server', 'SCANNER', 620, 220, { ip: '10.44.0.12/24' }).add('server', 'SRV1', 620, 350, { ip: '10.44.0.5/24', services: { ssh: true, dhcp: { start: '10.44.0.10', end: '10.44.0.60', prefix: 24, dns: '10.44.0.5' } } })
+      .wire('ANNA SW1', 'BORIS SW1', 'CLARA SW1', 'PRINTER SW1', 'SCANNER SW1', 'SRV1 SW1').done(),
+    palette: [], locked: ['PRINTER', 'SCANNER'], tools: ['Terminal', 'Device settings'],
+    tasks: [
+      { id: 't1', text: 'Read the addresses of all three clients with ipconfig.', checks: ['ANNA', 'BORIS', 'CLARA'].map((dev) => ({ is: 'ran' as const, dev, cmd: '^ipconfig' })) },
+      { id: 't2', text: 'Which clients share an address with another device?', options: ['ANNA with the printer, CLARA with the scanner', 'BORIS with the server', 'All three with the printer', 'None'], checks: [{ is: 'choice', answer: 'ANNA with the printer, CLARA with the scanner' }], explain: 'The pool begins at .10, exactly where the printer lives. The scanner sits on .12, the third address handed out.' },
+      { id: 't3', text: 'Move the pool to 10.44.0.100 – 10.44.0.199.', checks: ['ANNA', 'BORIS', 'CLARA'].map((dev) => ({ is: 'leased' as const, dev, cidr: '10.44.0.96/27' })) },
+      { id: 't4', text: 'No address is used twice, and every client reaches the printer page and the scanner.', checks: [{ is: 'uniqueIps' }, { is: 'http', from: 'ANNA', target: 'PRINTER' }, { is: 'http', from: 'CLARA', target: 'PRINTER' }, { is: 'ping', from: 'BORIS', to: 'SCANNER' }, { is: 'ping', from: 'CLARA', to: 'SCANNER' }] },
+    ],
+    debrief: 'Static addresses inside a pool are a conflict waiting for its day. The repair was one change on the server, because the clients obtain their addresses automatically. In practice you would now also turn printer and scanner into reservations and enter both in the register.',
+  },
+  {
+    id: 'address-from-plan', title: 'Address a network from a plan', minutes: 22,
+    scenario: 'The written plan for a new branch: office LAN 10.81.10.0/24, server LAN 10.81.30.0/26, transit link between R1 and R2 10.255.0.4/30. Gateways take the first usable address of their LAN, R1 the lower address of the link. Hosts: PC1 takes .50 in the office, SRV1 takes the last usable address of the server LAN.',
+    objectives: ['Turn a plan into interface addresses', 'Calculate the last host of a /26', 'Complete the path with routes'],
+    start: net().add('pc', 'PC1', 90, 220).add('router', 'R1', 290, 220).add('router', 'R2', 510, 220).add('server', 'SRV1', 710, 220, { services: { http: true } }).wire('PC1 R1:g0/0', 'R1:g0/1 R2:g0/1', 'R2:g0/0 SRV1').done(),
+    palette: [], locked: [], tools: ['Device settings', 'Terminal', 'Subnet visualiser'],
+    tasks: [
+      { id: 't1', text: 'Address the office LAN: R1 g0/0 and PC1, including its gateway.', checks: [{ is: 'addressIn', dev: 'R1', cidr: '10.81.10.0/24' }, { is: 'addressIn', dev: 'PC1', cidr: '10.81.10.0/24' }, { is: 'pingIp', from: 'PC1', ip: '10.81.10.1' }] },
+      { id: 't2', text: 'Address the link between R1 (lower address) and R2.', hint: 'The block of four starts at .4; the first and the last address are not usable.', checks: [{ is: 'addressIn', dev: 'R1', cidr: '10.255.0.4/30' }, { is: 'addressIn', dev: 'R2', cidr: '10.255.0.4/30' }, { is: 'pingIp', from: 'R2', ip: '10.255.0.5' }] },
+      { id: 't3', text: 'Address the server LAN: R2 g0/0 and SRV1, including its gateway.', hint: 'A /26 has 64 addresses: 0 to 63.', checks: [{ is: 'addressIn', dev: 'SRV1', cidr: '10.81.30.0/26' }, { is: 'pingIp', from: 'SRV1', ip: '10.81.30.1' }, { is: 'pingIp', from: 'R2', ip: '10.81.30.62' }] },
+      { id: 't4', text: 'PC1 opens the web page on SRV1, and SRV1 can ping PC1.', hint: 'Both routers need a route to the LAN behind the other one.', checks: [{ is: 'http', from: 'PC1', target: 'SRV1' }, { is: 'ping', from: 'SRV1', to: 'PC1' }] },
+    ],
+    debrief: 'Conventions such as “gateway takes the first address” turned a short text into a complete configuration without a single question. That is what a good address plan achieves.',
+  },
+  {
+    id: 'six-faults', title: 'Six hosts, six faults', minutes: 24, quietFeedback: true,
+    scenario: 'After an office move nothing is as it was. The office uses 10.1.5.0/24 with gateway 10.1.5.1; the server APP (10.1.7.9) is in the neighbouring subnet. DNS server is 10.1.7.9 as well (app.corp.test). Only HOST7 works perfectly: leave it as it is, and use it for comparison.',
+    objectives: ['Compare with a working neighbour', 'Tell mask, gateway, address and DNS faults apart', 'Repair without collateral damage'],
+    start: net()
+      .add('pc', 'HOST1', 60, 60, { ip: '10.1.5.11/24', gateway: '10.1.5.2', dns: '10.1.7.9' }).add('pc', 'HOST2', 60, 180, { ip: '10.1.5.12/16', gateway: '10.1.5.1', dns: '10.1.7.9' }).add('pc', 'HOST3', 60, 300, { ip: '10.1.6.13/24', gateway: '10.1.5.1', dns: '10.1.7.9' })
+      .add('pc', 'HOST4', 200, 400, { ip: '10.1.5.200/25', gateway: '10.1.5.1', dns: '10.1.7.9' }).add('pc', 'HOST5', 340, 400, { ip: '10.1.5.17/24', gateway: '10.1.5.1', dns: '10.1.7.9' }).add('pc', 'HOST6', 340, 40, { ip: '10.1.5.16/24', gateway: '10.1.5.1', dns: '10.1.7.99' })
+      .add('pc', 'HOST7', 200, 40, { ip: '10.1.5.17/24', gateway: '10.1.5.1', dns: '10.1.7.9' }).add('switch', 'SW1', 270, 220).add('router', 'R1', 480, 220, { ips: { 'g0/0': '10.1.5.1/24', 'g0/1': '10.1.7.1/24' } }).add('server', 'APP', 680, 220, { ip: '10.1.7.9/24', gateway: '10.1.7.1', services: { http: true, dns: { 'app.corp.test': '10.1.7.9' } } })
+      .wire('HOST1 SW1', 'HOST2 SW1', 'HOST3 SW1', 'HOST4 SW1', 'HOST5 SW1', 'HOST6 SW1', 'HOST7 SW1', 'SW1 R1:g0/0', 'R1:g0/1 APP').done(),
+    palette: [], locked: ['HOST7', 'R1', 'APP'], tools: ['Terminal', 'Device settings'],
+    tasks: [
+      { id: 't1', text: 'HOST1 reaches http://app.corp.test.', checks: [{ is: 'http', from: 'HOST1', target: 'app.corp.test' }] },
+      { id: 't2', text: 'HOST2 reaches it too, and has the correct prefix.', checks: [{ is: 'http', from: 'HOST2', target: 'app.corp.test' }, { is: 'addressIn', dev: 'HOST2', cidr: '10.1.5.0/24' }] },
+      { id: 't3', text: 'HOST3 reaches it too.', checks: [{ is: 'http', from: 'HOST3', target: 'app.corp.test' }, { is: 'addressIn', dev: 'HOST3', cidr: '10.1.5.0/24' }] },
+      { id: 't4', text: 'HOST4 reaches it too.', checks: [{ is: 'http', from: 'HOST4', target: 'app.corp.test' }, { is: 'addressIn', dev: 'HOST4', cidr: '10.1.5.0/24' }] },
+      { id: 't5', text: 'HOST5 reaches it, without disturbing HOST7.', checks: [{ is: 'http', from: 'HOST5', target: 'app.corp.test' }, { is: 'uniqueIps' }, { is: 'http', from: 'HOST7', target: 'app.corp.test' }] },
+      { id: 't6', text: 'HOST6 reaches it too.', checks: [{ is: 'http', from: 'HOST6', target: 'app.corp.test' }] },
+    ],
+    debrief: 'Wrong gateway, mask too short, wrong network, mask too long, duplicate address, wrong DNS server: six mistakes, each of them one digit. The comparison with a working neighbour revealed every one of them faster than any theory.',
+  },
 ]
