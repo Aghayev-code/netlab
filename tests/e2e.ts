@@ -2,6 +2,7 @@
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import assert from 'node:assert/strict'
+import { SCENES } from '../shared/visualizer.ts'
 import { loadCourse } from '../content/load.ts'
 import { buildApp } from '../server/app.ts'
 import { hashPassword, Limiter } from '../server/auth.ts'
@@ -72,7 +73,7 @@ try {
   // ---- every page, tool and lesson step renders
   await passUntil('')
   const other = course.modules[7].id
-  const routes: [string, string][] = [['dashboard', '/'], ['path', '/path'], ['module', `/path/${m1.id}`], ['outline', `/path/${other}`], ['labs', '/labs'], ['field', '/field/dns/dns-mix'], ['field-docker', '/field/dns/docker-dns-server'], ['tools', '/tools'], ['results', '/results'], ['account', '/account'], ...['sandbox', 'flow', 'terminal', 'subnet', 'split', 'vlsm', 'bits', 'transfer', 'seq', 'capture', 'osi', 'encapsulation', 'header', 'import', 'flowtable', 'qos', 'fabric', 'load', 'counter', 'rules', 'zone', 'link', 'airtime', 'drill', 'ipv6', 'wildcard', 'channels'].map((t): [string, string] => [`tool-${t}`, `/tools/${t}`])]
+  const routes: [string, string][] = [['dashboard', '/'], ['path', '/path'], ['module', `/path/${m1.id}`], ['outline', `/path/${other}`], ['labs', '/labs'], ['field', '/field/dns/dns-mix'], ['field-docker', '/field/dns/docker-dns-server'], ['tools', '/tools'], ['visualizer', '/tools/visualizer?show=tcp'], ['results', '/results'], ['account', '/account'], ...['sandbox', 'flow', 'terminal', 'subnet', 'split', 'vlsm', 'bits', 'transfer', 'seq', 'capture', 'osi', 'encapsulation', 'header', 'import', 'flowtable', 'qos', 'fabric', 'load', 'counter', 'rules', 'zone', 'link', 'airtime', 'drill', 'ipv6', 'wildcard', 'channels'].map((t): [string, string] => [`tool-${t}`, `/tools/${t}`])]
   const small = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, storageState: await page.context().storageState() }), tablet = await open({ viewport: { width: 1024, height: 768 }, storageState: await page.context().storageState() })
   const overflow = async (p: any, name: string) => { const o = await p.evaluate((w: number) => document.documentElement.scrollWidth - w, p.viewportSize().width); if (o > 1) problems.push(`${name}: page is ${o}px wider than the screen at ${p.viewportSize().width}px`) }
   await Promise.all(([['', page], ['-mobile', small], ['-tablet', tablet]] as const).map(async ([suffix, p]) => { for (const [n, u] of routes) { await p.goto(base + u); await p.locator('h1').first().waitFor(); await p.waitForFunction(() => !document.querySelector('.loading')); assert.equal(await p.locator('.failure').count(), 0, u); await overflow(p, u); if (suffix !== '-tablet' || ['dashboard', 'tool-sandbox'].includes(n)) await shot(n + suffix, p) } }))
@@ -103,6 +104,17 @@ try {
   await page.goto(`${base}/tools/import`); await page.getByLabel(/Capture file/).setInputFiles(await dl.path()); await page.getByText(/\d+ of \d+ packets/).waitFor()
   await page.goto(`${base}/${field[0].id}`); await page.locator('.question').first().waitFor(); await answer(); await page.locator('#outcome.ok').waitFor(); await shot('field-done', page, true); log(`${field.length} real-tool labs, capture download, plain words and back buttons`)
   // ---- tools do what they say
+  // the visualiser: every process to its last step, by hand and by itself, at two widths
+  await Promise.all(([['', page], ['-mobile', small]] as const).map(async ([sfx, p]) => { for (const sc of Object.values(SCENES)) {
+    await p.goto(`${base}/tools/visualizer?show=${sc.id}`); await p.locator('.vis').waitFor()
+    for (const [v] of sc.variants) { await p.getByLabel('What happens?').selectOption(v); const all = sc.build(v); for (let i = 1; i < all.length; i++) { await p.getByRole('button', { name: 'Next step' }).click(); await p.getByRole('heading', { name: all[i].title }).waitFor(); if (v === sc.variants[0][0] && i === (sc.id === 'dns' ? 4 : 3)) { await p.waitForTimeout(450); await shot(`vis-${sc.id}-moving${sfx}`, p); await p.waitForTimeout(1300); await shot(`vis-${sc.id}${sfx}`, p, true) } } assert(await p.getByRole('button', { name: 'Next step' }).isDisabled()) }
+    await overflow(p, `visualizer ${sc.id}`)
+  } }))
+  await page.emulateMedia({ reducedMotion: 'no-preference' }); await page.goto(`${base}/tools/visualizer?show=tcp`); await page.getByLabel('Speed').selectOption('0.5'); await page.getByRole('button', { name: 'Next step' }).click()
+  const xs: number[] = []; for (let i = 0; i < 60; i++) { const m = (await page.locator('.token').getAttribute('transform'))!.match(/[\d.]+/); xs.push(+m![0]); await page.waitForTimeout(25) }
+  assert(new Set(xs.map(Math.round)).size > 8 && xs.at(-1)! < xs[0] - 200, `the packet travels from the server to the client: ${xs.map(Math.round)}`)
+  await shot('vis-travel')
+  await page.goto(`${base}/tools/visualizer?show=tcp`); await page.getByLabel('What happens?').selectOption('closed'); await page.getByLabel('Speed').selectOption('2'); await page.getByRole('button', { name: 'Play' }).click(); await page.getByRole('button', { name: 'Pause' }).waitFor(); await page.getByRole('heading', { name: 'RST: nobody here' }).waitFor(); await page.getByRole('button', { name: 'Play' }).waitFor({ timeout: 15000 }); log('visualiser: five processes, all outcomes, plays by itself'); await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto(`${base}/tools/flow`); await page.getByRole('button', { name: 'Send' }).click(); await page.locator('.trace-log li').first().waitFor(); for (let i = 0; i < 9; i++) await page.getByRole('button', { name: 'Next step' }).click(); await shot('flow-running')
   await page.goto(`${base}/tools/subnet`); await page.getByLabel('IPv4 address').fill('172.16.45.200/20'); await page.getByText('172.16.32.0/20').waitFor(); await page.goto(`${base}/tools/vlsm`); await page.getByText('192.168.10.128/26').first().waitFor()
   await page.goto(`${base}/tools/capture`); await page.getByLabel('Display filter').fill('tcp.flags.syn == 1'); await page.getByText('2 of').waitFor(); await page.getByLabel('Display filter').fill('zzz'); await page.getByText('Filter not understood').waitFor()
