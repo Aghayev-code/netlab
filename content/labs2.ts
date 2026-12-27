@@ -73,4 +73,38 @@ export const MORE_LABS: Lab[] = [
     ],
     debrief: 'Wrong gateway, mask too short, wrong network, mask too long, duplicate address, wrong DNS server: six mistakes, each of them one digit. The comparison with a working neighbour revealed every one of them faster than any theory.',
   },
+  {
+    id: 'vlsm-build', title: 'One /23 for the whole company', minutes: 26,
+    scenario: 'A company receives 10.30.0.0/23 and nothing else. Headquarters (HQ) needs room for 200 hosts, branch East for 100, branch West for 50. Each link from HQ to a branch gets a /30 from the block 10.30.1.224/27. Assign the LANs from the beginning of the block, largest first. Hosts and routers are cabled; no address is set.',
+    objectives: ['Create a VLSM plan', 'Reserve transit networks', 'Implement the plan and prove it'],
+    start: net().add('pc', 'HQ1', 80, 100).add('router', 'R-HQ', 280, 100).add('router', 'R-EAST', 520, 60).add('pc', 'EAST1', 720, 60).add('router', 'R-WEST', 280, 330).add('pc', 'WEST1', 520, 330)
+      .wire('HQ1 R-HQ:g0/0', 'R-HQ:g0/1 R-EAST:g0/1', 'R-HQ:g0/2 R-WEST:g0/1', 'R-EAST:g0/0 EAST1', 'R-WEST:g0/0 WEST1').done(),
+    palette: [], locked: [], tools: ['VLSM planner', 'Device settings', 'Terminal'],
+    tasks: [
+      { id: 't1', text: 'Address the LAN of headquarters: R-HQ g0/0 and HQ1.', hint: '200 hosts need a /24; the largest subnet comes first.', checks: [{ is: 'addressIn', dev: 'HQ1', cidr: '10.30.0.0/24' }, { is: 'addressIn', dev: 'R-HQ', cidr: '10.30.0.0/24' }] },
+      { id: 't2', text: 'Address the LAN of branch East.', checks: [{ is: 'addressIn', dev: 'EAST1', cidr: '10.30.1.0/25' }, { is: 'addressIn', dev: 'R-EAST', cidr: '10.30.1.0/25' }] },
+      { id: 't3', text: 'Address the LAN of branch West.', checks: [{ is: 'addressIn', dev: 'WEST1', cidr: '10.30.1.128/26' }, { is: 'addressIn', dev: 'R-WEST', cidr: '10.30.1.128/26' }] },
+      { id: 't4', text: 'Use the first /30 of the transit block for HQ–East and the second for HQ–West.', checks: [{ is: 'addressIn', dev: 'R-EAST', cidr: '10.30.1.224/30' }, { is: 'addressIn', dev: 'R-HQ', cidr: '10.30.1.224/30' }, { is: 'addressIn', dev: 'R-WEST', cidr: '10.30.1.228/30' }, { is: 'addressIn', dev: 'R-HQ', cidr: '10.30.1.228/30' }, { is: 'uniqueIps' }] },
+      { id: 't5', text: 'All three LANs reach each other.', hint: 'The branches manage with a single default route each.', checks: [{ is: 'ping', from: 'HQ1', to: 'EAST1' }, { is: 'ping', from: 'HQ1', to: 'WEST1' }, { is: 'ping', from: 'EAST1', to: 'WEST1' }] },
+    ],
+    debrief: '/24, /25, /26 and two /30 from a single /23, and 10.30.1.192 to .223 is still free for growth. The branches needed only one default route, headquarters one route per branch: the plan keeps the tables small.',
+  },
+  {
+    id: 'prefix-hunt', title: 'Three wrong prefixes', minutes: 20, quietFeedback: true,
+    scenario: 'The subnet 10.7.0.0/23 was enlarged from /24 last weekend: gateway R1 is 10.7.0.1/23. Since then there have been complaints. Everybody should reach everybody, and the server ARCHIVE behind R1. Three devices still have a wrong prefix. R1 filters nothing, so some connections work by a detour and hide the fault.',
+    objectives: ['Recognise a wrong prefix from symptoms', 'Read the configuration of hosts systematically', 'Correct exactly the wrong ones'],
+    start: net()
+      .add('pc', 'PC1', 60, 80, { ip: '10.7.0.20/23', gateway: '10.7.0.1' }).add('pc', 'PC2', 60, 220, { ip: '10.7.0.60/24', gateway: '10.7.0.1' }).add('pc', 'PC3', 60, 360, { ip: '10.7.1.30/23', gateway: '10.7.0.1' }).add('pc', 'PC4', 220, 400, { ip: '10.7.1.90/24', gateway: '10.7.0.1' }).add('pc', 'PC5', 380, 400, { ip: '10.7.1.140/23', gateway: '10.7.0.1' })
+      .add('server', 'FILES', 220, 40, { ip: '10.7.0.10/25', gateway: '10.7.0.1', services: { http: true } }).add('server', 'PRINT', 380, 40, { ip: '10.7.1.10/23', gateway: '10.7.0.1' }).add('switch', 'SW1', 270, 220).add('router', 'R1', 480, 220, { ips: { 'g0/0': '10.7.0.1/23', 'g0/1': '10.7.8.1/24' } }).add('server', 'ARCHIVE', 690, 220, { ip: '10.7.8.10/24', gateway: '10.7.8.1' })
+      .wire('PC1 SW1', 'PC2 SW1', 'PC3 SW1', 'PC4 SW1', 'PC5 SW1', 'FILES SW1', 'PRINT SW1', 'SW1 R1:g0/0', 'R1:g0/1 ARCHIVE').done(),
+    palette: [], locked: ['R1', 'PC1', 'PC3', 'PC5', 'PRINT', 'ARCHIVE'], tools: ['Terminal', 'Device settings', 'Packet view'],
+    tasks: [
+      { id: 't1', text: 'Trace the path from PC2 to PC3 (tracert 10.7.1.30).', checks: [{ is: 'ran', dev: 'PC2', cmd: '^tracert\\s+10\\.7\\.1\\.30' }] },
+      { id: 't2', text: 'What does the additional hop 10.7.0.1 prove?', options: ['PC2 considers PC3 remote: its prefix is too long', 'PC3 has the wrong gateway', 'R1 has a wrong route', 'The switch uses VLANs'], checks: [{ is: 'choice', answer: 'PC2 considers PC3 remote: its prefix is too long' }], explain: 'Two hosts of the same subnet should reach each other directly. A detour through the router shows that the sender sees a smaller subnet.' },
+      { id: 't3', text: 'PC2 uses the right prefix.', checks: [{ is: 'addressIn', dev: 'PC2', cidr: '10.7.0.0/23' }, { is: 'path', from: 'PC2', to: 'PC3', via: [] }] },
+      { id: 't4', text: 'PC4 reaches ARCHIVE and has the right prefix.', checks: [{ is: 'ping', from: 'PC4', to: 'ARCHIVE' }, { is: 'addressIn', dev: 'PC4', cidr: '10.7.0.0/23' }] },
+      { id: 't5', text: 'The remaining wrong device is repaired as well.', hint: 'Servers belong to the subnet too. On Linux: ip addr', checks: [{ is: 'addressIn', dev: 'FILES', cidr: '10.7.0.0/23' }, { is: 'path', from: 'FILES', to: 'PC3', via: [] }] },
+    ],
+    debrief: 'Only PC4 really failed, because its gateway lay outside its own view. The other two faults were hidden by a detour through the router. traceroute between two neighbours is the quickest test: more than zero routers in between means that somebody has the wrong mask.',
+  },
 ]
