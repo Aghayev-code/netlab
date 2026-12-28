@@ -35,6 +35,7 @@ describe('translation', () => {
     const tr = translator({ '{0} of {1}': '{0} / {1}', 'Packet {0}': 'Paket {0}', 'Welcome back, {0}': 'Xoş gəldiniz, {0}', 'Data link': 'Kanal', '{0}: {1}': '{0}: {1}', ...extra })
     expect(tr('3 of 5')).toBe('3 / 5'); expect(tr('End to End')).toBeUndefined(); expect(tr('51000 to 80')).toBe('51000 → 80'); expect(tr('Structure of an IPv4 Address')).toBeUndefined()
     expect(tr('Packet 7')).toBe('Paket 7'); expect(tr('Packet Tracer: break a network')).toBe('Packet Tracer: break a network')
+    expect(tr('Packet needs to be fragmented but DF set')).toBe('Packet needs to be fragmented but DF set')
     expect(tr('Welcome back, Aysel')).toBe('Xoş gəldiniz, Aysel'); expect(tr(' Data link ')).toBe(' Kanal ')
   })
 })
