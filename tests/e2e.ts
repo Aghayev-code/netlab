@@ -9,30 +9,32 @@ import { hashPassword, Limiter } from '../server/auth.ts'
 import { openDb } from '../server/db.ts'
 import { type Question } from '../shared/questions.ts'
 
-const { chromium } = createRequire(import.meta.url)('playwright'), root = join(import.meta.dirname, '..'), course = loadCourse(join(root, 'content')), db = await openDb(undefined)
+const { chromium } = createRequire(import.meta.url)('playwright'), root = join(import.meta.dirname, '..'), course = loadCourse(join(root, 'content')), az = loadCourse(join(root, 'content'), 'az'), db = await openDb(undefined)
 Limiter.prototype.hit = () => true
-const app = await buildApp({ db, course, webDir: join(root, 'dist/web'), secure: false }), base = await app.listen({ port: 0, host: '127.0.0.1' })
+const app = await buildApp({ db, course, translations: { az }, webDir: join(root, 'dist/web'), secure: false }), base = await app.listen({ port: 0, host: '127.0.0.1' })
 const browser = await chromium.launch(), SHOTS = process.env.SHOTS, problems: string[] = []
 const open = async (o = {}) => { const c = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce', deviceScaleFactor: +(process.env.SCALE ?? 1), ...o }), p = await c.newPage(); p.setDefaultTimeout(8000); p.on('pageerror', (e: Error) => problems.push(`${p.url()}: ${e.message}`)); p.on('console', (m: any) => { if (m.type() === 'error' && !/40[139]/.test(m.text())) problems.push(`${p.url()}: ${m.text()}`) }); return p }
 const page = await open(), log = (s: string) => console.log(`ok  ${s}`)
 const shot = async (n: string, p = page, full = false) => { if (SHOTS) await p.screenshot({ path: join(SHOTS, `${n}.png`), fullPage: full }) }
-const bank = new Map<string, Question>([...course.stages.flatMap((s) => s.steps.flatMap((x) => x.questions ?? [])), ...[...course.fields.values()].flatMap((f) => f.step.questions!)].map((q) => [q.prompt.replace(/[`*]/g, ''), q]))
+const bank = new Map<string, Question>([course, az].flatMap((course) => [...course.stages.flatMap((s) => s.steps.flatMap((x) => x.questions ?? [])), ...[...course.fields.values()].flatMap((f) => f.step.questions!)]).map((q) => [q.prompt.replace(/[`*]/g, ''), q]))
 /** Answers the visible question set by operating the controls. `right=false` makes the first choice question wrong. */
-async function answer(right = true) {
+async function answer(right = true, pg = page) {
   let spoil = !right
-  const qs = page.locator('.question'), n = await qs.count(); assert(n > 0)
+  const qs = pg.locator('.question'), n = await qs.count(); assert(n > 0)
   for (let i = 0; i < n; i++) {
     const el = qs.nth(i), text = (await el.locator('h3 > span').nth(1).innerText()).trim(), q = bank.get(text); assert(q, `unknown question ${text}`)
-    const plain = (s: string) => s.replace(/[`*]/g, ''), pick = (t: string) => el.locator('.opts label').filter({ has: page.getByText(plain(t), { exact: true }) }).first()
+    const plain = (s: string) => s.replace(/[`*]/g, ''), pick = (t: string) => el.locator('.opts label').filter({ has: pg.getByText(plain(t), { exact: true }) }).first()
     if (q.type === 'single' || q.type === 'multi') { if (spoil) { await pick(q.options.find((o) => !o.correct)!.text).click(); spoil = false } else for (const o of q.options.filter((x) => x.correct)) await pick(o.text).click() }
-    else if (q.type === 'match') for (const [l, r] of q.pairs) await el.locator('.match label').filter({ has: page.locator('span', { hasText: plain(l) }) }).locator('select').first().selectOption({ label: plain(r) })
+    else if (q.type === 'match') for (const [l, r] of q.pairs) await el.locator('.match label').filter({ has: pg.locator('span', { hasText: plain(l) }) }).locator('select').first().selectOption({ label: plain(r) })
     else if (q.type === 'input') await el.locator('.answer').fill(q.accept[0])
-    else if (q.type === 'sort') { let first = true; for (const g of q.groups) for (const it of g.items) { const chip = el.locator('.pool .chip').filter({ has: page.getByText(plain(it), { exact: true }) }).or(el.locator('.pool .chip', { hasText: plain(it) })).first(), bin = el.locator('.bin').filter({ has: page.locator('.bin-head', { hasText: plain(g.name) }) }).first(); if (first) { await chip.dragTo(bin); first = false } else { await chip.click(); await bin.locator('.bin-head').click() } } assert.equal(await el.locator('.pool .chip').count(), 0) }
-    else if (q.type === 'order') for (let k = 0; k < q.items.length; k++) { for (let guard = 0; guard < 12; guard++) { const texts: string[] = await el.locator('.order li > span').allInnerTexts(), at = texts.findIndex((x) => x.trim() === plain(q.items[k])); assert(at >= 0); if (at <= k) break; await el.locator('.order li').nth(at).getByRole('button', { name: /up$/ }).click() } if (k === q.items.length - 1 && await el.getByRole('button', { name: 'Keep this order' }).count()) await el.getByRole('button', { name: 'Keep this order' }).click() }
+    else if (q.type === 'sort') { let first = true; for (const g of q.groups) for (const it of g.items) { const chip = el.locator('.pool .chip').filter({ has: pg.getByText(plain(it), { exact: true }) }).or(el.locator('.pool .chip', { hasText: plain(it) })).first(), bin = el.locator('.bin').filter({ has: pg.locator('.bin-head', { hasText: plain(g.name) }) }).first(); if (first) { await chip.dragTo(bin); first = false } else { await chip.click(); await bin.locator('.bin-head').click() } } assert.equal(await el.locator('.pool .chip').count(), 0) }
+    else if (q.type === 'order') for (let k = 0; k < q.items.length; k++) { for (let guard = 0; guard < 12; guard++) { const texts: string[] = await el.locator('.order li > span').allInnerTexts(), at = texts.findIndex((x) => x.trim() === plain(q.items[k])); assert(at >= 0); if (at <= k) break; await el.locator('.order li').nth(at).getByRole('button', { name: /up$|yuxarı qaldır$/ }).click() } if (k === q.items.length - 1 && await el.getByRole('button', { name: 'Keep this order' }).count()) await el.getByRole('button', { name: 'Keep this order' }).click() }
   }
-  await page.getByRole('button', { name: 'Check answers' }).click(); await page.locator('#outcome').waitFor()
+  await pg.getByRole('button', { name: /^(Check answers|Cavabları yoxla)$/ }).click(); await pg.locator('#outcome').waitFor()
 }
-async function readTheory() { for (const e of await page.locator('[data-end]').all()) await e.scrollIntoViewIfNeeded(); await page.locator('.theory .submit .btn.primary').click(); await page.locator('.question').first().waitFor() }
+async function readTheory(pg = page) { for (const e of await pg.locator('[data-end]').all()) await e.scrollIntoViewIfNeeded(); await pg.locator('.theory .submit .btn.primary').click(); await pg.locator('.question').first().waitFor() }
+
+const overflow = async (p: any, name: string) => { const o = await p.evaluate((w: number) => document.documentElement.scrollWidth - w, p.viewportSize().width); if (o > 1) problems.push(`${name}: page is ${o}px wider than the screen at ${p.viewportSize().width}px`) }
 
 try {
   // ---- account and first lesson
@@ -55,6 +57,18 @@ try {
   log(`submodule “${sub.title}” completed by hand, next submodule opened`)
   const user = (await db.q<{ id: string }>('SELECT id FROM users'))[0].id
   const passUntil = async (stage: string, step?: string) => { for (const s of course.stages) { for (const x of s.steps) { if (s.id === stage && (!step || x.kind === step)) return; await db.q('INSERT INTO step_passes(user_id, step_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [user, x.id]) } if (s.id === stage) return } }
+  // ---- Azerbaijani, with a learner of its own beside the rest: switch, pages at three widths, graded answers
+  const azerbaijani = (async () => {
+    const z = await open(); await z.goto(`${base}/signup`); await z.getByRole('button', { name: 'Azərbaycanca' }).click()
+    await z.getByLabel('Ad', { exact: true }).fill('Aysel'); await z.getByLabel('E-poçt').fill('aysel@example.test'); await z.getByLabel('Şifrə').fill('uzun bir şifrə'); await z.getByRole('button', { name: 'Hesab yarat' }).click(); await z.getByRole('heading', { name: 'Xoş gəldiniz, Aysel' }).waitFor(); assert.equal(await z.locator('html').getAttribute('lang'), 'az')
+    const [first] = az.stages, lab = az.stages.find((s) => s.steps.some((x) => x.lab === 'first-lan'))!, field = [...az.fields.values()][0], rest = az.modules.find((m) => m.english), id = (await db.q<{ id: string }>("SELECT id FROM users WHERE name = 'Aysel'"))[0].id
+    await z.goto(`${base}/learn/${first.id}?step=theory`); await z.locator('.theory').waitFor(); await readTheory(z); await answer(true, z); await z.locator('#outcome.ok').waitFor()
+    for (const s of course.stages.slice(0, course.stages.findIndex((x) => x.id === lab.id) + 1)) for (const x of s.steps) await db.q('INSERT INTO step_passes(user_id, step_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [id, x.id])
+    const urls = ['/', '/path', `/path/${az.modules[0].id}`, '/labs', '/tools', '/results', '/account', `/learn/${first.id}?step=theory`, `/learn/${first.id}?step=check`, `/learn/${lab.id}?step=lab`, `/${field.id}`, '/tools/visualizer', '/tools/sandbox', '/tools/subnet', '/tools/capture', '/tools/flow']
+    await Promise.all([1440, 768, 390].map(async (width) => { const w = await open({ viewport: { width, height: 900 }, storageState: await z.context().storageState() }); for (const u of urls) { await w.goto(base + u); await w.locator('h1').first().waitFor(); await w.waitForFunction(() => !document.querySelector('.loading')); await overflow(w, `az ${u} ${width}`); if (width !== 768) await shot(`az${u.replace(/[^a-z]+/g, '-')}-${width}`, w, true) } await w.context().close() }))
+    if (rest) { await z.goto(`${base}/path/${rest.id}`); await z.getByText('Bu modul hələ tərcümə olunmayıb').waitFor() }
+    await z.goto(`${base}/results`); await z.getByRole('heading', { name: 'Nəticələr' }).waitFor(); await z.goto(`${base}/account`); await z.getByRole('button', { name: 'English' }).first().click(); await z.getByRole('heading', { name: 'Account', exact: true }).waitFor(); await z.context().close(); log('Azerbaijani: switch both ways, three widths, graded answers')
+  })(); azerbaijani.catch(() => {})
   // ---- first lab, built with the mouse and keyboard
   const labStage = course.stages.find((s) => s.steps.some((x) => x.lab === 'first-lan'))!; await passUntil(labStage.id, 'lab')
   await page.goto(`${base}/learn/${labStage.id}?step=lab`); await page.locator('.workspace').waitFor(); await shot('lab-start')
@@ -75,12 +89,11 @@ try {
   const other = course.modules[7].id
   const routes: [string, string][] = [['dashboard', '/'], ['path', '/path'], ['module', `/path/${m1.id}`], ['outline', `/path/${other}`], ['labs', '/labs'], ['field', '/field/dns/dns-mix'], ['field-docker', '/field/dns/docker-dns-server'], ['tools', '/tools'], ['visualizer', '/tools/visualizer?show=tcp'], ['results', '/results'], ['account', '/account'], ...['sandbox', 'flow', 'terminal', 'subnet', 'split', 'vlsm', 'bits', 'transfer', 'seq', 'capture', 'osi', 'encapsulation', 'header', 'import', 'flowtable', 'qos', 'fabric', 'load', 'counter', 'rules', 'zone', 'link', 'airtime', 'drill', 'ipv6', 'wildcard', 'channels'].map((t): [string, string] => [`tool-${t}`, `/tools/${t}`])]
   const small = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, storageState: await page.context().storageState() }), tablet = await open({ viewport: { width: 1024, height: 768 }, storageState: await page.context().storageState() })
-  const overflow = async (p: any, name: string) => { const o = await p.evaluate((w: number) => document.documentElement.scrollWidth - w, p.viewportSize().width); if (o > 1) problems.push(`${name}: page is ${o}px wider than the screen at ${p.viewportSize().width}px`) }
   await Promise.all(([['', page], ['-mobile', small], ['-tablet', tablet]] as const).map(async ([suffix, p]) => { for (const [n, u] of routes) { await p.goto(base + u); await p.locator('h1').first().waitFor(); await p.waitForFunction(() => !document.querySelector('.loading')); assert.equal(await p.locator('.failure').count(), 0, u); await overflow(p, u); if (suffix !== '-tablet' || ['dashboard', 'tool-sandbox'].includes(n)) await shot(n + suffix, p) } }))
   log(`${routes.length} pages at three widths`)
   const steps = course.stages.flatMap((s) => s.steps.map((x) => [s.id, x.kind] as const)), todo = [...steps]
   const worker = async (o: object) => { const p = await open({ ...o, storageState: await page.context().storageState() }); for (let s = todo.shift(); s; s = todo.shift()) { await p.goto(`${base}/learn/${s[0]}?step=${s[1]}`); await p.locator('.lesson-main .theory, .lesson-main .question, .lesson-main .workspace').first().waitFor(); assert.equal(await p.locator('.failure').count(), 0, s[0]); await overflow(p, s.join('#')) } }
-  await Promise.all([worker({}), worker({ viewport: { width: 390, height: 844 } }), worker({}), worker({ viewport: { width: 390, height: 844 } })]); log(`${steps.length} lesson steps render`)
+  const sweep = Promise.all([worker({}), worker({ viewport: { width: 390, height: 844 } }), worker({}), worker({ viewport: { width: 390, height: 844 } })]).then(() => log(`${steps.length} lesson steps render`)); sweep.catch(() => {}) // beside the checks below
   // ---- labs with real tools, plain words, ways back
   const lesson = course.stages.filter((s) => s.kind === 'lesson')[1]; await page.goto(`${base}/learn/${lesson.id}?step=theory`); await page.locator('.theory').waitFor()
   assert.equal(await page.locator('.plain').count(), lesson.steps[0].sections!.filter((x) => x.plain).length); await page.locator('.plain').first().scrollIntoViewIfNeeded(); await shot('plain')
@@ -126,6 +139,7 @@ try {
   const th = (f: string) => course.stages.find((s) => s.steps[0].sections?.some((x) => x.body.includes(`::${f}`)))!.id
   await page.goto(`${base}/learn/${th('packets')}?step=theory`); await page.getByRole('button', { name: 'Send message' }).click(); await page.getByText(/Message complete/).waitFor({ timeout: 20000 }); await page.locator('.fig-packets').scrollIntoViewIfNeeded(); await shot('fig-packets')
   await page.goto(`${base}/learn/${th('topologies')}?step=theory`); await page.getByRole('button', { name: 'Device Switch' }).click(); await page.getByText('0 of 15').waitFor(); await page.locator('.fig-shapes').scrollIntoViewIfNeeded(); await shot('fig-topologies'); log('figures react to input')
+  await sweep
   // ---- administration, on a second server with the same database
   await db.q("INSERT INTO users(email, name, password_hash) VALUES ('boss@example.test', 'Alex Boss', $1)", [await hashPassword('password of the boss')])
   const managed = await buildApp({ db, course, webDir: join(root, 'dist/web'), secure: false, admins: ['boss@example.test'] }), mbase = await managed.listen({ port: 0, host: '127.0.0.1' }), ap = await open()
@@ -135,5 +149,5 @@ try {
   await ap.goto(`${mbase}/path`); await ap.getByText('you can open every stage').waitFor(); assert.equal(await ap.locator('.mods li.locked').count(), 0); await managed.close()
   await page.goto(base); await page.getByLabel('Email').fill('sam@example.test'); await page.getByLabel('Password').fill(fresh); await page.getByRole('button', { name: 'Sign in' }).click(); await page.getByRole('link', { name: 'Account', exact: true }).waitFor(); assert.equal(await page.getByRole('link', { name: 'Admin' }).count(), 0); await page.goto(`${base}/admin`); await page.getByText('Page not found').waitFor(); log('administration: list, password reset, open course')
   await page.goto(`${base}/account`); await page.getByRole('button', { name: 'Sign out' }).click(); await page.getByRole('heading', { name: 'Sign in' }).waitFor(); log('sign out')
-  assert.deepEqual(problems, []); console.log('All browser checks passed.')
+  await azerbaijani; assert.deepEqual(problems, []); console.log('All browser checks passed.')
 } catch (e) { await shot('failure'); if (problems.length) console.error([...new Set(problems)].join('\n')); console.error(e); process.exitCode = 1 } finally { await browser.close(); await app.close(); await db.close() }

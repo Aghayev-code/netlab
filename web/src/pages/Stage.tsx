@@ -6,7 +6,7 @@ import type { StageView, StepView, SubmitResult } from '../../../shared/api.ts'
 import { api, type ApiFailure } from '../api.ts'
 import { Figure } from '../figures/index.tsx'
 import { useWorkspace, Workspace } from '../sim/Workspace.tsx'
-import { Back, Failure, PlainNote, Loading, useApi, useTitle } from '../ui/common.tsx'
+import { Back, Failure, InEnglish, PlainNote, Loading, useApi, useTitle } from '../ui/common.tsx'
 import { TryBox } from '../ui/TryBox.tsx'
 import { Inline, Markdown } from '../ui/Markdown.tsx'
 import { QuestionSet } from '../ui/Questions.tsx'
@@ -30,6 +30,7 @@ export function Stage() {
       <Back to={`/path/${d.module.id}`}>Module {d.module.num}: {d.module.title}</Back>
       <p className="crumbs"><Link to="/path">Learning path</Link> › <Link to={`/path/${d.module.id}`}>{d.module.num}. {d.module.title}</Link>{d.sub ? ` › ${d.sub.title}` : ''}</p>
       <header className="page-head"><h1>{d.title}</h1><p className="muted">{d.state === 'done' ? 'Completed. ' : ''}About {d.minutes} minutes</p></header>
+      {d.module.english && <InEnglish />}
       {d.steps.length > 1 && <nav className="steps" aria-label="Steps of this lesson">{d.steps.map((x, k) => <button key={x.id} disabled={x.state === 'locked'} aria-current={x === wanted ? 'step' : undefined} className={x.state} onClick={() => open(x.kind)}><b>{x.state === 'done' ? <Check /> : x.state === 'locked' ? <Lock /> : k + 1}</b><span>{x.title}</span></button>)}</nav>}
       <div className="lesson-body">
         <div className="lesson-main" key={wanted.id}>

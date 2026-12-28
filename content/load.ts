@@ -11,12 +11,15 @@ import { CURRICULUM, type ModuleMeta } from './curriculum.ts'
 import { LABS } from './labs.ts'
 import { PASS } from './policy.ts'
 import { FIELD_CAPTURES } from '../shared/field-captures.ts'
+import type { Dict, Lang } from '../shared/i18n.ts'
+import { translate } from './translate.ts'
 import { REAL_TOOLS } from '../shared/realtools.ts'
 
 export interface Step { id: string; kind: StepKind; title: string; threshold: number; sections?: TheorySection[]; goals?: string[]; terms?: [string, string][]; intro?: string; fig?: Fig; questions?: Question[]; lab?: string }
 export interface Stage { id: string; kind: 'lesson' | 'challenge' | 'exam'; title: string; minutes: number; module: string; sub: string; steps: Step[] }
 export interface Sub { id: string; title: string; summary: string; stages: Stage[]; outline?: { lessons: OutlineLesson[]; practice: string } }
-export interface Module extends ModuleMeta { ready: boolean; subs: Sub[]; exam?: Stage }
+/** `english`: the module has no translation into the language of this course yet. */
+export interface Module extends ModuleMeta { ready: boolean; english?: boolean; subs: Sub[]; exam?: Stage }
 export interface FieldLab { id: string; module: string; title: string; minutes: number; tools: string[]; capture?: string; intro: string; how: string; plain: Plain; step: Step }
 export interface Course { fields: Map<string, FieldLab>; modules: Module[]; stages: Stage[]; byStage: Map<string, Stage>; byStep: Map<string, { stage: Stage; step: Step }> }
 
@@ -200,13 +203,26 @@ function parseField(module: string, src: string): FieldLab[] {
   })
 }
 
-export function loadCourse(dir: string): Course {
-  const modules = CURRICULUM.map((meta) => {
+/** The course in English or, with `lang`, translated. A module counts as translated when its dictionary exists. */
+export function loadCourse(dir: string, lang: Lang = 'en'): Course {
+  const dict = (name: string): Dict => { const f = join(dir, lang, `${name}.json`); return lang !== 'en' && existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) as Dict : {} }
+  const titles = dict('course'), read = (area: string, id: string) => { const src = readFileSync(join(dir, area, `${id}.md`), 'utf8'); return lang === 'en' ? src : translate(src, area, dict(id)) }
+  const course = build(dir, read, CURRICULUM.map((m) => ({ ...m, title: titles[m.title] ?? m.title, summary: titles[m.summary] ?? m.summary })))
+  if (lang !== 'en') { adoptIds(course, loadCourse(dir)); for (const m of course.modules) if (!existsSync(join(dir, lang, `${m.id}.json`))) m.english = true }
+  return course
+}
+/** Progress and drafts must not depend on the language: questions keep the ids of the original. */
+function adoptIds(to: Course, from: Course) {
+  const pairs = [...to.byStep].map(([id, x]) => [x.step, from.byStep.get(id)?.step] as const), all = [...pairs, ...[...to.fields].map(([id, f]) => [f.step, from.fields.get(id)?.step] as const)]
+  for (const [a, b] of all) { if (a.questions?.length !== b?.questions?.length) throw new Error(`translation of ${a.id} has another number of questions`); a.questions?.forEach((q, i) => { q.id = b!.questions![i].id }) }
+}
+function build(dir: string, read: (area: string, id: string) => string, curriculum: ModuleMeta[]): Course {
+  const modules = curriculum.map((meta) => {
     const full = join(dir, 'modules', `${meta.id}.md`), out = join(dir, 'outline', `${meta.id}.md`)
     if (!existsSync(full)) return parseOutline(meta, readFileSync(out, 'utf8'))
-    const mod = parseModule(meta, readFileSync(full, 'utf8'))
-    addPlain(mod, readFileSync(join(dir, 'plain', `${meta.id}.md`), 'utf8'))
-    addTries(mod, readFileSync(join(dir, 'try', `${meta.id}.md`), 'utf8'))
+    const mod = parseModule(meta, read('modules', meta.id))
+    addPlain(mod, read('plain', meta.id))
+    addTries(mod, read('try', meta.id))
     return mod
   })
   const stages = modules.flatMap((m) => [...m.subs.flatMap((s) => s.stages), ...(m.exam ? [m.exam] : [])])
@@ -220,6 +236,6 @@ export function loadCourse(dir: string): Course {
       for (const q of step.questions ?? []) { if (qs.has(q.id)) throw new Error(`duplicate question ${q.prompt}`); qs.add(q.id) }
     }
   }
-  const fields = new Map(modules.filter((m) => m.ready).flatMap((m) => parseField(m.id, readFileSync(join(dir, 'field', `${m.id}.md`), 'utf8'))).map((f) => [f.id, f]))
+  const fields = new Map(modules.filter((m) => m.ready).flatMap((m) => parseField(m.id, read('field', m.id))).map((f) => [f.id, f]))
   return { modules, stages, byStage, byStep, fields }
 }

@@ -2,7 +2,7 @@ import { Check, CircleDot, Download, ExternalLink } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import type { FieldLink, FieldView } from '../../../shared/api.ts'
 import { REAL_TOOLS } from '../../../shared/realtools.ts'
-import { Back, Failure, Loading, PlainNote, useApi, useTitle } from '../ui/common.tsx'
+import { Back, Failure, InEnglish, Loading, PlainNote, useApi, useTitle } from '../ui/common.tsx'
 import { Inline, Markdown } from '../ui/Markdown.tsx'
 import { QuestionSet } from '../ui/Questions.tsx'
 
@@ -19,7 +19,7 @@ export function Field() {
       <Back to={`/path/${d.module.id}`}>Module {d.module.num}: {d.module.title}</Back>
       <header className="page-head"><h1>{d.title}</h1><p className="muted">{d.done ? 'Completed. ' : ''}Real-tool lab, about {d.minutes} minutes</p></header>
       <div className="lesson-body"><div className="lesson-main" key={d.id}>
-        <Markdown src={d.intro} />
+        {d.module.english && <InEnglish />}<Markdown src={d.intro} />
         <section><h2>What you need</h2><ToolList ids={d.tools} />
           {d.capture && <p><a className="btn primary" href={`/api/captures/${d.capture}.pcap`} download><Download aria-hidden="true" /> Download netlab-{d.capture}.pcap</a></p>}
           {d.capture && d.capture !== 'wifi' && <p className="muted small">On a phone or a computer where you may not install anything, download the file and open it in the <Link to="/tools/import">capture file analyser</Link>. It knows fewer protocols than Wireshark.</p>}</section>

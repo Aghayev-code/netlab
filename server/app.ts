@@ -8,6 +8,7 @@ import { z } from 'zod'
 import type { Course } from '../content/load.ts'
 import type { AdminDetail, AdminUser, AdminUsers, User } from '../shared/api.ts'
 import { FIELD_CAPTURES, fieldPcap } from '../shared/field-captures.ts'
+import type { Lang } from '../shared/i18n.ts'
 import type { LabSubmission } from '../shared/labs.ts'
 import { createSession, dropAllSessions, dropOtherSessions, dropSession, DUMMY, hashPassword, Limiter, SESSION_DAYS, sessionUser as storedUser, temporaryPassword, verifyPassword } from './auth.ts'
 import type { Db } from './db.ts'
@@ -35,10 +36,10 @@ const password = z.string().min(10, 'Use at least 10 characters.').max(200)
 const Signup = z.strictObject({ email: z.email('Enter a valid email address.').max(200), name: z.string().trim().min(1, 'Enter your name.').max(80), password })
 const Login = z.strictObject({ email: s(200), password: s(200) })
 
-export interface AppConfig { db: Db; course: Course; webDir?: string; secure: boolean; trustProxy?: boolean; clientIpHeader?: string; origin?: string; admins?: string[] }
-export async function buildApp({ db, course, webDir, secure, trustProxy, clientIpHeader, origin, admins = [] }: AppConfig) {
+export interface AppConfig { db: Db; course: Course; translations?: Partial<Record<Lang, Course>>; webDir?: string; secure: boolean; trustProxy?: boolean; clientIpHeader?: string; origin?: string; admins?: string[] }
+export async function buildApp({ db, course, translations = {}, webDir, secure, trustProxy, clientIpHeader, origin, admins = [] }: AppConfig) {
   const app = Fastify({ bodyLimit: 256 * 1024, trustProxy: trustProxy ?? false, logger: process.env.LOG ? { level: process.env.LOG } : false })
-  const learn = new Learning(db, course), COOKIE = secure ? '__Host-netlab' : 'netlab'
+  const base = new Learning(db, course), byLang = new Map(Object.entries(translations).map(([l, c]) => [l, new Learning(db, c!)])), learnIn = (req: FastifyRequest) => byLang.get(String(req.headers['x-lang'])) ?? base, COOKIE = secure ? '__Host-netlab' : 'netlab'
   const byIp = new Limiter(30, 15 * 60_000), byAccount = new Limiter(10, 15 * 60_000), submits = new Limiter(60, 60_000)
   // Only set the header name when a proxy overwrites that header; otherwise clients could choose their own address.
   const clientIp = (r: FastifyRequest) => { const h = clientIpHeader && r.headers[clientIpHeader.toLowerCase()]; return typeof h === 'string' && h ? h : r.ip }
@@ -96,10 +97,10 @@ export async function buildApp({ db, course, webDir, secure, trustProxy, clientI
   app.post('/api/me/name', async (req) => { const u = await auth(req), b = body(Signup.pick({ name: true }), req); await db.q('UPDATE users SET name = $2 WHERE id = $1', [u.id, b.name]); return { ...u, name: b.name } })
   app.post('/api/me/delete', async (req, rep) => { const u = await auth(req); await checkPw(u, body(z.strictObject({ password: s(200) }), req).password); await db.q('DELETE FROM users WHERE id = $1', [u.id]); rep.clearCookie(COOKIE, setCookie); return { ok: true } })
 
-  app.get('/api/path', async (req) => learn.path(learner(await auth(req))))
-  app.get('/api/history', async (req) => learn.history((await auth(req)).id))
-  app.get<{ Querystring: { id?: string } }>('/api/stage', async (req) => learn.stage(learner(await auth(req)), String(req.query.id ?? '')))
-  app.get<{ Querystring: { id?: string } }>('/api/field', async (req) => learn.field(learner(await auth(req)), String(req.query.id ?? '')))
+  app.get('/api/path', async (req) => learnIn(req).path(learner(await auth(req))))
+  app.get('/api/history', async (req) => learnIn(req).history((await auth(req)).id))
+  app.get<{ Querystring: { id?: string } }>('/api/stage', async (req) => learnIn(req).stage(learner(await auth(req)), String(req.query.id ?? '')))
+  app.get<{ Querystring: { id?: string } }>('/api/field', async (req) => learnIn(req).field(learner(await auth(req)), String(req.query.id ?? '')))
   app.get<{ Params: { file: string } }>('/api/captures/:file', async (req, rep) => {
     await auth(req)
     const id = req.params.file.replace(/\.pcap$/, '')
@@ -109,9 +110,9 @@ export async function buildApp({ db, course, webDir, secure, trustProxy, clientI
   app.post<{ Querystring: { id?: string } }>('/api/step/:kind', async (req) => {
     const u = await auth(req), id = String(req.query.id ?? ''), kind = (req.params as { kind: string }).kind
     limit(submits, u.id)
-    if (kind === 'theory') return learn.readTheory(learner(u), id, body(z.strictObject({ sections: z.array(s(10)).max(50) }), req).sections)
-    if (kind === 'answers') { const b = body(Answers, req); return learn.submitAnswers(learner(u), id, b.answers, b.attempt) }
-    if (kind === 'lab') return learn.submitLab(learner(u), id, body(LabBody, req) as LabSubmission)
+    if (kind === 'theory') return learnIn(req).readTheory(learner(u), id, body(z.strictObject({ sections: z.array(s(10)).max(50) }), req).sections)
+    if (kind === 'answers') { const b = body(Answers, req); return learnIn(req).submitAnswers(learner(u), id, b.answers, b.attempt) }
+    if (kind === 'lab') return learnIn(req).submitLab(learner(u), id, body(LabBody, req) as LabSubmission)
     throw new ApiError(404, 'not_found', 'Unknown step type.')
   })
   const wsKey = z.string().regex(/^[a-z0-9-]{1,40}$/)
@@ -125,7 +126,7 @@ export async function buildApp({ db, course, webDir, secure, trustProxy, clientI
 
   // ---- administration
   type Row = { id: string; name: string; email: string; created_at: string | Date; last: string | Date; attempts: number; steps: string[] | null }
-  const listed = (r: Row): AdminUser => ({ id: r.id, name: r.name, email: r.email, createdAt: new Date(r.created_at).toISOString(), lastActive: new Date(r.last).toISOString(), attempts: r.attempts, admin: isAdmin(r.email), ...learn.summary(r.steps ?? []) })
+  const listed = (r: Row): AdminUser => ({ id: r.id, name: r.name, email: r.email, createdAt: new Date(r.created_at).toISOString(), lastActive: new Date(r.last).toISOString(), attempts: r.attempts, admin: isAdmin(r.email), ...base.summary(r.steps ?? []) })
   const USERS = `SELECT u.id, u.name, u.email, u.created_at,
       greatest(u.created_at, (SELECT max(created_at) FROM sessions WHERE user_id = u.id), (SELECT max(created_at) FROM attempts WHERE user_id = u.id), (SELECT max(passed_at) FROM step_passes WHERE user_id = u.id)) AS last,
       (SELECT count(*)::int FROM attempts WHERE user_id = u.id) AS attempts, (SELECT array_agg(step_id) FROM step_passes WHERE user_id = u.id) AS steps FROM users u`
@@ -139,7 +140,7 @@ export async function buildApp({ db, course, webDir, secure, trustProxy, clientI
     return { ...n, stages: course.stages.length, modules: course.modules.filter((m) => m.exam).length, users: rows.map(listed) }
   })
   const target = async (req: FastifyRequest) => { const { id } = UserId.parse(req.params), [r] = await db.q<Row>(`${USERS} WHERE u.id = $1`, [id]); if (!r) throw new ApiError(404, 'not_found', 'This user does not exist.'); return listed(r) }
-  app.get('/api/admin/users/:id', async (req): Promise<AdminDetail> => { await admin(req); const user = await target(req); return { user, path: await learn.path({ id: user.id }), history: await learn.history(user.id) } })
+  app.get('/api/admin/users/:id', async (req): Promise<AdminDetail> => { await admin(req); const user = await target(req); return { user, path: await learnIn(req).path({ id: user.id }), history: await learnIn(req).history(user.id) } })
   // Sets a random password that is shown once. The administrator confirms with the own password, so an unattended browser is not enough.
   app.post('/api/admin/users/:id/password', async (req) => {
     const me = await admin(req), b = body(z.strictObject({ current: s(200) }), req), user = await target(req)

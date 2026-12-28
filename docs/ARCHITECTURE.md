@@ -16,6 +16,16 @@ One TypeScript code base: a Fastify API, a React client, and shared code that ru
 | Network simulator, terminal | `shared/sim/` |
 | Accounts, storage, API | `server/` |
 | Interface | `web/src/` |
+| Translations | `content/az/*.json` (course), `web/src/i18n/az/*.json` (interface, tools, labs) |
+
+## Languages
+
+English is the source; the English text is also the key of its translation, and a missing translation shows the English text. Structure, question ids, correct answers and progress are the same in every language.
+
+- **Course.** `loadCourse(dir, 'az')` translates a module file line by line (`content/translate.ts`) and then parses it as usual. Question ids are adopted from the English course, so an answer or a passed step counts in both languages. The client names its language in the `x-lang` header. A module without a dictionary is marked `english`, and the interface says so.
+- **Interface.** Components are written in English. `web/src/i18n/jsx-runtime.ts` replaces React's JSX runtime and looks texts and labels up just before they reach the page; `shared/i18n.ts` also matches patterns such as `Packet {0}`. Code, terminal output and input are never translated.
+
+The language is kept in the browser; the first visit follows the browser's language. Changing it reloads the page.
 
 ## Progression
 

@@ -4,7 +4,7 @@ import type { ModuleView, PathView, StageLink } from '../../../shared/api.ts'
 import type { State } from '../../../shared/progress.ts'
 import { useSession } from '../App.tsx'
 import { FieldRows, ToolList } from './Field.tsx'
-import { Back, Faceplate, Failure, Loading, moduleState, stageKind, STATE, useApi, useTitle } from '../ui/common.tsx'
+import { Back, Faceplate, Failure, InEnglish, Loading, moduleState, stageKind, STATE, useApi, useTitle } from '../ui/common.tsx'
 
 export const StateIcon = ({ s }: { s: State }) => (s === 'done' ? <Check className="si done" aria-label="Completed" /> : s === 'locked' ? <Lock className="si locked" aria-label="Locked" /> : <CircleDot className={`si ${s}`} aria-label={STATE[s]} />)
 export function Path() {
@@ -29,6 +29,7 @@ export function ModulePage() {
   return (
     <div className="page"><Back to="/path">Learning path</Back>
       <header className="page-head mod-head"><div><h1>{m.title}</h1><p>{m.summary}</p>{m.ready ? <p className="muted">{m.level}. {m.done} of {m.total} stages completed, about {Math.round(all.reduce((a, s) => a + s.minutes, 0) / 60)} hours.</p> : <p className="note">In preparation. This is the complete plan of the module; its lessons, assessments and labs are not published yet.</p>}</div><Faceplate m={m} big /></header>
+      {m.english && <InEnglish />}
       {next && <p><Link className="btn primary" to={`/learn/${next.id}`}>{m.done ? 'Continue' : 'Start'}: {next.title}</Link></p>}
       {m.ready && m.state === 'locked' && <p className="note">Complete Module {m.num - 1} first. Until then you can see what awaits you.</p>}
       <ol className="subs">{m.subs.map((s, i) => <li key={s.id} className={`panel ${m.ready ? s.state : 'prep'}`}><header><b className="num">{m.num}.{i + 1}</b><div><h2>{s.title}</h2><p className="muted">{s.summary}</p></div></header>

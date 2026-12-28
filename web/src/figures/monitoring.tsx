@@ -43,7 +43,7 @@ function CaptureView({ c, start = '', stats = false }: { c: Capture; start?: str
   const l4 = show?.tags.tcp ? 'tcp' as const : show?.tags.udp ? 'udp' as const : null, lines = useMemo(() => (stream ? follow(c.packets, ...stream).slice(0, 200) : []), [c, stream])
   return <>
     <div className="controls"><label className="grow">Display filter<input className="mono" value={expr} maxLength={160} placeholder="for example: tcp.port == 80 and ip.addr == 192.168.1.10" spellCheck={false} autoCapitalize="off" aria-invalid={!!r.error} onChange={(e) => setExpr(e.target.value)} /></label></div>
-    <p className="muted small">{c.note} {r.error ? '' : `${fmt(r.packets.length)} of ${fmt(c.packets.length)} packets match.${r.packets.length > ROWS && tab === 'packets' ? ` The first ${fmt(ROWS)} are listed; filter to see others.` : ''}`}</p>
+    <p className="muted small"><>{c.note}</> {r.error ? '' : `${fmt(r.packets.length)} of ${fmt(c.packets.length)} packets match.${r.packets.length > ROWS && tab === 'packets' ? ` The first ${fmt(ROWS)} are listed; filter to see others.` : ''}`}</p>
     {r.error && <p className="err small" role="status">{r.error}</p>}
     {(stats || SAMPLES[c.id]) && <div className="cap-tabs">{([['packets', 'Packets'], ['talk', 'Conversations'], ['protocols', 'Protocols']] as const).map(([k, t]) => <button type="button" key={k} className="btn small" aria-pressed={tab === k} onClick={() => setTab(k)}>{t}</button>)}</div>}
     {tab === 'packets' && <>

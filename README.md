@@ -27,6 +27,10 @@ Without costs: create a free PostgreSQL database at Neon and give Render its con
 
 Sign up on the site, then set `ADMIN_EMAIL` to that address (several are separated by commas) and restart. In this order, because addresses are not verified and a listed address can no longer be registered. An administrator has every lesson open, sees users, progress and results, and can set a new password for a learner.
 
+## Languages
+
+English and Azerbaijani, with a switch on every page. The interface, all tools and simulator labs are translated; the lessons follow module by module (`npx tsx scripts/i18n.ts status`), and an untranslated module says so. See [Writing content](docs/CONTENT.md#translating).
+
 ## Check it
 
     npm run check      # types, tests, build

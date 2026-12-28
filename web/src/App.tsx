@@ -10,7 +10,7 @@ import { Dashboard, Results } from './pages/Dashboard.tsx'
 import { Labs, ModulePage, Path } from './pages/Path.tsx'
 import { Stage } from './pages/Stage.tsx'
 import { Tool, Tools } from './pages/Tools.tsx'
-import { Loading } from './ui/common.tsx'
+import { LangSwitch, Loading } from './ui/common.tsx'
 
 const Session = createContext<{ user: User; setUser: (u: User | null) => void }>(null!)
 export const useSession = () => useContext(Session)
@@ -35,7 +35,7 @@ export function App() {
       <a className="skip" href="#main">Skip to content</a>
       <div className="shell">
         <aside className="side"><Link to="/" aria-label="NETLAB dashboard"><Logo /></Link>
-          <nav aria-label="Main">{[...NAV, ...(user.admin ? [['/admin', 'Admin', ShieldCheck] as const] : [])].map(([to, label, I]) => <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => (isActive || (to === '/path' && loc.pathname.startsWith('/learn')) || (to === '/labs' && loc.pathname.startsWith('/field')) ? 'active' : '')}><I aria-hidden="true" /><span>{label}</span></NavLink>)}</nav>
+          <nav aria-label="Main">{[...NAV, ...(user.admin ? [['/admin', 'Admin', ShieldCheck] as const] : [])].map(([to, label, I]) => <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => (isActive || (to === '/path' && loc.pathname.startsWith('/learn')) || (to === '/labs' && loc.pathname.startsWith('/field')) ? 'active' : '')}><I aria-hidden="true" /><span>{label}</span></NavLink>)}</nav><LangSwitch />
         </aside>
         <main id="main" tabIndex={-1}><Boundary key={loc.pathname}><Routes>
           <Route path="/" element={<Dashboard />} /><Route path="/path" element={<Path />} /><Route path="/path/:id" element={<ModulePage />} /><Route path="/learn/*" element={<Stage />} />

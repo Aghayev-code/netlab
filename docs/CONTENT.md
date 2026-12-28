@@ -122,3 +122,15 @@ Tools and download pages are in `shared/realtools.ts`, capture files are generat
     %% slug | Submodule title | Summary
     - Lesson title :: What the learner can do afterwards
     ! Practical exercise
+
+## Translating
+
+    npx tsx scripts/i18n.ts status
+    npx tsx scripts/i18n.ts list <area>
+    npx tsx scripts/i18n.ts add <area> <file>
+
+An area is `ui`, `tools`, `labs`, `course` (module titles) or a module id. `list` numbers the texts that have no translation; `add` takes a file with one `number<TAB>translation` per line for that list. A lone `=` keeps the English text. `add` rejects a line whose markers, code, numbers or `::` parts differ from the source.
+
+- Finish a whole module at a time. `tests/i18n.test.ts` fails when a module that has a dictionary is incomplete, so after changing an English lesson its translation has to follow.
+- Commands, their output, protocol fields and names of menu entries in real programs stay English.
+- Texts the helper does not find (single lower-case words, names built at run time) go into `web/src/i18n/az/extra.json` by hand.

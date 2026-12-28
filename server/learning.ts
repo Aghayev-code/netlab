@@ -32,7 +32,7 @@ export class Learning {
       const all = [...subs.flatMap((s) => s.stages), ...(m.exam ? [this.link(m.exam, p.stages)] : [])]
       const state = m.ready ? rollUp(all.map((x) => x.state)) : open ? 'open' : 'locked'
       open = open && state === 'done'
-      return { id: m.id, num: m.num, title: m.title, level: m.level, summary: m.summary, ready: m.ready, state, done: all.filter((x) => x.state === 'done').length, total: all.length, field: this.fieldsOf(m.id, passed), subs, exam: m.exam && this.link(m.exam, p.stages) }
+      return { id: m.id, num: m.num, title: m.title, level: m.level, summary: m.summary, ready: m.ready, english: m.english, state, done: all.filter((x) => x.state === 'done').length, total: all.length, field: this.fieldsOf(m.id, passed), subs, exam: m.exam && this.link(m.exam, p.stages) }
     })
     const cur = p.current ? this.course.byStage.get(p.current) : undefined, mod = cur && this.course.modules.find((m) => m.id === cur.module)
     return { modules, completed: p.completed, available: this.course.stages.length, current: cur && { id: cur.id, title: cur.title, kind: cur.kind, module: mod!.title, sub: mod!.subs.find((s) => s.id === cur.sub)?.title ?? 'Final assessment' } }
@@ -65,14 +65,14 @@ export class Learning {
         ...(qs.length ? { questions: qs.map((q) => toPublic(q, this.seed(user.id, x.id, t?.n ?? 0))), passMark: passMark(qs.length, x.threshold) } : {}), ...(x.lab ? { lab: publicLab(LABS[x.lab]) } : {}) }
     })
     const i = this.course.stages.indexOf(s), nx = this.course.stages[i + 1], m = this.course.modules.find((y) => y.id === s.module)!, sub = m.subs.find((y) => y.id === s.sub)
-    return { id, title: s.title, kind: s.kind, minutes: s.minutes, state: st.state, steps, module: { id: m.id, num: m.num, title: m.title }, sub: sub && { id: sub.id, title: sub.title }, prev: this.course.stages[i - 1] && { id: this.course.stages[i - 1].id, title: this.course.stages[i - 1].title }, next: nx && { id: nx.id, title: nx.title, state: p.stages.get(nx.id)!.state }, siblings: (sub?.stages ?? [s]).map((y) => this.link(y, p.stages)) }
+    return { id, title: s.title, kind: s.kind, minutes: s.minutes, state: st.state, steps, module: { id: m.id, num: m.num, title: m.title, english: m.english }, sub: sub && { id: sub.id, title: sub.title }, prev: this.course.stages[i - 1] && { id: this.course.stages[i - 1].id, title: this.course.stages[i - 1].title }, next: nx && { id: nx.id, title: nx.title, state: p.stages.get(nx.id)!.state }, siblings: (sub?.stages ?? [s]).map((y) => this.link(y, p.stages)) }
   }
 
   async field(user: Learner, id: string): Promise<FieldView> {
     const f = this.course.fields.get(id)
     if (!f) throw new ApiError(404, 'not_found', 'This lab does not exist.')
     const passed = await this.passes(user.id), t = (await this.tally(user.id, [f.step.id])).get(f.step.id), seed = this.seed(user.id, f.step.id, t?.n ?? 0), m = this.course.modules.find((x) => x.id === f.module)!, qs = f.step.questions!
-    return { ...this.fieldLink(f, passed), intro: f.intro, how: f.how, plain: f.plain, module: { id: m.id, num: m.num, title: m.title }, others: this.fieldsOf(m.id, passed),
+    return { ...this.fieldLink(f, passed), intro: f.intro, how: f.how, plain: f.plain, module: { id: m.id, num: m.num, title: m.title, english: m.english }, others: this.fieldsOf(m.id, passed),
       step: { id: f.step.id, kind: 'field', title: f.step.title, state: passed.has(f.step.id) ? 'done' : 'open', attempts: t?.n ?? 0, best: t && { score: t.score, total: t.total }, questions: qs.map((q) => toPublic(q, seed)), passMark: passMark(qs.length, f.step.threshold) } }
   }
 
