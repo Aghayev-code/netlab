@@ -1069,5 +1069,7 @@
  "Check on some PCs whether the new prefix length has arrived. Devices with fixed addresses do not get it by themselves. They are the typical leftovers.": "Bir neçə PC-də yeni prefiks uzunluğunun gəlib-gəlmədiyini yoxlayın. Sabit ünvanlı cihazlar onu özləri almır. Tipik yaddan çıxanlar onlardır.",
  "An endless trainer": "Sonsuz məşqçi",
  "Ten tasks a day for two weeks are better than two hours before the exam. Aim for under ten seconds each.": "İki həftə, gündə on tapşırıq imtahandan əvvəlki iki saatdan yaxşıdır. Hərəsinə on saniyədən az vaxt hədəfləyin.",
- "Before every step: save the configuration, write down how you recognise success, and when you go back. “If not all three test hosts answer by 10:30 p.m., we return to the old state.” Decide this in the daytime, not at 11 p.m.": "Hər addımdan əvvəl: ayarı saxlayın, uğuru necə tanıdığınızı və nə vaxt geri qayıtdığınızı yazın. “Axşam 10:30-a qədər üç sınaq hostunun hamısı cavab verməsə, köhnə vəziyyətə qayıdırıq.” Bunu gecə saat 11-də yox, gündüz qərarlaşdırın."
+ "Before every step: save the configuration, write down how you recognise success, and when you go back. “If not all three test hosts answer by 10:30 p.m., we return to the old state.” Decide this in the daytime, not at 11 p.m.": "Hər addımdan əvvəl: ayarı saxlayın, uğuru necə tanıdığınızı və nə vaxt geri qayıtdığınızı yazın. “Axşam 10:30-a qədər üç sınaq hostunun hamısı cavab verməsə, köhnə vəziyyətə qayıdırıq.” Bunu gecə saat 11-də yox, gündüz qərarlaşdırın.",
+ "| a /24 | `10.1.1.0 0.0.0.255` |": "| bir /24 | `10.1.1.0 0.0.0.255` |",
+ "| a /27 | `10.1.1.64 0.0.0.31` |": "| bir /27 | `10.1.1.64 0.0.0.31` |"
 }

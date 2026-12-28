@@ -2,7 +2,7 @@
 import type { Dict } from '../shared/i18n.ts'
 
 type Edit = (text: string) => string
-const words = (s: string) => /[A-Za-z]{2}/.test(s.replace(/`[^`]*`/g, ''))
+const words = (s: string) => /[A-Za-z]{2}|\ba \/\d/.test(s.replace(/`[^`]*`/g, ''))
 export function mapLines(src: string, area: string, f: Edit): string {
   let code = false, input = false
   const t = (s: string) => (words(s) ? f(s) : s)
