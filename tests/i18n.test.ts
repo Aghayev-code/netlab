@@ -27,6 +27,10 @@ describe('translation', () => {
     expect(az.modules.filter((m) => !m.english).map((m) => m.id)).toEqual(done); expect(en.modules.some((m) => m.english)).toBe(false)
     expect(az.stages[0].title).not.toBe(en.stages[0].title)
   })
+  it('leaves no two answers of a question with the same text', () => {
+    const same = [...[...az.byStep.values()].map((x) => x.step), ...[...az.fields.values()].map((f) => f.step)].flatMap((s) => s.questions ?? []).filter((q) => { const t = 'options' in q ? q.options.map((o) => o.text) : 'pairs' in q ? q.pairs.map((p) => p[0]) : 'items' in q ? q.items : 'groups' in q ? q.groups.flatMap((g) => g.items) : []; return new Set(t).size < t.length })
+    expect(same.map((q) => q.prompt)).toEqual([])
+  })
   it('fits patterns to numbers and known texts, not to ordinary sentences', () => {
     const tr = translator({ '{0} of {1}': '{0} / {1}', 'Packet {0}': 'Paket {0}', 'Welcome back, {0}': 'Xoş gəldiniz, {0}', 'Data link': 'Kanal', '{0}: {1}': '{0}: {1}', ...extra })
     expect(tr('3 of 5')).toBe('3 / 5'); expect(tr('End to End')).toBeUndefined(); expect(tr('51000 to 80')).toBe('51000 → 80'); expect(tr('Structure of an IPv4 Address')).toBeUndefined()

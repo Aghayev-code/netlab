@@ -336,7 +336,7 @@ An undocumented switch has 48 ports in use. You need the port of a printer with 
 - An empty printer
 = A device is normally on one port. Constant changes mean its frames arrive by two routes.
 @practice Fill the table yourself | flow net=lan from=A to=B table=SW1
-Start with **Reset**, so that the table is empty. Then send as described.
+Start with **Clear tables**, so that the table is empty. Then send as described.
 ? After exactly one ping from A to B: how many entries does the table of SW1 have?
 + 2
 - 1 :: B has answered, so it has been learned as well.
