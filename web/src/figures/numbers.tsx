@@ -1,6 +1,10 @@
 import { Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { fmtIp, maskOf, networkOf, parseCidr, parseIp, planVlsm, splitSubnet, subnetInfo, toBinary, type SubnetInfo } from '../../../shared/ip.ts'
+import { tr } from '../i18n/index.ts'
+
+/** Preset names stand in text boxes, which the JSX translation does not reach. */
+const word = (s: string) => tr(s) ?? s
 
 type Opts = Record<string, string>
 const num = (n: number) => n.toLocaleString('en-US')
@@ -50,14 +54,14 @@ export function Split({ opts = {} }: { opts?: Opts }) {
 const SubnetTable = ({ rows, head }: { rows: [string, SubnetInfo][]; head: string }) => <div className="table-wrap tall" tabIndex={0}><table className="data"><thead><tr><th>{head}</th><th>Network</th><th>First host</th><th>Last host</th><th>Broadcast</th><th>Hosts</th></tr></thead><tbody>{rows.map(([n, r]) => <tr key={r.network + n}><td>{n}</td><td className="mono">{r.network}/{r.prefix}</td><td className="mono">{r.first}</td><td className="mono">{r.last}</td><td className="mono">{r.broadcast}</td><td>{num(r.usable)}</td></tr>)}</tbody></table></div>
 
 export function Vlsm({ opts = {} }: { opts?: Opts }) {
-  const [text, setText] = useState(opts.block ?? '192.168.10.0/24'), [needs, setNeeds] = useState(opts.needs ? opts.needs.split(',').map((x) => { const [name, h] = x.split(':'); return { name: name.replaceAll('_', ' '), hosts: +h } }) : [{ name: 'Office', hosts: 100 }, { name: 'Production', hosts: 50 }, { name: 'Management', hosts: 12 }, { name: 'Link to branch', hosts: 2 }]), c = parseCidr(text)
+  const [text, setText] = useState(opts.block ?? '192.168.10.0/24'), [needs, setNeeds] = useState(opts.needs ? opts.needs.split(',').map((x) => { const [name, h] = x.split(':'); return { name: word(name.replaceAll('_', ' ')), hosts: +h } }) : [{ name: word('Office'), hosts: 100 }, { name: word('Production'), hosts: 50 }, { name: word('Management'), hosts: 12 }, { name: word('Link to branch'), hosts: 2 }]), c = parseCidr(text)
   const plan = c ? planVlsm(c.ip, c.prefix, needs) : null, total = c ? 2 ** (32 - c.prefix) : 1, base = c ? networkOf(c.ip, c.prefix) : 0, used = plan?.rows.reduce((a, r) => a + r.subnet.total, 0) ?? 0
   const upd = (i: number, p: object) => setNeeds(needs.map((n, k) => (k === i ? { ...n, ...p } : n)))
   return (
     <div>
       <div className="controls"><label>Available block<input className="mono" value={text} maxLength={18} spellCheck={false} aria-invalid={!c} onChange={(e) => setText(e.target.value)} /></label></div>
       <div className="needs">{needs.map((n, i) => <div className="rule" key={i}><div className="field grow"><label>Network<input value={n.name} maxLength={30} onChange={(e) => upd(i, { name: e.target.value })} /></label></div><div className="field"><label>Hosts<input type="number" min={1} max={65534} value={n.hosts} onChange={(e) => upd(i, { hosts: Math.max(1, Math.min(65534, Math.trunc(+e.target.value) || 1)) })} /></label></div><button className="icon-btn" aria-label={`Remove ${n.name}`} disabled={needs.length === 1} onClick={() => setNeeds(needs.filter((_, k) => k !== i))}><Trash2 /></button></div>)}
-        <button className="btn small" disabled={needs.length >= 20} onClick={() => setNeeds([...needs, { name: `Network ${needs.length + 1}`, hosts: 10 }])}><Plus /> Add network</button></div>
+        <button className="btn small" disabled={needs.length >= 20} onClick={() => setNeeds([...needs, { name: word(`Network ${needs.length + 1}`), hosts: 10 }])}><Plus /> Add network</button></div>
       {!plan ? <p className="err">Enter a block such as 192.168.10.0/24.</p> : <>
         {plan.error && <p className="err" role="status">{plan.error}</p>}
         <div className="vlsm-bar" role="img" aria-label={`${num(used)} of ${num(total)} addresses allocated`}>{plan.rows.map((r, i) => <span key={i} style={{ left: `${((parseIp(r.subnet.network)! - base) / total) * 100}%`, width: `${(r.subnet.total / total) * 100}%` }} title={`${r.name} ${r.subnet.network}/${r.subnet.prefix}`}>{r.subnet.total / total > 0.1 ? r.name : ''}</span>)}</div>
