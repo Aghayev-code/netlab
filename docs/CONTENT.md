@@ -89,6 +89,14 @@ say why they are wrong. Azerbaijani uses one word for one thing; the same file h
 | `chainbuild` | `sends` = full, leaf, wrong; `knows` = inter; `root` = off |
 | `poolcheck` | `third` = good, fast, dead; `check` = none, tcp, http; `algo` = rr, least |
 | `sshpaths` | `kind` = J, L, R, D |
+| `frametime` | `rate` = 6/24/54/150/600/1200; `bytes` = 1500/200; `frames` = 1/8/32; `ask` = on |
+| `fouraddr` | `way` = up/down/mesh |
+| `corridorwalk` | `power` = 8–20 (steps of 3); `gap` = 20/30/45; `k`, `r` = on |
+| `sixband` | `region` = eu/us; `width` = 20–320 |
+| `eapcheck` | `method` = peap/tls; `ca` = none/public/own; `name` = on; `server` = real/selfsigned/bought |
+| `spectrum` | `on` = neighbour,microwave,camera,bluetooth; `view` = wifi/all |
+| `floorplan` | `place` = corridor/rooms; `power` = 8–20; `channels` = same/two/five; `wall` = 4/10/25; `view` = best/second/rivals |
+| `loraair` | `sf` = 7–12; `data` = 10/20/50 |
 | `httprounds` | `files` = 0–90; `rtt` = 10–300; `known` = on |
 | `dnsmsg` | `id` = query, answer, nx, referral, cut |
 | `digtree` | `glue` = old, none; `serves` = off; `second` = on |

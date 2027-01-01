@@ -54,16 +54,16 @@ An antenna of 6 dBi creates no energy, it only bundles: more in one direction, l
 + 20
 = 17 − 3 + 6.
 ? What does an antenna with 12 dBi do?
-+ It concentrates the power in one direction
-- It creates additional energy
-- It lowers the frequency
-- It encrypts the signal
+- It creates additional energy :: It only distributes what it receives.
++ It bundles the power
+- It lowers the frequency :: The transmitter determines this.
+- It encrypts the signal :: It is a piece of metal.
 = Gain through bundling.
 ? The signal becomes 10 dB weaker. What remains?
-+ A tenth of the power
-- Half
-- 90 %
-- A hundredth
+- Half of it :: That would be 3 dB.
+- 90 % of it :: 90 % is what is lost.
+- A hundredth :: That would be 20 dB.
++ A tenth
 = −10 dB = ÷ 10.
 
 == snr-link-budget | Noise, SNR and link budget | 13
@@ -109,36 +109,36 @@ In a hotel lobby, phones display full bars (−48 dBm). Pages load sluggishly. A
 + 26
 = −66 − (−92).
 ? What happens to the SNR if you change from 20 to 40 MHz?
-+ It falls by about 3 dB
-- It increases by 3 dB
-- It does not change
-- It halves in dB
+- It increases by 3 dB :: The signal does not grow, the noise does.
+- It does not change :: Twice the width collects twice the noise.
++ It falls by 3 dB
+- It halves in dB :: Half the power is 3 dB, not half the number.
 = Double the noise.
 ? A phone shows full bars, but everything is slow. What do the bars not say?
-+ How high the noise is and how busy the channel is
-- How strong the signal is
-- That the radio is switched on
-- That an access point is in range
++ How much noise there is
+- How strong the signal is :: This is the one thing they do say.
+- That the radio is switched on :: Without it there would be no bars.
+- That an access point is in range :: This is why bars appear.
 = Signal alone is only half the truth.
 @practice Calculate a budget | link band=5 d=15 env=office walls=brick:1 width=20
 Work with the calculator.
 ? What received signal results?
+- About −50 dBm :: The wall and the distance are missing here.
 + About −70 dBm
-- About −50 dBm
-- About −90 dBm
-- About −30 dBm
+- About −90 dBm :: That would be two more walls.
+- About −30 dBm :: This is what you measure right next to the device.
 = −69.5 dBm.
 ? You replace the brick wall by one of concrete. How does the signal change?
-+ It becomes 10 dB weaker
-- It becomes 3 dB weaker
-- It does not change
-- It becomes 20 dB stronger
+- 3 dB weaker :: That would be plasterboard.
+- It does not change :: Concrete absorbs more than brick.
+- 20 dB stronger :: No wall makes it stronger.
++ 10 dB weaker
 = 20 instead of 10 dB.
 ? Set the width to 80 MHz with the brick wall. What does the SNR become?
+- About 24 dB :: That is the value at 20 MHz.
+- About 30 dB :: Wider means more noise, not less.
 + About 18 dB
-- About 24 dB
-- About 30 dB
-- About 6 dB
+- About 6 dB :: The loss is 6 dB, not what remains.
 = Six decibels less, although the signal remains the same.
 
 == challenge | Challenge: a link across the courtyard | 12
@@ -148,36 +148,36 @@ Two buildings, 80 m apart, line of sight, 5 GHz, 20 MHz width. Use the calculato
 @quiz
 ? Which signal results in the first variant?
 + About −88 dBm
-- About −62 dBm
-- About −50 dBm
-- About −75 dBm
+- About −62 dBm :: The coated glass has been forgotten here.
+- About −50 dBm :: That is a value from the same room.
+- About −75 dBm :: Half of the glass is missing.
 = The coated glass alone costs 26 dB.
 ? Is that sufficient?
-+ Barely a connection, at the lowest rate
-- Yes, for video
-- Yes, for calls
-- Yes, at the highest rate
+- Yes, for video :: This takes an SNR of 25 dB.
+- Yes, for calls :: They need about −67 dBm.
+- Yes, at the highest rate :: It needs more than 35 dB.
++ No, hardly at all
 = An SNR of just under 6 dB.
 ? What signal does the second variant deliver?
+- About −85 dBm :: This is the loss by distance alone.
 + About −37 dBm
-- About −85 dBm
-- About −63 dBm
-- About −20 dBm
+- About −63 dBm :: One of the two antennas has not been added here as often as needed.
+- About −20 dBm :: This would be a few metres.
 = 20 + 14 − 85 + 14.
 ? Someone wants to mount the 14 dBi antennas indoors, behind the coated glass (one pane each). What is the result?
-+ −89 dBm: the windows eat up the whole gain
-- No difference
-- −50 dBm
-- Better, since it is dry
-= 2 × 26 dB.
+- No difference :: Each window costs 26 dB.
+- −50 dBm :: That would only be 13 dB less.
++ −89 dBm
+- Better, since it is dry :: Dry, but behind metal.
+= 2 × 26 dB: the windows eat up the whole gain.
 ? The link works in winter and becomes bad in May. What do you suspect?
-+ Leaves of a tree in the path
-- Summer time
-- Holidays
-- Warmer cables
++ Leaves in the path
+- The change to summer time :: The clock does not change the path.
+- More users during the holidays :: That would be slow, not weak.
+- Warmer cables on the roof :: This makes less than 1 dB.
 = Water in leaves absorbs radio waves.
 
-%% propagation | Propagation and Antennas | Where the signal goes.
+%% propagation | Propagation | Where the signal goes.
 == obstacles | Reflection, absorption and diffraction | 11
 @goals
 - Predict the effect of building materials
@@ -204,13 +204,16 @@ Two buildings, 80 m apart, line of sight, 5 GHz, 20 MHz width. Use the calculato
 Typical surprises: **modern windows** (vapour-deposited metal), **underfloor heating**, **mirrors**, aquariums, filing cabinets, books, foil-clad insulation behind plasterboard.
 
 The path *diagonally* through a wall is longer than straight on: at 30° through a 20 cm wall, it is 40 cm.
-### Several paths at once
-In a room, the signal arrives directly and additionally by reflection from walls. It used to be disturbing: overlapping waves cancel each other out in places. That is why moving by 5 cm sometimes helps. Modern Wi-Fi **uses** multipath propagation: with several antennas (MIMO), it sends different data over different paths. A room with reflections can thus be faster than an open field.
-### Where to put the access point?
-- In the **room** where the people are, not in the corridor. Corridors guide the signal like a pipe to the next access point.
-- On the **ceiling**, below it, not above a suspended metal ceiling.
-- Not in the cabinet, not behind the television, not next to a metal duct.
-- Not all on the same spot on each floor? For internal antennas pointing down, a slight offset is good.
+### Count the walls first
+Before anyone orders a device, a pencil is enough. Draw a line from the access point to the desk and add up what it crosses. Two brick walls are 20 dB, a hundredth of the power. One concrete ceiling is the same. If the sum exceeds about 25 dB, this place needs its own access point, whatever the brochure promises.
+
+Three mistakes occur again and again:
+
+- **Only looking at the plan from above.** The signal also travels diagonally through the ceiling, and a ceiling with a metal grid or underfloor heating counts twice.
+- **Forgetting the furniture.** A row of full filing cabinets is a metal wall that does not appear in any drawing.
+- **Calculating with 2.4 GHz.** There everything looks nicer. Calculate with the band that the devices are to use.
+
+The figures in the table are typical values, not promises: two brick walls of the same thickness can differ by 5 dB, depending on moisture and mortar. So measure one wall of the building, and correct the rest with it.
 @example The aquarium in the waiting room
 In a dental practice, the Wi-Fi works everywhere except at the reception desk, three metres from the access point. Between them stands a 400-litre aquarium. Water absorbs practically everything at 5 GHz. Moving the access point by two metres solves the problem that had led to the purchase of a “stronger” device beforehand.
 @check
@@ -221,28 +224,112 @@ In a dental practice, the Wi-Fi works everywhere except at the reception desk, t
 + Metal cabinet
 = The denser and more conductive, the worse.
 ? Why is the reception often so bad outside a modern office building with an access point at the window?
-+ Coated glass reflects radio waves
-- The air outside is too cold
-- Glass amplifies the noise
-- The access point recognises the building
+- The air outside is too cold :: The temperature hardly matters.
+- Glass amplifies the noise :: A pane cannot amplify anything.
++ The coated glass reflects
+- The access point sees the building :: It does not know where it hangs.
 = Around 25 to 30 dB.
-? What does MIMO use reflections for?
-+ To transmit several data streams simultaneously by different paths
-- To save power
-- To increase the frequency
-- To encrypt
-= What used to be interference is now capacity.
+? A line from the access point to the desk crosses two brick walls and a filing cabinet. What do you plan?
+- Twice the transmit power for this one :: That is 3 dB. More than 40 are missing.
++ Another access point near the desk
+- A change to the 6 GHz band for more speed :: Walls stop it even more.
+- Nothing, two walls are no problem for Wi-Fi :: Together it is at least 40 dB.
+= 20 dB for the walls, and the cabinet swallows almost everything.
 
-== antennas-fresnel | Antennas and outdoor links | 12
+
+== multipath-placement | Several paths, one place | 12
 @goals
+- Explain why a few centimetres can change the reception
+- Use reflections as an advantage
+- Choose a place for an access point and justify it
+@terms
+- Fading: the signal varies because several waves add up or cancel each other out
+- Diversity: two antennas, the better one is used
+@theory
+### Several paths at once
+In a room, the signal arrives directly and additionally by reflection from walls. It used to be disturbing: overlapping waves cancel each other out in places. That is why moving by 5 cm sometimes helps. Modern Wi-Fi **uses** multipath propagation: with several antennas (MIMO), it sends different data over different paths. A room with reflections can thus be faster than an open field.
+### Where to put the access point?
+- In the **room** where the people are, not in the corridor. Corridors guide the signal like a pipe to the next access point.
+- On the **ceiling**, below it, not above a suspended metal ceiling.
+- Not in the cabinet, not behind the television, not next to a metal duct.
+- Not exactly above each other on every floor: a slight offset reduces mutual interference.
+### Try the place before you drill
+Theory rules places out, a test decides between those that remain. Put the access point on a ladder or a tripod at the planned height, connect it with a long cable, and walk the area with a phone:
+
+1. Note the signal at the five most important places, not everywhere.
+2. Turn round once at every place. Your own body costs 3 to 6 dB, and the worse value counts.
+3. Move the device by two metres and repeat. If the values jump by 10 dB, something metallic is in the way.
+
+Single values fluctuate by 5 dB because of **fading**, even if nobody moves. So never compare two places by one look at the display: wait ten seconds and take the average.
+@example The beautiful corridor
+An office hangs four access points in the corridor, in a straight line, because the cables were already there. In the corridor, everyone measures −45 dBm. At the desks behind the doors it is −74, and the four devices hear each other so loudly that they take turns. Two of them move into the large offices, the other two stay. The corridor now has −58, the desks −59, and nobody has bought anything.
+@check
+? What does MIMO use reflections for?
+- To save power :: More antennas need more power.
+- To increase the frequency :: It stays the same.
+- To encrypt the data :: This is the job of WPA.
++ For several streams at once
+= What used to be interference is now capacity.
+? You move the phone by 5 cm, and the signal improves by 8 dB. What was the reason?
+- The access point has turned up its power :: It does not notice such a small movement.
+- The phone has changed to another band :: Then the network name or channel would show it.
++ Waves cancelled each other out there
+- The air is thinner there :: Air plays no part over such distances.
+= Fading. Half a wavelength at 5 GHz is not even 3 cm.
+? Which place is best for the access point of an open-plan office?
++ On the ceiling above the desks
+- In the corridor, where the cable already ends :: Then the wall is in between, and the corridor has the best signal.
+- Above the suspended metal ceiling, out of sight :: The metal shields it.
+- In the server cabinet with the switch :: That is a metal box.
+= Free view down to the people.
+
+== challenge | Challenge: three floors of an old house | 11
+@text
+A house from 1905 with three floors, used by a notary. Walls: brick, 10 dB. Ceilings: wooden beams with filling, 12 dB. In the staircase there is a lift with a steel shaft. The router stands on the ground floor in the cabinet of the electrical installation. Complaints come from the second floor and from the small office behind the lift. Measured at 5 GHz: router room −40 dBm, first floor above it −68, second floor −84, office behind the lift −88.
+@quiz
+? What do you change first, since it costs nothing?
+- The name of the network :: The name has no influence on the signal.
++ Take the router out of the cabinet
+- The passphrase, as it may be too long :: It is only used when joining.
+- Increase the channel width to 160 MHz :: This lowers the SNR by another 9 dB.
+= A cabinet with metal doors can cost 15 dB and more.
+? Out of the cabinet, everything improves by 12 dB. Is the second floor then fit for calls (−67 dBm)?
+- Yes, since 12 dB are sixteen times the power :: That is correct, but it is not enough here.
+- Yes, as it is now as good as the first floor was :: The first floor had −68.
+- No, and it has become worse than before :: The value has risen.
++ No, −72 dBm is still too weak
+= −84 + 12 = −72. Five decibels are missing.
+? Why is the office behind the lift so bad?
++ The steel shaft lets almost nothing through
+- The motor of the lift jams the 5 GHz band :: Then it would only be bad while the lift is moving.
+- The office has too few sockets for devices :: Sockets have nothing to do with it.
+- The distance is greater than 100 metres :: The house is not that large.
+= Metal reflects. The signal only arrives by detours.
+? You may lay one cable. Where does the second access point go?
+- Next to the router on the ground floor :: Then both cover the same place.
+- Into the lift, as it reaches every floor :: A steel box is the worst of all places.
++ To the second floor, in the middle
+- Into the garden, aimed at the windows :: Windows and walls would have to be crossed again.
+= Where the signal is missing and people work.
+? How do you check afterwards whether it has helped?
+- Count the bars on one phone in the corridor :: Bars are coarse, and nobody works there.
+- Wait and see whether anyone complains :: This is how the problem arose.
++ Measure again at the same places
+- Read the data sheet of the new device again :: It does not know your walls.
+= Before and after, same place, same device.
+
+%% antennas | Antennas | Give the signal a direction.
+== patterns-polarisation | Gain, patterns and polarisation | 13
+@goals
+- Read a radiation pattern from above and from the side
 - Choose between omnidirectional and directional antennas
-- Calculate the Fresnel zone
-- Plan an outdoor link
+- Explain why turning an antenna can cost 20 dB
 @terms
 - Omnidirectional antenna: radiates evenly to all sides, flat above and below
 - Patch / sector antenna: 60 to 120° to the front
 - Dish: a few degrees, for point-to-point links
-- Fresnel zone: ellipsoid between sender and receiver that should be free
+- Main lobe: direction in which an antenna sends most
+- Polarisation: plane in which the wave oscillates, vertical or horizontal
 @theory
 ### Shapes
 | Antenna | Gain | Shape | Use |
@@ -253,6 +340,57 @@ In a dental practice, the Wi-Fi works everywhere except at the reception desk, t
 | Dish | 20–30 dBi | beam of 5–10° | building to building |
 
 The doughnut has a hole: directly *above and below* a rod antenna the signal is weak. A router with vertical antennas therefore serves its own floor well and the one above badly.
+### Gain is taken from somewhere
+An antenna distributes the same power differently. So the gain always has a price, and it is called **angle**:
+
+| Gain | Typical opening angle | Consequence |
+|---|---|---|
+| 2 dBi | 360° around, 75° high | serves the room, also below |
+| 8 dBi omni | 360° around, 15° high | far, but flat: nothing below the mast |
+| 14 dBi | 30° | must be aimed by hand |
+| 24 dBi | 7° | moves out of alignment in a storm |
+
+An omnidirectional antenna with “more gain” on a tall pole therefore often makes things *worse* for the people directly below it. The manufacturer’s data sheet shows two pictures: the pattern from above (azimuth) and from the side (elevation). The second is the one that is usually forgotten.
+
+Gain works in **both directions**: an antenna that sends better towards the laptop also hears the laptop better. That is why an antenna is a fairer improvement than more transmit power.
+### Polarisation: both must lie the same way
+A radio wave oscillates in a plane. If one antenna stands upright and the other lies flat, hardly anything arrives on a clear line of sight: **20 dB and more** are lost. Indoors, reflections turn the wave, and only 3 to 6 dB remain of the loss.
+
+Three consequences:
+
+- The rods of a router do not all have to point upwards. One vertical and one tilted one serve phones that are held at an angle.
+- For a link between two roofs, the same polarisation must be set on both ends.
+- Modern outdoor devices use both planes at once and send a stream of their own on each. This gives twice the speed, even without reflections.
+@example The link that lay on its side
+After a storm, a technician mounts one of two outdoor devices again. Alignment: perfect. Signal: −79 dBm instead of −58. He turns the dish left and right for an hour. A colleague looks up with binoculars: the device has been mounted turned by 90 degrees, as the clamp fitted better that way. Turned back: −58. The 21 dB were pure polarisation.
+@check
+? A tall mast gets an omnidirectional antenna with 8 instead of 2 dBi. What do the people right below it notice?
+- Four times the signal, as with everyone else :: The gain only applies near the horizontal.
++ Their signal becomes weaker
+- Nothing, the gain only affects the upload :: It works in both directions.
+- The antenna needs a different channel :: The pattern does not change the frequency.
+= The pattern becomes flatter, and its hole is directly below.
+? Why is a better antenna often preferable to more transmit power?
+- It creates additional energy by itself :: It only distributes what it gets.
+- It makes the encryption unnecessary :: These are two different things.
++ It also hears better
+- It works without any alignment at all :: The more gain, the more precisely it must be aimed.
+= Gain counts in both directions, power only in one.
+? One of two rooftop devices has been mounted turned by 90 degrees. What do you measure?
++ Around 20 dB less signal
+- Exactly half, as half of the wave fits :: The loss is far greater with a clear view.
+- The same signal, but a higher noise level :: The noise does not change.
+- Nothing unusual, radio waves have no direction :: They oscillate in a plane.
+= Cross-polarisation. Alignment alone does not solve it.
+
+== propagation/antennas-fresnel | Outdoor links | 14
+@goals
+- Calculate the Fresnel zone
+- Plan an outdoor link
+- Calculate the budget of a link between two buildings
+@terms
+- Fresnel zone: ellipsoid between sender and receiver that should be free
+@theory
 ### Line of sight is not enough
 A radio wave needs space around the line of sight: the first **Fresnel zone**. Its radius in the middle:
 
@@ -272,6 +410,19 @@ At least **60 %** of it must be free. So for 1 km, 2.2 m above the roof in betwe
 5. Align with a measurement: first horizontally, then vertically, maximum of the *main* lobe, not of a side lobe.
 
 Alternatives: 60 GHz (1–10 Gbit/s, short, sensitive to rain), licensed microwave (guaranteed frequency), and fibre, whenever it is possible.
+### Calculating the whole link
+Two halls, 600 m apart, 5.5 GHz, both devices 13 dBm and 16 dBi (together 29 dBm, just below the limit of 30):
+
+```
+loss by distance:   20·log10(5500) − 27.55 + 20·log10(600)  = 102.8 dB
+received:           13 + 16 − 102.8 + 16                    = −57.8 dBm
+needed for 80 MHz at a good rate                            = −68 dBm
+reserve                                                     = 10.2 dB
+```
+
+Ten decibels are too little for rain, ice and an antenna that has moved. Three ways to more reserve, without a single dB of transmit power: 40 instead of 80 MHz (+3 dB), a larger antenna **on the receiving side** (it counts when receiving, while the transmit power there is reduced in return), or a shorter path from a better roof.
+
+Afterwards, write the value of the first sunny day on the device. If it is 6 dB lower in a year, you know that something has changed before anyone complains.
 @example Good at night, bad during the day
 A link over 800 m between two warehouses loses its connection on weekdays from 7 to 16 o’clock. The line of sight is clear. In between is a lorry park. Fresnel radius: 3.3 m, 60 % of it 2 m; the lorries reach to 1 m below the line. Only when they are parked there does the signal drop by 15 dB. Raising both masts by 2 m solves it.
 @check
@@ -279,55 +430,61 @@ A link over 800 m between two warehouses loses its connection on weekdays from 7
 + 5.2
 = 8.66 × √(2/5.5) = 5.22.
 ? What fraction of the first Fresnel zone should be free?
+- About 10 % :: Then most of the energy is bent away.
 + At least 60 %
-- 10 %
-- Exactly 100 %
-- 0 %, the line of sight is sufficient
+- Exactly 100 % :: That would be nice, but it is not necessary.
+- 0 %, sight is sufficient :: The wave needs space around the line.
 = Otherwise loss by diffraction.
 ? A dish with 25 dBi, permitted EIRP 30 dBm. How much transmit power is allowed?
+- 30 dBm :: Then 55 would be radiated.
+- 55 dBm :: This is the sum, not the difference.
+- 25 dBm :: This is the gain of the antenna.
 + 5 dBm
-- 30 dBm
-- 55 dBm
-- 25 dBm
 = 30 − 25, cable losses not included.
+? A link has 10 dB of reserve. What gives more without more radiated power?
+- 160 instead of 80 MHz :: This costs another 3 dB.
+- A longer cable to the antenna :: Every metre of cable costs something.
++ A narrower channel
+- A lower mast, closer to the ground :: Then the Fresnel zone is no longer free.
+= Half the width, half the noise, 3 dB more.
 
 == challenge | Challenge: a warehouse with metal shelves | 11
 @text
 Warehouse: 120 × 60 m, ceiling 11 m, 14 rows of metal shelves, 9 m high, filled with drinks. Forklifts with scanners (small data, but no interruption while driving). Outside: a gatehouse 250 m away without a cable; in between a hedge 2 m high, both roofs 5 m high.
 @quiz
 ? How do the shelves act?
-+ Each aisle is almost a radio cell of its own
-- They amplify the signal
-- They have no effect
-- They only disturb 2.4 GHz
-= Metal and liquids.
+- They amplify the signal :: Metal reflects, it does not amplify.
+- They have no effect :: Water and metal are the worst obstacles.
++ Like walls between aisles
+- They only disturb 2.4 GHz :: 5 GHz suffers even more.
+= Each aisle is almost a radio cell of its own.
 ? Which solution suits the aisles?
-+ Directional antennas at the end or above the aisle, pointing along it
-- One strong access point in the middle
-- Omnidirectional antennas above the shelves
-- Access points outside
++ Directional antennas along the aisles
+- One strong access point in the middle of the hall :: It reaches two aisles at most.
+- Omnidirectional antennas above all the shelves :: The signal then runs along the ceiling.
+- Access points outside, aimed at the building :: There is a wall in between as well.
 = The beam follows the free path.
 ? Omnidirectional antennas at a height of 11 m: what is the problem?
-+ The signal spreads far across the top, and little arrives on the floor
-- The antennas become too warm
-- Forklifts drive into them
-- There is no problem
+- The antennas become too warm :: Not at 20 dBm.
+- Forklifts drive into them :: They hang above everything.
+- There is no problem :: Look at the pattern from the side.
++ Too little arrives on the floor
 = Flat doughnut: antennas for high ceilings radiate downwards.
 ?input Fresnel radius for the gatehouse link at 5.5 GHz and 0.25 km in metres (one decimal place)?
 + 1.8
 = 8.66 × √(0.25/5.5).
 ? Is the hedge a problem?
-+ No, there are 3 m of space and 60 % of the radius are about 1.1 m
-- Yes, it must be removed
-- Yes, since the line of sight is blocked
-- Only in winter
-= But keep an eye on its growth.
+- Yes, it must be removed :: It is 3 m below the line.
++ No, there is enough space
+- Yes, the line of sight is blocked :: The roofs are 5 m high.
+- Yes, but only in winter :: If at all, then with leaves in summer.
+= 3 m of space, and 60 % of the radius are about 1.1 m. But keep an eye on its growth.
 ? What matters most to the scanners?
-+ Continuous coverage and fast roaming
-- 160 MHz channels
-- The highest data rate
-- Wi-Fi 7
-= Small amounts of data, no interruption.
+- Channels with a width of 160 MHz :: They send a few bytes.
+- The highest possible data rate :: A barcode is tiny.
++ Coverage without gaps
+- Access points with Wi-Fi 7 :: Old scanners do not benefit from it.
+= Small amounts of data, fast roaming, no interruption.
 
 %% wifi-standards | 802.11 Standards | From b to be.
 == generations | Generations and names | 11
@@ -368,23 +525,23 @@ Wi-Fi 6 is not primarily *faster* for one device, but **better for many**: small
 A customer complains: “I bought AX6000 and only get 480 Mbit/s!” Laptop: Wi-Fi 6, two streams, 80 MHz, one room further on: PHY rate 865 Mbit/s. 480 to 550 of these are a very good value. In addition, their internet line has 500 Mbit/s. There is no fault, just a big number on a box.
 @check
 ? Which generation introduced the 6 GHz band?
+- Wi-Fi 5 :: It only knows 5 GHz.
+- Wi-Fi 4 :: 2.4 and 5 GHz.
+- 802.11g :: Only 2.4 GHz, 54 Mbit/s.
 + Wi-Fi 6E
-- Wi-Fi 5
-- Wi-Fi 4
-- 802.11g
 = The letter E stands for “extended”.
 ? A client reports a PHY rate of 866 Mbit/s. Which throughput is realistic?
-+ About 500 to 600 Mbit/s
-- 866 Mbit/s
-- 1,732 Mbit/s
-- 87 Mbit/s
+- 866 Mbit/s :: The overhead is missing.
++ About 550 Mbit/s
+- 1,732 Mbit/s :: The rate already contains both streams.
+- 87 Mbit/s :: Then something would be wrong.
 = 30 to 40 % overhead.
 ? What does “AX6000” mean for a phone?
-+ Little: the phone only uses one band and usually two streams
-- It gets 6,000 Mbit/s
-- It has 6,000 m of range
-- 6,000 devices may connect
-= Sum of all bands and streams.
+- It gets 6,000 Mbit/s :: This is the sum of all bands.
+- It has 6,000 m of range :: The number has nothing to do with metres.
++ Hardly anything
+- 6,000 devices may connect :: A few hundred at most.
+= The phone only uses one band and usually two streams.
 
 == modern-techniques | MIMO, OFDMA and old clients | 12
 @goals
@@ -424,23 +581,81 @@ Remedy: disable rates below 12 (or 24) Mbit/s, no more than three or four SSIDs.
 A school has the SSIDs Teachers, Pupils, Guests, Admin, Printers, Beamer and Test. At any point, six access points are audible in 2.4 GHz, basic rate 1 Mbit/s. A measurement shows 78 % channel use *with nobody working*. After reducing to three SSIDs and a minimum rate of 12 Mbit/s: 5 %. No device had to be bought.
 @check
 ? What does OFDMA do?
-+ It divides a transmission among several clients
-- It doubles the transmit power
-- It encrypts management frames
-- It connects two access points
++ It divides the channel among clients
+- It doubles the transmit power of the device :: The law would not permit this.
+- It encrypts the management frames :: That is PMF.
+- It connects two access points by radio :: That is mesh.
 = Many small packets at once.
 ? Why should there be few SSIDs?
-+ Each one sends its own beacons at the lowest rate
-- Clients can only read three
-- Each needs an IP address
-- They confuse the switch
-= Airtime without benefit.
+- Clients can only read three names :: They show dozens.
+- Each needs an IP address :: An SSID has none.
+- They confuse the switch :: It only sees VLANs.
++ Each costs airtime
+= Each one sends its own beacons at the lowest rate.
 ? The reception in the last office is weak. Will a Wi-Fi 7 access point in the same place solve it?
-+ Hardly, the loss by distance and walls remains
-- Yes, always
-- Yes, since 6 GHz reaches further
-- Yes, because of 4096-QAM
-= The highest rates in particular need a very good signal.
+- Yes, always :: The signal has the same way to go.
++ Hardly
+- Yes, since 6 GHz reaches further :: It reaches less far.
+- Yes, because of 4096-QAM :: This needs an excellent signal.
+= The loss by distance and walls remains, and the highest rates in particular need a very good signal.
+
+== ax-be-clients | Wi-Fi 6, 6E and 7 in detail | 14
+@goals
+- Say what 802.11ax changed and for whom
+- Explain the new functions of 802.11be without advertising language
+- Check what your clients can do before you buy access points
+@terms
+- BSS colour: number in the preamble that marks the own cell
+- Resource unit: slice of a channel that one client gets with OFDMA
+- MLO: Multi-Link Operation, one connection over two bands at once
+- Puncturing: leaving out a disturbed part of a wide channel
+@theory
+### 802.11ax: order in the crowd
+Earlier generations mainly raised the speed for one client. 802.11ax (Wi-Fi 6) takes care of the crowd:
+
+- **OFDMA in both directions.** The access point sends a *trigger frame*: “You take slice 1, you slice 2, now.” For the first time, clients do not have to fight for every small packet.
+- **BSS colour.** If a frame carries the colour of a neighbouring cell and arrives weakly, the device may transmit all the same.
+- **Longer symbols** (12.8 instead of 3.2 µs). They cope better with reflections, especially outdoors.
+- **Target Wake Time** for devices with a battery.
+
+The catch: all of this only works **between Wi-Fi 6 devices**. An old laptop takes its turns as before, and everybody waits.
+### 802.11be: wider, denser, twice
+| New in Wi-Fi 7 | Brings | Only if |
+|---|---|---|
+| 320 MHz | twice the rate | 6 GHz, a few metres, hardly any neighbours |
+| 4096-QAM | 20 % more | SNR above about 40 dB: same desk |
+| **MLO** | shorter waiting times, no gap when a band is disturbed | both sides support it |
+| Puncturing | a wide channel stays usable next to a radar or neighbour | both sides support it |
+
+For an office, MLO is the interesting line: a packet takes whichever band is free at the moment. The record speeds on the box come from 320 MHz and 4096-QAM.
+### Ask the clients first
+An access point can only offer as much as the other side understands. So before buying, take an inventory:
+
+- **Radio**: which generation, which bands, how many streams? Many phones and scanners have one or two.
+- **Operating system**: 6 GHz requires Windows 11, Wi-Fi 7 requires version 24H2. With Windows 10, even the newest card stays at 5 GHz.
+- **Security**: 6 GHz and the new functions of Wi-Fi 7 demand WPA3. An SSID that only offers WPA2 does not appear there.
+- **Wires**: a fast access point needs a 2.5 Gbit/s port and more PoE (often 802.3at or bt). With too little power, it switches off a radio without asking.
+@example Forty new access points, nothing new
+An insurance company replaces 40 access points by Wi-Fi 7 models. The evaluation after two weeks: 0 clients at 6 GHz. Three reasons, one behind the other. The SSID only permits WPA2, so the 6 GHz radio does not offer it. The switches only supply 15 W, so this radio is switched off anyway. And 260 of 300 laptops still run Windows 10. The devices were not wrong, only the order.
+@check
+? A new access point offers 6 GHz, but the laptop does not show this network. What do you check first?
+- Whether the DHCP server has a free address :: It is only asked after joining.
++ Card, operating system and WPA3
+- Whether the laptop is in the domain of the company :: This plays no part for the list of networks.
+- Whether the access point was restarted recently :: Then the other bands would be missing too.
+= All three must fit, or the band stays invisible.
+? What does Multi-Link Operation do for a video call?
+- It doubles the picture resolution :: The application decides on that.
+- It makes the encryption unnecessary :: On the contrary, it demands WPA3.
+- It reserves a channel for this one device :: The air remains shared.
++ Packets take the band that is free
+= Shorter waits, and a disturbance in one band is not noticed.
+? A hall has Wi-Fi 6 access points, but all scanners are from 2012. What does OFDMA achieve there?
++ Nothing, the scanners cannot do it
+- Twice the range for each of the scanners :: It divides the channel, it does not extend the reach.
+- Faster scanning, as the access point translates :: Both sides must master it.
+- Longer battery life for all the scanners :: For this, they would have to know Target Wake Time.
+= New functions need new clients.
 
 == challenge | Challenge: will an upgrade help? | 11
 @text
@@ -457,35 +672,35 @@ Access points connected by:              1 Gbit/s
 ```
 @quiz
 ? What is the bottleneck for most complaints?
+- The Wi-Fi standard :: It manages 310 Mbit/s.
+- The switch ports :: They have 1 Gbit/s.
 + The internet line
-- The Wi-Fi standard
-- The switch ports
-- The SNR
+- The distance to the access points :: The SNR is good everywhere.
 = 46 of 50 Mbit/s, while 310 are possible internally.
 ? Which figure proves that Wi-Fi is not limiting?
-+ 310 Mbit/s to the internal server
-- 131 clients
-- 71 % at 2.4 GHz
-- 1 Gbit/s at the port
+- 131 clients in total :: This says nothing about speed.
+- 71 % use at 2.4 GHz :: This is rather a problem.
+- 1 Gbit/s at the port :: That is the cable, not the air.
++ 310 Mbit/s internally
 = Same radio link, different destination.
 ? What would Wi-Fi 7 change for the Internet speed?
 + Nothing
-- It would double
-- It would increase to 300 Mbit/s
-- It would drop
+- It would double :: The line has 50 Mbit/s.
+- It would rise to 300 Mbit/s :: This is already reached internally.
+- It would drop :: There is no reason for this.
 = The line remains the same.
 ? What should be done with 2.4 GHz?
-+ Move capable clients to 5 GHz, reduce SSIDs and low rates
-- Increase the power
-- Use 40 MHz channels
-- Add more access points in 2.4 GHz
-= It relieves the narrow band.
+- Increase the transmit power :: Then even more devices stay there.
+- Use channels of 40 MHz :: There is no room for this.
++ Relieve it: fewer SSIDs and devices
+- Add more access points in this band :: The three channels remain three.
+= Move capable clients to 5 GHz, disable low rates.
 ? What do you recommend first?
-+ A faster internet line and tidying up 2.4 GHz
-- Buying Wi-Fi 7
-- Replacing all laptops
-- Wired connections only
-= Costs a fraction and hits the cause.
+- Buying Wi-Fi 7 access points :: The line stays full.
++ A faster internet line
+- Replacing all the laptops at once :: They already reach 310 Mbit/s.
+- Wired connections for everyone :: They would share the same line.
+= And tidy up 2.4 GHz. This costs a fraction and hits the cause.
 
 %% channels | Bands and Channel Planning | Sharing the spectrum.
 == bands-and-width | Channels, bands and width | 13
@@ -530,36 +745,36 @@ In the dense office, 20 or 40 MHz brings *more total throughput*, since neighbou
 An open-plan office with 14 access points is set to 80 MHz “for maximum speed”. There are four such channels, so three to four access points in hearing distance share each one. Channel use 65 %, calls stutter. With 20 MHz, there is a separate channel for each access point. The displayed rate of a laptop drops from 866 to 173 Mbit/s, the measured total throughput triples, calls are clean.
 @check
 ? Your neighbours use channels 1 and 6. Which do you choose at 2.4 GHz?
+- 3 :: It disturbs both.
+- 8 :: It overlaps with 6.
+- 4 :: It lies right between both.
 + 11
-- 3
-- 8
-- 4
 = The only one without overlap.
 ? What is worse: another access point on the same channel, or on an overlapping one?
+- On the same one :: They hear each other and take turns.
 + On an overlapping one
-- On the same one
-- Both the same
-- Neither disturbs
+- Both are equally bad :: Taking turns is better than noise.
+- Neither of them disturbs :: Both cost throughput.
 = Noise instead of taking turns.
 ? 14 access points in one large office. Which width at 5 GHz?
+- 80 MHz :: There are only four such channels.
+- 160 MHz :: Two channels for 14 devices.
 + 20 or 40 MHz
-- 80 MHz
-- 160 MHz
-- 320 MHz
+- 320 MHz :: It does not exist at 5 GHz.
 = Reuse beats peak speed.
 @practice Three access points | channels ch=1,4,8
 Change the channels until no overlap is displayed.
 ? Which combination is free of overlaps?
 + 1, 6, 11
-- 1, 4, 8
-- 2, 6, 10
-- 3, 6, 9
+- 1, 4, 8 :: Only three and four apart.
+- 2, 6, 10 :: Four apart, five are needed.
+- 3, 6, 9 :: Three apart.
 = At least 5 channels apart.
 ? Set the width to 40 MHz with 1, 6, 11. What happens?
-+ All neighbours overlap
-- Nothing changes
-- The overlap disappears
-- Channel 6 is switched off
+- Nothing changes :: Each signal is now twice as wide.
+- The overlap disappears :: It only arises now.
+- Channel 6 is switched off :: No device does this.
++ Neighbours overlap
 = There is no room for 40 MHz at 2.4 GHz.
 
 == dfs-and-regulation | DFS, power and automatic planning | 11
@@ -594,62 +809,277 @@ Target: about the power of the clients (10–15 dBm at 5 GHz), and 2.4 GHz about
 Controllers measure the neighbours and distribute channels and power by themselves. Good for most, if you set limits: permitted channels, minimum and maximum power, changes only at night. Without limits, the system sometimes reacts in the middle of the day to a microwave oven. For stationary, critical environments (hospital, production), a fixed plan after a survey.
 
 **Country setting**: always choose the right one. It determines channels and power. A “trick” with a foreign country is illegal and can disturb air-traffic control.
+### 6 GHz has its own rules
+No radar, no old devices, but licensed microwave links that must not be disturbed. Hence three classes:
+
+| Class | Where | Europe | USA |
+|---|---|---|---|
+| Low power indoor | only inside buildings, mains-powered | 23 dBm | 30 dBm |
+| Very low power | everywhere, for instance a phone | 14 dBm | 14 dBm |
+| Standard power | outdoors too, after asking a database (AFC) | not yet | 36 dBm |
+
+The values are radiated power (EIRP). They still change; before planning, look at the authority of your country.
+
+With up to 59 channels, searching would take seconds. So there are **preferred scanning channels** (PSC): every fourth one. If a 6 GHz access point uses such a channel as its primary one, clients find it quickly. They find it even faster when the same access point mentions it in its 5 GHz beacon. That is why a network with *only* 6 GHz is often found late or not at all.
+
+::sixband region=eu width=80 | Set 320 MHz. How many channels remain in Europe, and how many in the USA?
 @example Every day at 11:20
 A company at the seaport loses its Wi-Fi for a few seconds at around 11:20 every day. Log: `radar event, channel 120 → 36`. At this time, a ferry with its ship’s radar passes by. As the replacement channel is always 36, all six access points land on the same one and remain there until the night. Solution: channels 116–128 excluded, different replacement channels.
 @check
 ? An access point changes its channel suddenly in the middle of the day; log: “radar detected”. What is the reason?
-+ DFS: it must give way to radar
-- A user has changed the settings
-- The power supply is weak
-- An attack
-= Mandatory by law.
+- A user has changed the settings :: The log would name them.
++ It gives way to radar
+- The power supply is weak :: Then it would restart.
+- It is under attack :: The log says something else.
+= DFS: mandatory by law.
 ? What happens if all access points send at maximum power?
-+ Cells overlap more, and clients stick to distant access points
-- Total throughput rises
-- Clients become faster at sending
-- The noise disappears
-= Loud is not good.
+- Total throughput rises :: Louder cells share the channel.
+- Clients become faster at sending :: Their own power stays the same.
++ Cells overlap more
+- The background noise disappears :: It is added to.
+= And clients stick to distant access points.
 ? Why should 2.4 GHz send with less power than 5 GHz?
-+ So that clients prefer 5 GHz
-- To save electricity
-- Because of radar
-- Because 2.4 GHz is prohibited
++ Clients then prefer 5 GHz
+- It saves a lot of electricity :: It is less than one watt.
+- Radar also uses this band :: Radar is at 5 GHz.
+- 2.4 GHz is prohibited indoors :: It is permitted everywhere.
 = Otherwise 2.4 GHz always looks stronger.
+? Why should a 6 GHz access point use one of the preferred scanning channels?
+- Only there may it send with more power :: The power depends on the class, not on this.
+- The other channels belong to the radar :: At 6 GHz there is no radar rule.
++ Clients search there first
+- Encryption only works on these channels :: WPA3 applies on all of them.
+= Otherwise it takes long to find it, or it is not found at all.
+@practice Plan a floor | floorplan place=corridor power=14 channels=two wall=10
+First with brick walls, then with fire doors and tiled bathrooms, as in a hotel.
+?input Brick walls, five in the corridor, 14 dBm, two channels alternating. What percentage of the rooms share their channel? Then set five different channels: what percentage remains? (enter the second value)
++ 0
+= More channels solve this without moving a single device.
+? Now walls with 25 dB. What is better than turning the corridor devices up to 20 dBm?
+- All of them on the same channel :: Then they also take turns.
++ Ten quiet ones in the rooms
+- Turning them down to 8 dBm instead :: Then not a single room is fit for calls.
+- Two channels instead of the five :: The channels do not make a wall thinner.
+= At 20 dBm, about 58 % of the rooms are reached. With ten devices in the rooms, 8 dBm are enough for all.
+? Why not simply always ten access points with the highest power?
+- The switch can only manage five at once :: This is not where the limit lies.
+- Their antennas would become too hot :: They are built for it.
+- The law only permits five on each floor :: There is no such rule.
++ With thin walls they share channels
+= Set 4 dB and 20 dBm: some rooms share their channel again.
 
 == challenge | Challenge: twelve access points, three floors | 12
 @text
 Office block: three floors, four access points each (A–D in a row, spacing 15 m). Ceilings: concrete (20 dB at 5 GHz, 13 dB at 2.4 GHz). Available at 5 GHz: channels 36, 40, 44, 48, 100, 104, 108, 112 (20 MHz). An airport weather radar uses 5,600–5,650 MHz (channels 120–128). 2.4 GHz is only needed for old scanners on the ground floor.
 @quiz
 ? Which plan suits a floor at 5 GHz?
-+ 36, 100, 44, 108: all different
-- 36, 36, 36, 36
-- 36, 40, 36, 40 with 40 MHz width
-- 116, 120, 124, 128
-= Four access points, four channels.
+- 36, 36, 36, 36 :: Then all four take turns.
+- 36, 40, 36, 40 at 40 MHz width :: 36 and 40 together are one such channel.
++ 36, 100, 44, 108
+- 116, 120, 124, 128 :: This is where the weather radar is.
+= Four access points, four different channels.
 ? What applies to the access point directly above?
-+ It gets one of the other four channels
-- It gets the same channel
-- It must be switched off
-- It uses 160 MHz
-= Although concrete attenuates, 20 dB are not enough for the direct neighbour.
+- It gets the same channel :: 20 dB of concrete are not enough.
++ It gets another channel
+- It must be switched off :: Then the floor above has a hole.
+- It uses a width of 160 MHz :: Then not a single channel would be left.
+= One of the other four, so that the direct neighbour is not disturbed.
 ? Would 40 MHz be possible?
-+ Yes, 4 channels of 40 MHz: enough per floor, but then the floors above and below share them
-- No, never
-- Yes, without any consequences
-- Only at 2.4 GHz
-= A trade-off: 20 MHz is the calmer choice.
+- No, never with twelve devices :: There are four such channels.
+- Yes, without any consequences :: The floors then share them.
+- Only at 2.4 GHz :: That is where it is impossible.
++ Yes, but floors share
+= Four channels of 40 MHz are enough for one floor. 20 MHz is the calmer choice.
 ? What do you do with 2.4 GHz?
-+ Ground floor: only two or three radios, channels 1, 6, 11; other floors: off
-- All twelve radios on channel 6
-- All at maximum power
-- 40 MHz for the scanners
-= You do not need to use every radio.
++ Switch most radios off
+- All twelve radios on channel 6 :: Then all twelve take turns.
+- All twelve at maximum power :: Three channels for twelve loud devices.
+- 40 MHz so that the scanners are faster :: They send a few bytes.
+= Only two or three on the ground floor, on 1, 6 and 11. You do not need to use every radio.
 ? Why do you exclude channels 116–128?
-+ Because of the nearby weather radar
-- They do not exist
-- They are reserved for 2.4 GHz
-- They are slower
+- They do not exist in Europe :: They do exist, with DFS.
+- They are reserved for 2.4 GHz :: They are at 5.6 GHz.
++ Weather radar nearby
+- They are slower than the others :: All are equally fast.
 = 116 is adjacent and affected at greater width.
+
+%% wifi-frames | Wi-Fi Frames | Who says what on the air.
+== frame-types | Three kinds of frames | 14
+@goals
+- Distinguish management, control and data frames
+- Say which address stands in which field
+- Explain why every frame is confirmed
+@terms
+- Management frame: organises the cell: beacon, authentication, association
+- Control frame: short and without content: ACK, RTS, CTS
+- Data frame: carries an IP packet or an EAPOL message
+- BSSID: MAC address of the radio cell, mostly that of the access point
+@theory
+### Three kinds, three tasks
+On a cable there is only one kind of Ethernet frame. On the air, devices must also find each other, register and agree on who speaks. So there are three:
+
+| Kind | Examples | Encrypted? |
+|---|---|---|
+| **Management** | beacon, probe, authentication, association, deauthentication | only some, and only with PMF |
+| **Control** | ACK, RTS, CTS, block ACK | no |
+| **Data** | everything from ARP to video, and the key handshake | yes, after joining |
+
+In Wireshark, the field `wlan.fc.type` has the values 0, 1 and 2 for them. With normal software you never see the first two: the network card keeps them to itself and hands on only ready Ethernet frames. Making them visible requires a card in **monitor mode**.
+### Three addresses instead of two
+On the cable, source and destination are enough. On the air, a third party stands in between, the access point. So a frame names: who receives it *now*, who sends it *now*, and who is meant *in the end*.
+
+::fouraddr way=up | Switch to the other direction. Which address is the same in both, and in which field does it stand?
+
+This explains a well-known limit: a laptop on Wi-Fi cannot easily pass on frames for a virtual machine or a second PC behind it, because the field for “another original sender” is missing. Repeaters and mesh systems use four addresses or trick by rewriting them.
+### Each frame asks: “Did it arrive?”
+Every frame to a single device is confirmed with an **ACK** after 16 µs. If it is missing, the sender repeats the frame, sets the *retry* bit and lowers the rate if necessary. Frames to everyone (broadcast, multicast) are *not* confirmed: that is why the access point sends them slowly and why video by multicast stutters on Wi-Fi.
+
+::frametime rate=600 | Compare one phone-call packet with 32 download packets in one go. Where does the time go?
+@example 54 frames for one ping
+Someone records how a laptop joins, asks DNS once and sends one ping; a second device fails with a wrong passphrase. The capture has 54 frames: 12 management, 26 ACKs and 16 data frames. Ten of the latter are key messages. Only six frames carry what the user calls “Internet”. Nobody has done anything wrong. That is the price of a medium in which everyone hears everyone.
+@check
+? A laptop sends a packet to a server in the cabled network. Whose address stands in the field “receiver on the air”?
+- That of the server, since it is meant :: It stands in the third field.
+- That of the router, as the next hop :: Only if the server is in another network, and then in field three.
++ That of the access point
+- The broadcast address, as the air is shared :: Then nobody would confirm the frame.
+= Everything in the cell passes through the access point.
+? Why does a video by multicast often stutter on Wi-Fi although downloads are fast?
+- Multicast is not permitted on Wi-Fi :: It works, only badly.
++ It is slow and never confirmed
+- The access point encrypts it several times :: It is encrypted once, with the group key.
+- It uses addresses that do not fit the laptop :: Joining a group is normal.
+= No ACK, no repetition, lowest rate.
+? You capture with Wireshark on a normal laptop and see only Ethernet frames. Why no beacons?
+- The access point has stopped sending them :: Then nobody would find the network.
+- Beacons are encrypted and are hidden :: They are readable for everyone.
+- Wireshark has no decoder for these frames :: It has a very good one.
++ The card keeps them to itself
+= Only monitor mode shows management and control frames.
+@practice Take a frame apart | frametime rate=600
+Set each situation and read the values.
+?input 600 Mbit/s, one packet of 1500 bytes. How many µs does the whole transmission take?
++ 207
+= 20 of them are data.
+? You double the rate to 1200 Mbit/s. What happens to the throughput of a single packet?
+- It doubles as well :: Only the smallest part becomes shorter.
++ It hardly changes
+- It falls by half :: The data part becomes shorter, not longer.
+- It rises by 40 % :: Calculate: 197 instead of 207 µs.
+= From 58 to 61 Mbit/s.
+? What brings by far the most for a download?
+- Asking for permission first :: This costs another 92 µs.
+- Smaller packets, as they are quicker :: Then the fixed costs arise even more often.
+- A rate of 1200 Mbit/s with one packet :: 3 Mbit/s more.
++ 32 packets in one go
+= 464 instead of 58 Mbit/s.
+
+== beacons-probes | What a beacon tells | 13
+@goals
+- Read name, channel, rates and security from a beacon
+- Say what a searching phone gives away
+- Find settings that do not fit together
+@terms
+- Information element: building block of a beacon: number, length, content
+- RSN element: block with encryption and login method
+- AKM: login method in the RSN element, for instance PSK, SAE or 802.1X
+- Randomised MAC address: invented address that a device uses when searching
+@theory
+### The access point introduces itself
+About every 102 ms, an access point sends a beacon. It contains everything that a client needs in order to decide whether it wants to and can join:
+
+| Block | Says | Typical error |
+|---|---|---|
+| SSID | name, 0 to 32 bytes | a space at the end that nobody sees |
+| Supported rates | rates, the *basic* ones are marked | 1 Mbit/s still basic, so beacons are slow |
+| DS / HT / HE operation | channel and width | 80 MHz in a dense office |
+| **RSN** | encryption, login method, PMF | client and access point have no method in common |
+| BSS load | connected devices and channel usage | often switched off |
+| Country | permitted channels and power | wrong country, channels are missing |
+
+The **AKM** in the RSN block is a number: 1 is 802.1X, 2 is PSK (WPA2), 8 is SAE (WPA3), 18 is OWE. If a beacon lists 2 *and* 8, the network runs in transition mode.
+### The phone asks
+Instead of listening, a client can also ask: a **probe request** on each channel. “Is anyone there?” without a name, or “Is HomeNet there?” with one. Everybody in the vicinity receives this.
+
+Shops and airports used to count and recognise visitors by this, as the phone sent its real MAC address. Therefore, phones today use **invented addresses** when searching, and mostly a fixed but different one for each network when connected. You recognise them by the second digit: 2, 6, A or E.
+
+For the operator this has consequences: a list of permitted MAC addresses loses its sense, a DHCP reservation no longer applies, and the same phone fills several leases in the guest network. So do not recognise devices by their MAC address, but by a login.
+@example “The new laptops cannot see it”
+A school buys 30 laptops. They see every network except their own. The beacon shows: AKM 2, encryption TKIP, set up in 2009. The new drivers no longer offer TKIP, so the system hides the network instead of displaying an error. After changing to CCMP (AES), all 30 connect. Looking at one beacon took a minute, looking for the fault in the laptops had taken two days.
+@check
+? A beacon lists the login methods 2 and 8. What does this mean?
+- Two networks with different names are on the air :: Each has its own beacon.
+- The network can be used without a password :: Then there would be 18, or no RSN block at all.
++ WPA2 and WPA3 side by side
+- The network uses channels 2 and 8 in turns :: The channel stands in another block.
+= Transition mode: PSK for old devices, SAE for new ones.
+? A guest network uses a list of permitted MAC addresses. Why do the same phones fail again and again?
++ They use invented addresses
+- The list can hold only a few addresses :: Then always the last ones would fail.
+- Phones have no MAC address of their own :: They do, but they no longer show it.
+- The access point deletes the list every day :: Then all devices would be affected.
+= Use a login instead of a list.
+? New laptops do not show one old network, phones from 2012 do. Where do you look?
+- At the DHCP server and its pool :: It only comes into play after joining.
+- At the cable of the access point :: The old phones do work.
+- At the transmit power of the laptops :: To see a network, they only have to listen.
++ At the RSN block in the beacon
+= Outdated encryption is hidden by modern systems.
+
+== challenge | Challenge: fifty-four frames | 13
+@text
+A card in monitor mode has recorded two devices that want to join the network STUDIO. An extract, ACK frames left out:
+
+```
+  t (s)   from     to       frame
+  0.000   AP       all      Beacon  SSID=STUDIO  ch=36  AKM=2
+  0.040   A1       all      Probe Request  SSID=STUDIO
+  0.041   AP       A1       Probe Response
+  0.046   A1       AP       Authentication, answer OK
+  0.049   A1       AP       Association Request, answer OK, AID 1
+  0.054   AP       A1       Key (Message 1 of 4)  … 2, 3, 4 follow within 5 ms
+  0.088   A1       AP       QoS Data, protected
+  4.118   B2       AP       Authentication, answer OK
+  4.121   B2       AP       Association Request, answer OK, AID 2
+  4.125   AP       B2       Key (Message 1 of 4)
+  4.127   B2       AP       Key (Message 2 of 4)
+  5.124   AP       B2       Key (Message 1 of 4)
+  5.126   B2       AP       Key (Message 2 of 4)
+  6.123   AP       B2       Key (Message 1 of 4)
+  6.125   B2       AP       Key (Message 2 of 4)
+  7.125   AP       B2       Deauthentication, reason 15
+```
+@quiz
+? What is the problem of device B2?
+- It is too far away from the access point :: Every frame gets an immediate answer.
++ It has a wrong passphrase
+- It gets no address from the DHCP server :: It does not even get that far.
+- It supports the wrong band :: Then it would not hear the beacon on channel 36.
+= Message 2 arrives, but its checksum does not fit, so message 3 never comes.
+? Authentication and association of B2 were answered with OK. Is that a contradiction?
+- Yes, the access point has made a mistake :: With WPA2 this is the normal order.
+- Yes, as B2 was already connected before :: Otherwise there would be no new association.
++ No, the passphrase is checked later
+- No, since B2 uses no passphrase at all :: Then there would be no key messages.
+= In WPA2, this authentication is a formality.
+? How many milliseconds after its first frame could A1 send protected data?
+- About 5 ms :: This is only the key exchange.
+- About 102 ms :: This is the interval between beacons.
+- About 1,000 ms :: That is how long B2 waits for each attempt.
++ About 48 ms
+= From 0.040 to 0.088 s. Joining is fast if the channel is known.
+? What does AKM=2 in the beacon tell you about the security?
++ Login with a WPA2 passphrase
+- The network is open to everyone :: Then there would be no RSN block.
+- Each user has an account of their own :: That would be 1, 802.1X.
+- WPA3 is required for all the devices :: SAE has the number 8.
+= PSK. Whoever records messages 1 and 2 can guess offline.
+? The user of B2 sees “Cannot connect to this network”. What do you ask them to do first?
+- Restart the access point in the cabinet :: A1 works perfectly with it.
+- Enter an IP address by hand :: Without a key, no packet gets through.
++ Delete the profile, type it in again
+- Move closer to the access point :: The signal is not the problem.
+= And pay attention to upper and lower case.
 
 %% wifi-operation | How Clients Join and Roam | Frames before data.
 == joining | Scanning, authentication, association | 12
@@ -693,17 +1123,17 @@ Devices connect in the new wing, show full bars, and get 169.254.x.x. The Wi-Fi 
 + DHCP
 = Only then does IP begin.
 ? A client is connected with a good signal, but has 169.254.20.3. Where do you look?
-+ DHCP and VLAN behind the access point
-- Channel plan
-- Passphrase
-- Antenna
-= The radio part was successful.
+- Channel plan :: It is connected.
+- Passphrase :: Without the right one, it would not be connected.
+- Antenna :: The signal is good.
++ DHCP and VLAN
+= Behind the access point. The radio part was successful.
 ? Why is hiding the SSID no protection?
-+ The name appears unencrypted as soon as a client connects
-- It uses more bandwidth
-- Only Wi-Fi 7 supports it
-- The access point then sends more strongly
-= And clients ask for it everywhere.
+- It uses more bandwidth than before :: The beacon even becomes shorter.
++ Every client reveals the name
+- Only Wi-Fi 7 devices support it :: It has existed since the beginning.
+- The access point then sends more strongly :: The power stays the same.
+= It appears unencrypted as soon as someone connects, and clients ask for it everywhere.
 
 == roaming | Roaming, sticky clients and 802.11k/v/r | 13
 @goals
@@ -722,6 +1152,8 @@ Not the access point, not the controller: the **phone** decides when it changes.
 If everything is too loud, the threshold is never reached: the phone in the canteen still hears the access point at the entrance with −68 dBm and stays there, at a poor rate, though one with −45 hangs overhead: a **sticky client**. It slows down everyone in the distant cell.
 
 Remedy, in this order: lower the **power**, disable **low rates** (a distant client then has to let go), a sensible distance between access points. Only then: forced disconnection below a threshold.
+
+::corridorwalk power=20 gap=30 | At which power does the phone change in time? Then switch on k and r.
 ### How long does a change take?
 | | Time |
 |---|---|
@@ -743,22 +1175,22 @@ At every place where calls are made: **−67 dBm** and SNR 25 from one, and −7
 Nurses lose calls when getting out of the lift on the third floor. In the lift, the phone hears nothing and then searches all 25 channels when the door opens: 900 ms, plus 802.1X: 600 ms. After activating k and r: 60 + 20 ms. There is still a small gap, but nobody hangs up any more. In addition, an access point was installed directly opposite the lift door.
 @check
 ? Who decides when a device changes to another access point?
-+ The device itself
-- The controller
-- The switch
-- The user
+- The controller :: It can only recommend.
+- The switch :: It only notices afterwards.
++ The device
+- The user :: They usually do not notice it at all.
 = The network can only recommend.
 ? What does 802.11r accelerate?
-+ Setting up the keys at the new access point
-- Searching for channels
-- The DHCP request
-- The data rate
+- Searching for channels :: This is 802.11k.
+- The DHCP request :: The address stays the same.
+- The data rate :: It depends on the signal.
++ The key exchange
 = Particularly important with 802.1X.
 ? How do you reduce sticky clients first?
-+ Lower transmit power and disable low data rates
-- Increase power
-- Assign a longer lease
-- Use a second SSID per access point
++ Less power, no low rates
+- More power for all access points :: Then they stick even longer.
+- A longer lease for the addresses :: This has nothing to do with radio.
+- A second SSID per access point :: This only costs airtime.
 = The cell shrinks to its proper size.
 
 == challenge | Challenge: calls that drop in the corridor | 12
@@ -777,33 +1209,33 @@ Hospital corridor, 60 m, access points AP1 (0 m), AP2 (30 m), AP3 (60 m), power 
 ```
 @quiz
 ? What kind of behaviour is this?
+- DFS event :: The access points keep their channel.
+- Hidden node :: Only one phone is involved here.
 + Sticky client
-- DFS event
-- Hidden node
-- Rogue access point
+- Rogue access point :: All three belong to the hospital.
 = AP1 is held on to up to −76 although AP2 is 28 dB better at 30 m.
 ?input How long was the interruption from the start of the search until the call continued, in milliseconds?
 + 1600
 + 1,600
 = 32.0 to 33.6 s.
 ? What shortens the search?
+- 802.11r :: It shortens what comes afterwards.
 + 802.11k
-- 802.11r
-- WPA3
-- A wider channel
+- WPA3 :: It does not change the search.
+- A wider channel :: There would still be 25 to search.
 = Neighbour list instead of 25 channels.
 ? What shortens the 540 ms?
+- 802.11k :: It shortens the search before this.
+- 40 MHz :: The time is spent waiting for RADIUS.
+- A shorter SSID :: This saves a few microseconds.
 + 802.11r
-- 802.11k
-- 40 MHz
-- A shorter SSID
 = Keys are already prepared.
 ? What makes the phone start changing earlier?
-+ Lowering the power to about 12 dBm and raising the minimum rate to 12 or 24 Mbit/s
-- Raising the power
-- Removing AP2
-- More channels
-= The cell of AP1 then ends at about 20 to 25 m.
++ Lower power, higher minimum rate
+- Raising the power of all three access points :: Then −70 is reached even later.
+- Removing the access point in the middle :: Then there is nothing to change to.
+- Permitting more channels for the phones :: This makes the search longer.
+= About 12 dBm and 12 or 24 Mbit/s. The cell of AP1 then ends at about 20 to 25 m.
 
 %% medium-access | Airtime and Medium Access | Why nominal speed is never reached.
 == csma-ca | CSMA/CA and its price | 13
@@ -844,22 +1276,22 @@ The opposite, the **exposed node**: a device hears a neighbouring cell and keeps
 Two laptops at opposite ends of a long shop each achieve 200 Mbit/s when tested alone. Together: 35 in total, with a retry rate of 45 %. The access point hangs in the middle above a metal shelf; the laptops do not hear each other. RTS/CTS raises the total to 160 Mbit/s. After mounting the access point on the open side of the shelf, RTS/CTS is no longer needed.
 @check
 ? Why does a single packet at 600 Mbit/s only achieve about 100 Mbit/s?
-+ Waiting, preamble and ACK take longer than the data
-- The cable is too slow
-- The packet is sent five times
-- Encryption takes 80 %
-= 20 µs of data, 100 µs of overhead.
+- The cable is too slow :: It is not involved here.
+- The packet is sent five times :: Once is enough here.
++ The fixed costs dominate
+- Encryption takes 80 % :: The chip does this on the side.
+= 20 µs of data, 100 µs of waiting, preamble and ACK.
 ? What improves this ratio?
-+ Sending many packets in one go
-- Smaller packets
-- More SSIDs
-- A longer preamble
+- Smaller packets :: Then the costs arise more often.
++ Bundling packets
+- More SSIDs :: This costs additional airtime.
+- A longer preamble :: It is a part of the costs.
 = The fixed costs are spread.
 ? Two clients have a good signal, but many repetitions as soon as both are active. What do you suspect?
 + Hidden nodes
-- DFS
-- Wrong passphrase
-- A full DHCP pool
+- DFS :: This would affect everyone once.
+- Wrong passphrase :: Then they would not be connected.
+- A full DHCP pool :: Both already have an address.
 = They do not hear each other.
 
 == fairness | Airtime fairness | 11
@@ -896,42 +1328,42 @@ Read **channel utilisation**: below 30 % fine, above 50 % voice begins to suffer
 Every Wednesday at 10, the Wi-Fi in one wing is slow. The channel utilisation jumps from 20 to 85 %. The cause: a wall display streams a presentation at 12 Mbit/s of PHY rate, since it hangs in a niche behind a metal frame. A 5 € cable to the socket half a metre away frees up the entire cell. Nobody had thought of the display, since *it* never had a problem.
 @check
 ? Three clients at 600 Mbit/s, a fourth at 6 Mbit/s, equal turns. What happens to the fast ones?
-+ Their throughput collapses to that of the slow one
-- Nothing
-- They lose a quarter
-- They become faster
+- Nothing :: They wait for its long turns.
+- They lose a quarter of their speed :: That would be fair airtime.
+- They become faster than before :: There is no reason for this.
++ They become as slow as it
 = Everyone gets the same number of turns.
 ? What does airtime fairness distribute equally?
+- Number of packets :: This is the normal case.
 + Transmission time
-- Number of packets
-- Bandwidth in Mbit/s
-- IP addresses
+- Throughput in Mbit/s :: The slow one gets less.
+- IP addresses :: This is what DHCP does.
 = Then a slow client only slows itself down.
 ? What is the most effective measure for a stationary display?
+- Increase the transmit power :: It still takes up airtime.
+- A second SSID just for it :: This costs even more airtime.
 + Connect it by cable
-- Increase the transmit power
-- A second SSID
-- A longer lease
+- A longer lease for its address :: The air does not notice this.
 = Every device off the air helps everyone.
 @practice Measure the damage | airtime rates=600,600,600 frames=16
 Work with 16 bundled packets.
 ? What total do three fast clients achieve?
-+ About 457 Mbit/s
-- 1,800 Mbit/s
-- 100 Mbit/s
-- 600 Mbit/s
++ 457 Mbit/s
+- 1,800 Mbit/s :: They take turns, they do not add up.
+- 100 Mbit/s :: That is without bundling.
+- 600 Mbit/s :: The fixed costs are missing.
 = 16 packets per 420 µs.
 ? Add a client with 6 Mbit/s. What is the total now?
-+ About 23 Mbit/s
-- About 343 Mbit/s
-- About 450 Mbit/s
-- About 6 Mbit/s
+- 343 Mbit/s :: That is with equal airtime.
+- 450 Mbit/s :: The slow one hardly leaves any time.
++ 23 Mbit/s
+- 6 Mbit/s :: The others still get their turns.
 = Bundled, its turn lasts 32 ms. (Real devices limit this to about 5 ms.)
 ? Switch to equal airtime. What is the total?
-+ About 344 Mbit/s
-- About 23 Mbit/s
-- About 457 Mbit/s
-- 0
+- 23 Mbit/s :: That was with equal turns.
+- 457 Mbit/s :: A quarter of the time belongs to the slow one.
+- 0 Mbit/s :: Nobody is shut out.
++ 344 Mbit/s
 = Three quarters of the original.
 
 == challenge | Challenge: seventy percent less | 11
@@ -940,54 +1372,53 @@ A cell with four laptops at 300 Mbit/s each, single packets (no bundling), all d
 @tool airtime rates=300,300,300,300 frames=1
 @quiz
 ? What total do the four laptops achieve?
-+ About 86 Mbit/s
-- 1,200 Mbit/s
-- 300 Mbit/s
-- 43 Mbit/s
+- 1,200 Mbit/s :: They take turns.
++ 86 Mbit/s
+- 300 Mbit/s :: The fixed costs are missing.
+- 43 Mbit/s :: The channel is never used only half.
 = 12,000 bits per 140 µs.
 ? And with the reader (all five together)?
-+ About 52 Mbit/s
-- About 86 Mbit/s
-- About 24 Mbit/s
-- About 10 Mbit/s
++ 52 Mbit/s
+- 86 Mbit/s :: The reader takes time away.
+- 24 Mbit/s :: This is only the rate of the reader.
+- 10 Mbit/s :: This is what each of them gets.
 = 5 × 12,000 bits in 4 × 140 + 600 µs.
 ? What share of the airtime does the reader occupy?
-+ About 52 %
-- 20 %
-- 8 %
-- 90 %
+- 20 % :: This is its share of the turns.
+- 8 % :: This is its share of the data rate.
++ 52 %
+- 90 % :: The laptops need 560 of 1,160 µs.
 = 600 of 1,160 µs.
 ? What does each laptop have left, compared with before (21.4 Mbit/s)?
-+ About 10.3 Mbit/s
-- About 21 Mbit/s
-- About 17 Mbit/s
-- About 2 Mbit/s
+- About 21 Mbit/s :: This was before.
+- About 17 Mbit/s :: This would be one more fast laptop.
+- About 2 Mbit/s :: Calculate 12,000 bits per round.
++ About 10 Mbit/s
 = Less than half.
 ? A reader at 6 Mbit/s: how much would the total of all fall compared with 86?
-+ By about 73 %
-- By 20 %
-- By 5 %
-- By 99 %
+- By 20 % :: It occupies most of the time.
++ By 73 %
+- By 5 % :: Its turn lasts 2,100 µs.
+- By 99 % :: 22.6 Mbit/s remain.
 = 5 × 12,000 / (560 + 2,100 µs) = 22.6 Mbit/s.
 ? What is the best solution for the reader, which needs just 2 kbit/s of data?
-+ Move it to 2.4 GHz or set up a closer access point
-- Give it a higher priority
-- Assign it a static address
-- Increase the laptops’ power
-= It needs little data, but a lot of time for it.
+- Give it a higher priority :: Then it takes even more time.
+- Assign it a static address :: The air does not change.
++ Move it to 2.4 GHz
+- Increase the laptops’ power :: The reader remains slow.
+= Or set up a closer access point. It needs little data, but a lot of time for it.
 
 %% wifi-security | Wi-Fi Security | Protecting what everyone can hear.
-== wpa-handshakes | WPA2 and WPA3 | 13
+== wpa-handshakes | WPA2: proving the passphrase | 13
 @goals
 - Explain what is exchanged in the 4-way handshake
 - Name the weakness of WPA2-Personal
-- Compare WPA3 and OWE
+- Say what protects a passphrase and what does not
 @terms
 - PSK: pre-shared key, derived from the passphrase
 - PMK / PTK: master key / key for one session
-- SAE: Simultaneous Authentication of Equals, method in WPA3
-- Forward secrecy: a password learned later does not open old recordings
-- OWE: encryption without a password for open networks
+- MIC: checksum that only someone with the key can calculate
+- GTK: group key for frames to everyone
 @theory
 ### A handshake without revealing the password
 Passphrase + SSID → 4,096 rounds of hashing → **PMK**. Both sides have it. Now each proves to the other that it knows it:
@@ -1002,6 +1433,48 @@ Session key **PTK** = function(PMK, ANonce, SNonce, both MAC addresses). It is d
 Whoever records messages 1 and 2 has everything they need to **guess offline**: try a passphrase, calculate, compare the MIC. Billions of attempts per hour on a graphics card, without anyone noticing. `Summer2024!` falls in minutes, 20 random characters never.
 
 And: whoever *knows* the passphrase and has recorded the handshake can decrypt the traffic of others in the same network. Guests, neighbours, former employees.
+### One key for everyone, one for each
+After the exchange, every client has two keys. With the **PTK** it speaks privately with the access point. With the **GTK**, the group key from message 3, the access point encrypts everything addressed to all: ARP questions, DHCP answers, multicast. All clients share it.
+
+Two things follow from this:
+
+- When a device leaves, the group key is renewed. In a hall with constant coming and going, this happens often and costs airtime; a fixed interval, for instance one hour, is the usual compromise.
+- Encryption on the air does not separate clients from each other. Two guests in the same network still reach each other through the access point. Only **client isolation** prevents that.
+
+How long should a WPA2 passphrase be? Random and at least 16 characters, or five to six random words. Length beats special characters.
+@example The passphrase on the mirror
+A restaurant uses the same Wi-Fi for guests and cash registers, passphrase `pizza123`, written on the mirror. A guest records the handshake of the till when it reconnects and reads the transfers to the kitchen printer. WPA2 encrypts, but everyone has the key. The tills now have their own SSID with a random 24-character key and their own VLAN; guests have one with client isolation.
+@check
+? Which two random numbers are exchanged in the 4-way handshake?
+- PSK and PMK :: They are never transmitted.
+- SSID and BSSID :: These are name and address.
+- MIC and TKIP :: A checksum and an old cipher.
++ ANonce and SNonce
+= From them and the PMK, the session key arises.
+? Why is a weak passphrase worse with WPA2 than with WPA3?
++ It can be guessed offline
+- WPA3 does not use a passphrase at all :: It does, only in another way.
+- WPA2 sends the passphrase unencrypted :: It is never sent.
+- WPA3 blocks the client for ever :: It only slows down attempts.
+= SAE requires a live conversation for each attempt.
+? Two guests are in the same WPA2 network. What keeps their laptops apart?
+- The different session keys on the air :: The access point decrypts and passes on.
+- The passphrase, which both of them know :: It lets both of them in.
++ Only client isolation
+- The group key, as it is renewed :: All members share it.
+= Encryption protects against outsiders, not against other members.
+
+== sae-owe-pmf | WPA3, OWE and protected management frames | 14
+@goals
+- Explain why recordings are useless against SAE
+- Say which frames PMF protects
+- Plan the way from WPA2 to WPA3
+@terms
+- SAE: Simultaneous Authentication of Equals, method in WPA3
+- Forward secrecy: a password learned later does not open old recordings
+- OWE: encryption without a password for open networks
+- PMF: Protected Management Frames, signed or encrypted management frames
+@theory
 ### WPA3
 **SAE** replaces this: both sides carry out a key agreement in which each guess requires *one conversation with the access point*. No guessing offline. In addition:
 
@@ -1009,31 +1482,53 @@ And: whoever *knows* the passphrase and has recorded the handshake can decrypt t
 - **Protected Management Frames** (mandatory): forged “log off!” frames are ignored.
 
 **Transition mode** (WPA2 and WPA3 at the same time) helps old devices, but also leaves the door open for attacks on WPA2. In the 6 GHz band, WPA3 is mandatory.
+### What SAE does in two rounds
+1. **Commit**: both sides send a number that was mixed from the passphrase and a fresh random value. From the two numbers, both calculate the same secret. A listener sees the numbers but cannot calculate anything from them, not even with a list of passwords.
+2. **Confirm**: each proves that it has arrived at the same secret. Whoever had the wrong passphrase fails here.
+
+Only then does the well-known 4-way handshake follow, now with a master key that has never existed before. For an attacker there remains one guess per attempt, at the access point, and it can slow them down and log it.
+
+In practice you recognise it by where it fails: a wrong passphrase now shows up in step 2, *authentication*, and no longer in the key exchange.
+### PMF: signed farewells
+Without protection, anyone can send a *deauthentication* in the name of the access point, and the phone hangs up. With **PMF** (802.11w), frames such as deauthentication and disassociation carry a proof with the session key. Forged ones are discarded. Beacons, probes and the first steps of joining remain open, as no key exists yet.
+
+PMF can be *off*, *optional* or *required*. WPA3 and OWE require it. For WPA2 networks, *optional* is the sensible setting: new devices use it, old ones still connect.
 ### Open networks
 In the café without a password: **OWE** (“Enhanced Open”) encrypts nevertheless, each client with its own key. It protects against listeners, but does not prove that the access point is genuine.
 
 Do not use any more: **WEP** (broken in minutes), **WPA/TKIP**, and **WPS** with a PIN (11,000 attempts are enough).
-@example The passphrase on the mirror
-A restaurant uses the same Wi-Fi for guests and cash registers, passphrase `pizza123`, written on the mirror. A guest records the handshake of the till when it reconnects and reads the transfers to the kitchen printer. WPA2 encrypts, but everyone has the key. The tills now have their own SSID with a random 24-character key and their own VLAN; guests have one with client isolation.
+### From WPA2 to WPA3 without an angry Monday
+1. Take an inventory: which devices can use SAE? Printers, scanners and displays are usually the problem.
+2. Transition mode with PMF *optional*, for a limited time and with a date for its end.
+3. Evaluate which devices still log in with PSK. Move them to a network of their own with a separate passphrase and VLAN.
+4. Main network to WPA3 only. Only now is the protection complete: as long as WPA2 is offered with the same passphrase, it can be recorded and guessed there.
+@example The café that encrypted nothing
+A café has an open network “for simplicity”. A guest with a laptop can read along which names the others look up, and in the case of an old booking program even the password. The owner does not want a passphrase on the wall. He switches on OWE in transition mode: for guests nothing changes, they tap the same name. New phones now encrypt by themselves, old ones continue to surf openly. Whether the network really belongs to the café, nobody can still know. That is why a VPN or at least HTTPS remains necessary.
 @check
-? Which two random numbers are exchanged in the 4-way handshake?
-+ ANonce and SNonce
-- PSK and PMK
-- SSID and BSSID
-- MIC and TKIP
-= From them and the PMK, the session key arises.
-? Why is a weak passphrase worse with WPA2 than with WPA3?
-+ With WPA2, it can be guessed offline from one recording
-- WPA3 does not use a passphrase
-- WPA2 sends it unencrypted
-- WPA3 blocks the client for ever
-= SAE requires a live conversation for each attempt.
 ? What does OWE offer?
-+ Encryption in networks without a password
-- Proof of the operator’s identity
-- Faster roaming
-- Access control by MAC address
+- Proof of who the operator is :: This is exactly what is missing.
+- Faster roaming between cells :: This is 802.11r.
++ Encryption without a password
+- Access control by MAC address :: Everyone may join.
 = Protection against listeners, not against forged access points.
+? Someone has recorded a complete SAE exchange and has a list of a billion passwords. What can they do with it?
++ Nothing, no guess can be checked
+- Try them all at home in a few hours :: This is how it is with WPA2.
+- Decrypt at least the group traffic :: Its key is also transmitted in encrypted form.
+- Log in once without the passphrase :: Replaying does not help, fresh random values are used.
+= Each guess requires a conversation with the access point.
+? Which frames does PMF protect?
+- Beacons, so nobody can forge the name :: They must remain readable before joining.
+- All ACK frames within the radio cell :: Control frames remain as they are.
+- The data of the user, which were open before :: They were already encrypted.
++ Farewells such as deauthentication
+= Forged farewells are discarded.
+? WPA2 and WPA3 run side by side with the same passphrase. Why is this only a transition?
+- Two methods halve the speed for everyone :: The speed hardly changes.
++ The passphrase is still guessable by WPA2
+- The licence for WPA2 expires after a year :: There is no licence for it.
+- New devices always choose WPA2 first :: They choose WPA3 if they can.
+= Whoever finds it out there can also use it for WPA3.
 
 == enterprise-and-rogues | 802.1X, EAP and foreign access points | 13
 @goals
@@ -1062,6 +1557,20 @@ WPA2/3-**Enterprise**: everyone logs in individually, by 802.1X against a RADIUS
 The client first builds a TLS tunnel to the RADIUS server. If it does **not check the certificate**, *any* access point with the right SSID can act as the server and collect the password hash. This is precisely what an **evil twin** does. The user only sees “Accept certificate?” and clicks yes.
 
 Therefore: configure devices by *management*, with the CA **and** server name fixed. Never leave it to users to decide.
+
+::eapcheck method=peap ca=none | Find the two settings that together keep every stranger out. Then change to EAP-TLS.
+### When the login fails: who said no?
+The access point only passes messages on. So the cause lies with the laptop or with the RADIUS server, and the wording tells you with whom. These messages come from a test with real software (FreeRADIUS and the client of Linux):
+
+| Message | Who says no? | Cause |
+|---|---|---|
+| laptop: `unable to get local issuer certificate`; server: `Alert read:fatal:unknown CA` | laptop | CA is missing in the profile |
+| laptop: `Domain suffix mismatch` | laptop | server name in the profile does not match |
+| server: `certificate has expired` | server | certificate of the laptop is too old |
+| server: `MS-CHAP2-Response is incorrect` | server | wrong password |
+| nothing at all in the log | – | the request does not arrive: address, port, shared secret |
+
+Two days a year are particularly dangerous: the day on which the **server certificate** is renewed by another CA, and the day on which the certificates of the laptops expire, usually all at the same time.
 ### Foreign access points
 | | Rogue | Evil twin |
 |---|---|---|
@@ -1075,23 +1584,37 @@ Your access points can listen and report foreign ones. “Containment” (throwi
 A tester parks in front of a company with an access point called `CORP`. During the lunch break, 23 phones connect automatically. 19 of them check no certificate and deliver user names with password hashes; seven passwords are cracked in one afternoon. After switching to EAP-TLS by device management, the next test yields: 23 attempts, 0 connections.
 @check
 ? Which method is best for managed company laptops?
+- A shared passphrase :: Everyone who leaves still knows it.
 + EAP-TLS
-- A shared passphrase
-- PEAP without a certificate check
-- WEP
+- PEAP without a certificate check :: This gives away passwords.
+- WEP with a long key :: Broken in minutes.
 = Certificates are distributed by the device management.
 ? Why is PEAP without a check of the server certificate dangerous?
-+ A forged access point can collect the login data
-- It is slower
-- It needs WPA3
-- Certificates expire
+- It is slower than all the others :: It is not noticeably slower.
+- It needs WPA3 on all devices :: It also works with WPA2.
+- Its certificates expire every day :: They last for months.
++ Strangers collect the logins
 = The tunnel ends at the wrong party.
 ? An employee plugs their own router into the office socket. What is that?
+- An evil twin :: It stands outside and uses your name.
+- A mesh node :: It would belong to your system.
 + A rogue access point
-- An evil twin
-- A mesh node
-- A controller
+- A controller :: It manages many access points.
 = It opens the internal network to the outside.
+? The RADIUS log says: `TLS Alert read: fatal: unknown CA`. What has happened?
+- The server has rejected the password :: The password has not been sent yet.
++ The laptop does not trust the server
+- The shared secret of the access point is wrong :: Then nothing like this would appear.
+- The certificate of the laptop has expired :: Then the server itself would complain.
+= “Alert read”: the alert came from the other side.
+? The laptops check for “any public CA”, but not the name. Who can pretend to be your server?
+- Nobody, a public CA checks everyone :: It only checks that someone owns their own name.
+- Only a former employee with a password :: No password is needed for this.
+- Only the operator of the public CA :: They would have no reason to.
++ Anyone with any public certificate
+= They are free of charge. Only CA and name together help.
+
+@lab guest-ssid
 
 == challenge | Challenge: from one passphrase to individual logins | 11
 @text
@@ -1103,29 +1626,29 @@ Company, 180 people. One SSID, WPA2, passphrase unchanged since 2018, known to a
 + Guest network with isolation: Guests; Private phones
 = Private phones need the Internet, not the internal network.
 ? In what order do you proceed?
-+ Build new SSID, move laptops in groups, then devices, then switch off the old SSID
-- Switch off the old SSID, then build the new one
-- Change the passphrase on Friday evening
-- Everything on one day
++ Build the new one, move, switch the old one off
+- Switch off the old network, then build the new one :: Until then, nobody can work.
+- Change the old passphrase on Friday evening for all :: On Monday, 380 devices are offline.
+- Everything together on one single weekend :: Nobody can move 380 devices in this time.
 = Parallel operation with an end date.
 ? The laptops receive the profile by device management. What must it contain?
-+ CA and the name of the RADIUS server, automatic decision without asking the user
-- Only the SSID
-- The shared passphrase
-- “Accept any certificate”
-= Otherwise the evil twin works.
+- Only the name of the network, nothing else :: Then the user has to decide.
+- The shared passphrase from the old network :: The aim is to get rid of it.
+- The setting “accept any certificate” :: This invites the evil twin.
++ CA and name of the RADIUS server
+= And it decides automatically, without asking the user.
 ? One employee leaves. What do you do in the new world?
-+ Block the account or withdraw the certificate
-- Change the passphrase on 170 devices
-- Hide the SSID
-- Nothing
-= One step instead of 170.
+- Change the passphrase on 170 devices :: This was the old world.
++ Block the account
+- Hide the name of the network :: They know it anyway.
+- Nothing, the laptop has been returned :: The phone may still have the login.
+= Or withdraw the certificate. One step instead of 170.
 ? How do you recognise when the old SSID can go?
-+ No more clients have connected for several weeks, including a month-end
-- After exactly one day
-- When the first complaint comes
-- Never
-= Evaluate, contact stragglers, then switch off.
+- After exactly one day of parallel operation :: Some devices are on holiday.
+- When the first complaint arrives :: It is the other way round.
++ When nobody has used it for weeks
+- Never, you leave it on for safety :: It is the weakest point of all.
+= Including a month-end. Contact stragglers, then switch off.
 
 %% wifi-architecture | Wireless Architectures | One access point or a thousand.
 == management-models | Autonomous, controller or cloud | 12
@@ -1167,22 +1690,22 @@ CAPWAP costs about 60–70 bytes: watch the MTU across VPNs.
 In a branch with 12 people, Wi-Fi printing takes 40 seconds. The laptop and printer are next to each other. A traceroute shows: laptop → controller in headquarters (35 ms) → back to the branch. The SSID is centrally tunnelled. After switching to local forwarding: 2 seconds, and the VPN has 30 % less traffic. Only the guest network remains tunnelled.
 @check
 ? 200 shops with two access points each, no IT staff on site. Which architecture?
+- Autonomous, each one on its own :: 400 devices by hand.
+- One controller for each shop :: 200 controllers for 400 access points.
 + Cloud-managed
-- Autonomous
-- One controller per shop
-- One cable per customer
+- One cable to headquarters for each :: They are spread over the country.
 = Plug in, and it fetches its configuration.
 ? With central forwarding, where does the client traffic enter the VLAN?
+- At the access point’s switch port :: There it is still packed in CAPWAP.
 + At the controller
-- At the access point’s switch port
-- At the client
-- At the DNS server
+- At the client itself :: It knows nothing about VLANs.
+- At the DNS server :: It only answers names.
 = Before that it is in the CAPWAP tunnel.
 ? An access point with local forwarding serves three SSIDs in three VLANs. Which switch port does it need?
+- An access port in VLAN 1 :: Then all three would be in one VLAN.
+- Three cables, one each :: One is enough with tags.
+- A console port :: It is only for configuring.
 + A trunk
-- An access port in VLAN 1
-- Three cables
-- A console port
 = Plus a management VLAN.
 
 == mesh-and-bridges | Mesh and wireless bridges | 11
@@ -1221,54 +1744,56 @@ With a **separate radio** for the backhaul (tri-band), the loss is considerably 
 A guest house extends its Wi-Fi with three cheap repeaters one after another. In the last room, phones show full bars and 4 Mbit/s of the 100 Mbit/s line. The bars show the reception of the *last repeater*. The owner lays one cable along the gutter to the second floor, with one access point there. 94 Mbit/s in every room, material cost 130 €.
 @check
 ? Why does a repeater on the same channel halve the throughput?
-+ Each packet must be transmitted twice in the same channel
-- It halves the transmit power
-- It compresses data
-- It uses half the frequency
-= Receive, then send.
++ It sends each packet again
+- It halves the transmit power :: The power is not the reason.
+- It compresses the data :: Then it would become faster.
+- It uses half the frequency :: The channel stays the same.
+= Receive, then send, on the same channel.
 ? Where do you place a mesh node?
-+ Where the connection to the previous node is still good
-- In the middle of the dead spot
-- Next to the main access point
-- In the cellar
-= Otherwise it passes on a bad connection.
+- In the middle of the dead spot :: There it has no connection itself.
+- Right next to the main access point :: Then nobody gains anything.
++ Where the backhaul is good
+- In the cellar, protected from damage :: Concrete on all sides.
+= Where the connection to the previous node is still good.
 ? Two buildings, 200 m, line of sight, permanent use. What do you choose if no cable is possible?
-+ A point-to-point bridge with directional antennas
-- Three repeaters
-- Powerline
-- A stronger access point indoors
+- Three repeaters in between :: Each one halves the speed.
+- Powerline over the mains :: It ends at the meter at the latest.
+- A stronger access point indoors :: The walls stay, and the other side does not reach back.
++ A directional radio bridge
 = Its own channel, high gain, reserve.
+
+@lab new-wing
 
 == challenge | Challenge: a building without cables | 10
 @text
 A farm wants to connect a shop building: 140 m from the main house (fibre 250 Mbit/s there), clear line of sight, public path in between, excavation €9,000. In the shop: 1 till (critical), 2 cameras (6 Mbit/s each), guest Wi-Fi, card terminal.
 @quiz
 ? Which connection do you recommend?
-+ Point-to-point bridge at 5 or 60 GHz, access point in the shop by cable behind it
-- A repeater in the shop
-- Mesh with three nodes along the path
-- A Wi-Fi stick at the till
-= Backhaul and client radio separate.
++ A radio bridge with directional antennas
+- A repeater in the shop building :: At 140 m it hears nothing.
+- Mesh with three nodes along the path :: They would need power and halve the speed.
+- A Wi-Fi stick plugged into the till :: The antenna is tiny.
+= 5 or 60 GHz, behind it an access point by cable. Backhaul and client radio stay separate.
 ?input What data rate do the cameras need permanently (Mbit/s)?
 + 12
 = 2 × 6, a small part of the bridge.
 ? How do you separate the till and guests?
+- By two bridges on the same channel :: They would disturb each other.
+- By different passwords in one network :: Inside they would meet again.
 + By VLANs across the bridge
-- By two bridges on the same channel
-- By different passwords in one network
-- Not at all
+- Not at all, the shop is small :: Guests and card payments in one network are not permitted.
 = The bridge must transmit tags.
 ? How do you protect the till against a failure of the bridge?
-+ Mobile router as a backup, and card terminal with offline function
-- A second passphrase
-- A longer cable
-- More transmit power
-= The backup takes a completely different path.
+- A second passphrase for the till :: It does not help without a link.
++ A mobile router as backup
+- A longer cable to the bridge :: It fails together with the bridge.
+- More transmit power on both sides :: A broken device stays broken.
+= And a card terminal with an offline function. The backup takes a completely different path.
 ? The bridge would work at −48 dBm; −70 is the lower limit for the desired rate. How do you rate this?
-+ 22 dB of reserve: good
-- Too little
-- Too loud, it will be damaged
-- Irrelevant
++ Good: 22 dB of reserve
+- Too little reserve for rain :: 15 to 20 dB are recommended.
+- Too loud, it will be damaged :: Damage only threatens close to 0 dBm.
+- Irrelevant, only the speed counts :: The speed depends on it.
 = 15 to 20 dB are recommended.
 
 %% wifi-design | Site Surveys and Design | Measure, then mount.
@@ -1310,19 +1835,19 @@ Also important: the *uplink*. 240 Mbit/s need an internet connection that can be
 A hotel planner puts an access point in the corridor every 15 m. Guests complain. Between corridor and room: a fire door, a bathroom with tiles and a mirror, 25 dB. In the corridor, on the other hand, five access points hear each other at −45 dBm. New plan: small ones *in* every second room, power reduced. More devices, but each serves two rooms and does not hear its neighbours.
 @check
 ? A lecture hall has strong signal everywhere, but nothing loads during lectures. What is missing?
-+ Capacity: more radios on different channels
-- Coverage
-- A longer SSID
-- More transmit power
-= The time on the channel is used up.
+- Coverage :: The signal is strong.
+- A longer SSID :: The name has no effect.
+- More transmit power :: The air is full, not quiet.
++ Capacity
+= More radios on different channels: the time on the channel is used up.
 ?input 150 active devices with 3 Mbit/s each, 75 Mbit/s per radio. How many radios do you need?
 + 6
 = 450 / 75.
 ? What is the target signal for voice?
+- −85 dBm :: There, hardly a page loads.
 + −67 dBm
-- −85 dBm
-- −20 dBm
-- −75 dBm
+- −20 dBm :: You only measure this next to the antenna.
+- −75 dBm :: Enough for the second access point.
 = With an SNR of 25 dB and a second access point.
 
 == surveys-environments | Surveys and special environments | 12
@@ -1352,6 +1877,8 @@ Colours deceive. Ask:
 - Does it apply to 5 GHz? 2.4 GHz always looks nicer.
 
 “Green everywhere” with a scale up to −80 is no proof.
+
+::floorplan place=corridor power=14 channels=five wall=25 view=best | The corridor is green. Look at the rooms, and then find the cheapest repair.
 ### Special environments
 | Environment | Special feature | Approach |
 |---|---|---|
@@ -1366,23 +1893,29 @@ Colours deceive. Ask:
 A new warehouse is surveyed in May, before the shelves are filled. All green. In September, 4,000 pallets of mineral water are in it, and scanners lose their connection in 9 of 14 aisles. Water absorbs. The second measurement led to directional antennas in the aisles. The first one was right, but for a warehouse that no longer exists.
 @check
 ? A heat map is green everywhere. What do you ask first?
-+ Which value and which scale are shown
-- Which printer was used
-- How many colours there are
-- Who paid for it
-= Green can mean −80 dBm.
+- Which printer was used :: The colour of the ink is not the question.
+- How many colours there are :: What matters is what they stand for.
++ What green means
+- Who paid for it :: Interesting, but not for the calls.
+= Which value and which scale are shown? Green can mean −80 dBm.
 ? What distinguishes an active from a passive survey?
-+ In an active one, the device is connected and measures throughput and roaming
-- It takes place outdoors
-- It only uses software
-- It is done by the users
-= The passive one only listens.
++ The device is connected
+- It takes place outdoors :: Both can take place anywhere.
+- It only uses software :: That is the predictive one.
+- It is done by the users :: Only if you leave out the validation.
+= It measures throughput and roaming. The passive one only listens.
 ? When should a warehouse be measured?
-+ In its normal, filled state
-- Before the shelves are installed
-- At night with the light off
-- It is not necessary
+- Before the shelves are installed :: Then it is a different building.
+- At night with the light off :: Light plays no part.
+- Never, a calculation is enough :: Nobody knows the goods in advance.
++ When it is full
 = Goods change the propagation.
+? A map shows the strongest access point, and all is green. Calls still drop when walking. Which second map do you ask for?
+- The same map, but with a finer scale :: It would still only show one access point.
+- The map of the power sockets in the walls :: This helps with mounting, not with calls.
++ The one of the second strongest
+- The one of the floor above, for comparison :: The caller is walking on this floor.
+= Roaming needs two access points at the same place.
 
 == challenge | Challenge: an auditorium for 300 | 12
 @text
@@ -1398,22 +1931,22 @@ Auditorium: 300 seats, 25 × 20 m, ceiling 9 m. Events: every person brings 1.4 
 + 6
 = 315 / 60 = 5.25.
 ? How are the access points operated?
-+ Six different channels, 20 MHz, low power, directional antennas downwards
-- One channel for all, maximum power
-- 80 MHz for more speed
-- 2.4 GHz only
-= Capacity by separate channels.
+- All on one channel with maximum power :: Then six have the capacity of one.
++ Six channels of 20 MHz, low power
+- With 80 MHz for more speed for each one :: There would only be two or three of these.
+- Only at 2.4 GHz because of the better reach :: Three channels for 420 devices.
+= With directional antennas downwards. Capacity by separate channels.
 ? Which other two components do not suffice?
-+ The internet line (200 < 315) and the address pool (254 < 420)
-- The number of channels and the ceiling
-- Electricity and light
-- DNS and NTP
-= Wi-Fi is only the first link in the chain.
+- The number of channels and the ceiling :: Twelve channels are available.
+- Electricity and light :: Nothing is said against them.
++ Internet line and address pool
+- DNS server and time server :: They easily manage 420 devices.
+= 200 < 315 Mbit/s and 254 < 420 addresses. Wi-Fi is only the first link in the chain.
 ? How long should the lease be for the guest network?
-+ 1 to 2 hours, with at least a /23
-- 8 days with a /24
-- Unlimited
-- 10 seconds
+- 8 days with a /24 :: After the first event, the pool is empty.
+- Unlimited with a /23 :: Then addresses never return.
+- 10 seconds with a /24 :: Then there are only renewals.
++ 1–2 hours with a /23
 = A /23 provides 510 addresses.
 
 %% wifi-troubleshooting | Wireless Troubleshooting | Invisible faults made visible.
@@ -1458,27 +1991,52 @@ SCAN-3      AP2   100  -62    30  300/6            6 %    → sends slowly: old,
 - **RSSI good, SNR bad** → interference.
 - **Both good, many retries** → hidden node, full channel.
 - **Everything good, slow anyway** → not the air.
+### Three views side by side
+Client, controller and air each see only part of the truth. Put their statements for the *same minute* next to each other:
+
+| Case | Client says | Controller says | The air shows |
+|---|---|---|---|
+| Sticky client | “connected”, −76 dBm, slow | connected to AP1 for 40 minutes | many repetitions, low rate, AP2 loud next to it |
+| Hidden nodes | good signal, jerky | retries 40 % on one access point | repetitions only while both are sending |
+| DFS change | short interruption | `radar detected, channel 116 → 36` | announcement of a channel change, then silence on 116 |
+| Certificate | “cannot connect” | rejected by RADIUS | association OK, then EAP breaks off |
+
+Order of effort: first ask the client (free), then the controller (one click), and only then record the air (a card with monitor mode, on the right channel, close to the client). Whoever starts with the last one collects gigabytes without a question.
+
+On the laptop, two commands are sufficient for the first column: `netsh wlan show interfaces` for now, `netsh wlan show wlanreport` for the past three days. On Linux: `iw dev wlan0 link` and `iw dev wlan0 station dump`.
 @example The adapter that was to blame
 One laptop out of 40 is slow, everywhere. RSSI and SNR are good, rate 6 to 54. Another laptop at the same desk: 780. A look at the driver: from 2017. After the update: 780. The user had complained for four months, and two access points had been replaced in the meantime. The question “only you, or your neighbour too?” costs ten seconds.
 @check
 ? RSSI −50 dBm, SNR 11 dB. What do you suspect?
 + Interference
-- Distance
-- Wrong passphrase
-- Full DHCP pool
+- Distance :: Then the RSSI would be poor as well.
+- Wrong passphrase :: This does not change the SNR.
+- Full DHCP pool :: This is not a question of radio.
 = Strong signal, but loud surroundings.
 ? ping to the gateway over Wi-Fi: constantly 2 ms, no loss. Pages load slowly. Where do you continue?
-+ Behind the gateway: line, DNS, server
-- With the channel plan
-- With the antennas
-- With the driver
-= The air is fine.
+- With the channel plan :: The air is fine.
+- With the antennas :: 2 ms and no loss speak against it.
++ Behind the gateway
+- With the driver :: Then the ping would be jumping.
+= Line, DNS, server.
 ? One device has problems everywhere, all others none. Where do you look?
-+ At the device: driver, profile, settings
-- At the controller
-- At the internet line
-- At the RADIUS server
-= The pattern points to the client.
+- At the controller :: It treats everyone the same.
++ At the device
+- At the internet line :: Everyone shares it.
+- At the RADIUS server :: The others log in there too.
+= Driver, profile, settings. The pattern points to the client.
+? The controller reports “rejected by RADIUS”, the air shows a successful association. Where is the cause?
+- In the distance to the access point :: Then the association would already be shaky.
++ In the login: account or certificate
+- In the channel, which is overcrowded :: This causes slowness, not a rejection.
+- In the DHCP pool of this VLAN :: It is only needed after the login.
+= Radio fine, login not. Continue in the RADIUS log.
+? Repetitions reach 40 %, but only while two certain laptops are both sending. What is this?
+- A channel change because of radar :: This interrupts everyone once.
+- A sticky client on a distant access point :: It repeats even when it is alone.
+- A wrong certificate on one of the two :: Then it would not be connected.
++ Two hidden nodes
+= They do not hear each other, so they talk at the same time.
 
 == spectrum | Spectrum analysis and interference | 11
 @goals
@@ -1492,6 +2050,7 @@ One laptop out of 40 is slow, everywhere. RSSI and SNR are good, rate 6 to 54. A
 @theory
 ### What a Wi-Fi scanner does not see
 An app shows *networks*: names, channels, strength. A video camera, a microwave or a defective power supply does not appear there. The scanner says “channel 11 is free”, and nothing works on it. A **spectrum analyser** shows every kind of energy. Many company access points have one built in.
+::spectrum on=neighbour,camera view=wifi | Which channel does the app recommend? Then change to the analyser.
 ### Fingerprints
 | Source | Band | Pattern |
 |---|---|---|
@@ -1515,115 +2074,331 @@ Duty cycle is decisive: a microwave with 50 % halves the throughput, a camera wi
 In the open-plan office next to the tea kitchen, Wi-Fi headsets crackle between 12:00 and 12:45. Spectrum: broad pulses around 2,450 MHz, 50 % duty cycle. The microwave is 15 years old, its door seal defective. New microwave: 80 €. Two weeks before, an offer for a new Wi-Fi for 9,000 € had been obtained. The headsets now also run at 5 GHz.
 @check
 ? A scanner app shows channel 11 as free, but nobody can work there. What do you use?
+- Another scanner app :: It has the same kind of receiver.
+- A cable tester :: The cable is not the problem.
+- An SNMP query :: The device does not know the source either.
 + A spectrum analyser
-- Another scanner app
-- A cable tester
-- An SNMP query
 = The source is not a Wi-Fi network.
 ? Which source is the worst?
-+ An analogue camera that transmits permanently
-- A Bluetooth mouse
-- A ZigBee sensor
-- A microwave in use for two minutes a day
+- A Bluetooth mouse :: It hops out of the way.
++ An analogue camera
+- A ZigBee sensor :: A few short pulses.
+- A microwave for two minutes a day :: Annoying, but short.
 = 100 % duty cycle.
 ? Disturbances only between 12:00 and 13:00 at 2.4 GHz. What is your first thought?
 + A microwave oven
-- DFS
-- The DHCP lease
-- Sunspots
+- A radar on the same channel :: Radar is at 5 GHz.
+- The DHCP lease of the devices :: It does not run out for all at noon.
+- Sunspots during midday :: They do not disturb at this distance.
 = Time and band fit.
+@practice App against analyser | spectrum on=neighbour,camera view=wifi
+A neighbour is on channel 1, an old camera hangs near channel 11.
+? The app shows 0 % for channel 11. What does a laptop get there?
+- The full speed, as nobody is there :: Somebody is there, just not with Wi-Fi.
+- About half of the airtime :: The camera transmits without a pause.
++ Nothing at all
+- More than on channel 6 :: Channel 6 is free in this situation.
+= It waits for a pause that never comes.
+?input Switch on the microwave oven as well. Which channel is now the best one?
++ 6
+= 35 % occupied there, 45 % on channel 1. Neither is good: change to 5 GHz.
+? All four sources are switched on. What is the lasting solution?
+- More transmit power for all devices :: The camera does not listen to anyone.
++ Remove the camera, move to 5 GHz
+- Change the channel every hour by script :: Two of the sources are on all or several channels.
+- A new name for the wireless network :: The name does not change the air.
+= Eliminate the worst source, avoid the others.
 
 == challenge | Challenge: four complaints, all “Wi-Fi” | 26
 @lab wifi-four
 
+%% other-wireless | Other Wireless | When Wi-Fi is the wrong tool.
+== short-range | Bluetooth, Zigbee and Thread | 13
+@goals
+- Say when Bluetooth, Zigbee or Thread suits better than Wi-Fi
+- Choose channels so that the sensors do not stand under the Wi-Fi
+- Connect a sensor network to the rest safely
+@terms
+- Frequency hopping: constantly changing channel following a pattern
+- 802.15.4: radio standard under Zigbee and Thread, 250 kbit/s
+- Border router: connects a Thread network with the IP network
+- Pairing: exchange of keys at the first meeting
+@theory
+### Why not simply Wi-Fi everywhere?
+A door sensor says “open” or “closed” five times a day: a few bytes. With Wi-Fi, it would have to join, negotiate keys, get an address and listen for beacons. A coin cell would be empty after weeks. Other radio technologies leave out everything that a sensor does not need:
+
+| | Wi-Fi | Bluetooth LE | Zigbee / Thread |
+|---|---|---|---|
+| Data rate | hundreds of Mbit/s | 1–2 Mbit/s | 0.25 Mbit/s |
+| Reach indoors | 15–30 m | 10 m | 10–20 m, further by mesh |
+| Battery | hours to days | months | years |
+| Arrangement | access point and clients | pairs, or a beacon to everyone | mesh: lamps and sockets pass on |
+| Typical | laptops, cameras | headsets, locks, tracking | lamps, heating, sensors |
+
+**Zigbee** has its own addresses and needs a translating gateway. **Thread** uses the same radio, but carries **IPv6**: each lamp has an address, and the border router only forwards. *Matter* is the common language above it, which runs over Thread, Wi-Fi and Ethernet.
+### All of them at 2.4 GHz
+Bluetooth, Zigbee, Thread and Wi-Fi share the same narrow band, each with its own trick:
+
+- **Bluetooth** hops up to 1,600 times per second and leaves out occupied channels. Its three channels for finding each other lie exactly in the gaps between the Wi-Fi channels 1, 6 and 11.
+- **Zigbee and Thread** stay on one channel (11 to 26). It is as weak as a whisper next to a Wi-Fi access point. Channels **15, 20, 25 and 26** lie between or above the Wi-Fi channels 1, 6 and 11.
+
+Be careful, the numbers mean different things: Zigbee channel 11 lies under Wi-Fi channel 1.
+
+Rules for a building: Wi-Fi at 2.4 GHz only on 1, 6 and 11 with 20 MHz; the sensor network on 25 if the devices support it; gateway at least one metre away from access points; everything that can use 5 GHz belongs there.
+### Small devices, large door
+The radio link of these technologies is encrypted. The weak points lie elsewhere:
+
+- **Pairing.** In the moment of introduction, the keys are exchanged. Do this where nobody is listening, and do not leave the gateway open for new devices.
+- **The gateway.** It stands with one leg in the sensor network and with the other in yours. It belongs in its own VLAN with access only to what it needs.
+- **Updates.** A lamp lives for ten years, its manufacturer perhaps not. Before buying, ask for how long there will be updates, and whether it works without a cloud.
+@example The lamps that fell asleep at nine
+In an office, 80 Zigbee lamps react perfectly until nine in the morning, then only after several seconds. At nine the staff arrive with 150 phones and laptops. The lamps are on channel 18, in the middle of Wi-Fi channel 6, and the gateway lies on top of an access point. Moved to channel 25 and two metres to the side: the delay has gone. Nobody had thought of the Wi-Fi, since the lamps “are not in it”.
+@check
+? A temperature sensor is to run for five years on one battery and sends ten bytes every ten minutes. What fits?
+- Wi-Fi 7, as it is the most modern one :: Joining and listening empty the battery.
+- A mobile network card with a data plan :: Expensive, and it needs more power.
++ Zigbee or Thread
+- Classic Bluetooth, as with headphones :: It is made for a continuous stream.
+= Little data, long sleep, no joining each time.
+? Wi-Fi uses channels 1, 6 and 11. Where does the Zigbee network go?
+- On channel 11, which is the same as Wi-Fi 11 :: The numbers do not match. It lies under Wi-Fi 1.
++ On channel 25
+- On channel 18, in the middle of the band :: It lies under Wi-Fi 6.
+- On all of them, by hopping like Bluetooth :: Zigbee stays on one channel.
+= Above the upper edge of Wi-Fi 11.
+? What is the difference between Thread and Zigbee, although both use the same radio?
+- Thread reaches through thicker walls :: The physics is the same.
+- Thread is not encrypted, Zigbee is :: Both are.
+- Thread only works with mains power :: Battery sensors are its main purpose.
++ Thread devices speak IPv6
+= The border router forwards, it does not have to translate.
+
+== long-range | LoRaWAN, 4G and 5G | 14
+@goals
+- Calculate how often a LoRaWAN sensor may transmit
+- Judge 4G and 5G as an internet line
+- Read the signal values of a mobile router
+@terms
+- LoRaWAN: network for small messages over kilometres
+- Duty cycle: share of the time that a device may transmit
+- RSRP / SINR: strength and quality of the mobile signal
+- APN: entry point into the operator’s network that the SIM uses
+@theory
+### LoRaWAN: far, slow, frugal
+Water meters in cellars, soil moisture in a field, full bins in a town: small messages, no power supply, kilometres in between. LoRa stretches every bit over a long time and is still understood when it lies *below* the noise. Reach: 2–5 km in town, 10 km and more in open country, from a coin-sized device with 14 dBm.
+
+The price is time. The **spreading factor** decides: SF7 is fast, SF12 about 25 times slower but audible furthest away. In Europe, each device may only occupy most channels for **1 %** of the time.
+
+::loraair sf=7 data=20 | Change to SF12. How many readings per hour remain?
+
+The gateways only pass on. A *network server* removes duplicates, since several gateways hear the same message, and checks the key. Commands to the sensor usually have to wait until it reports itself the next time. So this is not suitable for an emergency stop button.
+### 4G and 5G as an access line
+Where no fibre arrives, or as a second way for emergencies, a mobile router takes over. Three things distinguish it from a cable:
+
+- **Shared cell.** In the evening, the whole village shares the mast. Measure at 8 p.m., not at 10 a.m.
+- **No public IPv4 address.** You are behind the operator’s NAT (CGNAT). Nobody can reach you from outside. Ways out: IPv6, a VPN that is set up from the inside, or a tariff with its own APN and a fixed address.
+- **Fluctuating values.** Latency 30–50 ms with 4G, 10–25 ms with 5G, but with outliers.
+
+| Value | Good | Usable | Bad |
+|---|---|---|---|
+| RSRP (strength) | above −85 dBm | −85 to −105 | below −110 |
+| SINR (quality) | above 15 dB | 3 to 15 | below 0 |
+
+RSRP −100 is normal here and no catastrophe as in Wi-Fi: it measures only a narrow slice of the signal. SINR decides about the speed. The most effective improvement is a directional antenna outdoors, with **two** cables for two polarisations.
+### A mobile network of your own
+In some countries, companies can obtain their own frequencies and operate a **private 5G network**: a harbour, a mine, a large factory. Advantages over Wi-Fi: a few masts for a square kilometre, no gap when changing the cell (the network decides, not the device), login by SIM card, guaranteed sending times. Disadvantages: expensive, own expertise, few cheap devices. In an office, Wi-Fi remains the better choice.
+@example The backup that nobody could reach
+A shop has a 4G router as backup. During a failure of the fibre line, the tills continue to work, just as planned. But head office can no longer reach the cameras, and the VPN from there to the shop stays dead. Reason: CGNAT. The tunnel used to be set up from *headquarters* to the shop’s public address, which does not exist on 4G. Since then, the shop sets up the tunnel to headquarters, over both lines. The test takes place on the first Monday of every month by pulling the plug.
+@check
+? A LoRaWAN sensor at the edge of the area uses SF12. What does this change?
+- Its messages can be much longer :: On the contrary, the limit is lower.
+- It gets a channel for itself :: The band remains shared.
+- It no longer needs a battery :: It needs more energy per message.
++ It may send far less often
+= Longer on the air, so the 1 % is used up sooner.
+? A mobile router shows RSRP −98 dBm and SINR 19 dB. How do you judge this?
+- Useless, as −98 would be dead in Wi-Fi :: RSRP is measured differently.
++ Good: little noise
+- Too strong, the router will be damaged :: This is far away from that.
+- Undecidable without the name of the operator :: The values are comparable.
+= Quality decides about the speed, and it is very good.
+? Why can head office not reach a camera behind a 4G router?
++ The router has no public address
+- Cameras are not permitted in mobile networks :: The network does not know what is connected.
+- The latency of 40 ms is too high for it :: A picture works even with 200 ms.
+- The SIM card can only send, not receive :: Web pages do arrive.
+= CGNAT. Set up the connection from the inside.
+@practice Count the messages | loraair sf=7 data=20
+Set the figure to each situation.
+?input SF12 and 20 bytes. How many messages per hour are possible at most?
++ 19
+= 1.8 seconds on the air for 20 bytes.
+? The customer wants a reading every minute with 20 bytes. Up to which spreading factor does this work?
+- SF12, if the battery is large enough :: The limit is the law, not the battery.
+- SF11, with 36 messages per hour :: 60 are needed.
++ SF10, with 79 per hour
+- SF7 only, all others are too slow :: SF8 and SF9 work too.
+= 79 is more than 60. At SF11 it is over.
+? What do you suggest to the customer at the edge, where only SF12 gets through?
+- Ignoring the limit of one per cent at night :: It applies at all times, and for everyone.
++ A closer gateway or fewer readings
+- Sending each reading twice for safety :: This halves the number again.
+- Attaching pictures instead of numbers :: 20 bytes already take 1.8 seconds.
+= Or the sensor collects ten readings and sends them together.
+
+== challenge | Challenge: one technology for each task | 12
+@text
+A winery in the hills: a main building with fibre, a tasting room 90 m away with a clear view, and 40 hectares of vineyards up to 4 km away. Wishes of the owner: (1) 60 soil sensors in the vineyards, a few bytes every 30 minutes, batteries for years. (2) Wi-Fi for guests in the tasting room. (3) 25 lamps and 12 temperature sensors in the cellar. (4) Payment terminal and till that continue to work when the fibre fails. (5) Headphones for the audio guide, one per guest.
+@quiz
+?sort Assign each task to a technology.
++ LoRaWAN: 60 soil sensors in the vineyards
++ Zigbee or Thread: Lamps and sensors in the cellar
++ Bluetooth: Headphones of the audio guide
++ 4G or 5G: Second way for till and terminal
+= Distance, amount of data and battery decide, not fashion.
+? How does the tasting room get its connection?
+- Three repeaters along the path :: Each hop halves the speed.
+- LoRaWAN, since it reaches for kilometres :: It manages a few hundred bits per second.
++ By a directional radio bridge
+- By a stronger router in the main building :: The phones of the guests do not reach back.
+= 90 m with a clear view, behind it an ordinary access point.
+? The cellar has Wi-Fi on channels 1, 6 and 11. Which channel does the lamp network get?
+- 11, to keep everything uniform :: In Zigbee counting, this is under Wi-Fi channel 1.
++ 25
+- 17, in the middle of the band :: This is under Wi-Fi channel 6.
+- 36, as it is free of radar :: That is a Wi-Fi channel at 5 GHz.
+= Above the edge of Wi-Fi channel 11.
+? The till uses 4G during a failure. Which connection will not work as before?
+- Payments to the bank over the Internet :: They are set up from the inside.
+- Names such as bank.example.test :: The router uses the DNS of the operator.
+- The time of day on the till display :: NTP works from the inside outwards.
++ Access from outside to the till
+= CGNAT lets nobody in who was not called.
+? After a year, 5 of the 60 soil sensors, all in the same valley, report only rarely. What do you check first?
++ Their spreading factor and signal
+- The passphrase of the guest Wi-Fi :: The sensors do not use it.
+- The channel plan of the access points :: They transmit in a completely different band.
+- The batteries of all the other 55 sensors :: They do work.
+= Same place, same cause: the hill is in the way. A second gateway helps.
+
 %% exam | Wireless Networking: final assessment
 ? A transmitter radiates 23 dBm. How many milliwatts are that?
-+ 200
-- 23
-- 100
-- 2,300
+- 23 mW :: dBm is not a number of milliwatts.
+- 100 mW :: That is 20 dBm.
++ 200 mW
+- 2,300 mW :: That would be about 34 dBm.
 = 10 + 10 + 3 dB = 10 × 10 × 2.
 ? Signal −64 dBm, noise −90 dBm. What is the SNR?
+- 154 dB :: This is the sum.
+- −26 dB :: The signal is above the noise.
+- 64 dB :: The noise is missing.
 + 26 dB
-- 154 dB
-- −26 dB
-- 64 dB
 = The difference.
 ? What does doubling the channel width from 40 to 80 MHz mean?
-+ Twice the rate at best, 3 dB less SNR, half as many channels
-- Only advantages
-- Greater reach
-- Fewer clients possible
-= It is a trade-off.
++ More speed, but fewer channels
+- Only advantages for all the devices :: The neighbours share fewer channels.
+- Greater reach of the access point :: It becomes smaller.
+- Fewer clients can join the network :: The number does not depend on it.
+= And 3 dB less SNR. It is a trade-off.
 ? Which material attenuates 5 GHz the most?
-+ Coated insulating glass
-- Plasterboard
-- Plain glass
-- A wooden door
+- Plasterboard :: 3 to 5 dB.
++ Coated glass
+- Plain glass :: 2 to 4 dB.
+- A wooden door :: 4 to 6 dB.
 = Metal coating.
 ? Two access points at 2.4 GHz are within hearing distance. Which pair is best?
+- 1 and 3 :: Two apart.
+- 6 and 8 :: Two apart.
 + 1 and 6
-- 1 and 3
-- 6 and 8
-- 9 and 11
+- 9 and 11 :: Two apart.
 = At least five channels apart.
 ? Which statement about roaming is true?
-+ The client decides when to change
-- The controller changes the client over
-- Roaming needs different SSIDs
-- It only works with WPA3
+- The controller moves the client over :: It can only recommend.
+- Roaming needs different SSIDs :: On the contrary, the same one.
+- It only works with WPA3 :: It has always existed.
++ The client decides
 = The network can support and recommend.
 ? A dense office with 16 access points. Which width at 5 GHz?
 + 20 or 40 MHz
-- 160 MHz
-- 80 MHz
-- 320 MHz
+- 160 MHz :: Two channels for 16 devices.
+- 80 MHz :: Four channels for 16 devices.
+- 320 MHz :: Does not exist at 5 GHz.
 = Reuse of channels.
 ? One slow client joins three fast ones. Without airtime fairness, …
-+ the throughput of all clients falls drastically
-- only the slow one is slow
-- the fast ones become faster
-- nothing changes
+- only the slow one is slow :: The others wait for its turns.
++ everybody becomes slow
+- the fast ones become faster :: They get less time.
+- nothing changes at all :: Its turn lasts many times longer.
 = Equal turns, unequal time.
 ? Two clients do not hear each other but transmit to the same access point. What is this called?
-+ Hidden node problem
-- Sticky client
-- Evil twin
-- DFS event
+- Sticky client :: It concerns roaming.
+- Evil twin :: It is a forged access point.
++ Hidden node
+- DFS event :: It concerns radar.
 = Collisions at the access point.
 ? What is the main advantage of SAE (WPA3) over WPA2-PSK?
-+ No guessing of the passphrase offline from a recording
-- Higher speed
-- No passphrase necessary
-- Hidden SSID
+- Higher speed on all channels :: The speed is the same.
+- No passphrase necessary :: That is OWE.
+- A hidden network name :: It is as visible as before.
++ No offline guessing
 = Every attempt needs the access point.
 ? Which login is recommended for 500 managed laptops?
-+ 802.1X with EAP-TLS
-- A shared passphrase
-- MAC filter
-- Open with a portal
++ EAP-TLS
+- A shared passphrase :: 500 people know it.
+- A MAC filter :: Addresses can be copied.
+- Open with a portal :: Nothing is encrypted.
 = Individual, nothing to phish.
 ? An access point leaves channel 116 suddenly. What is probable?
+- The lease has expired :: Its address has nothing to do with this.
 + Radar was detected
-- The lease has expired
-- The SSID is too long
-- A client requested it
+- The SSID is too long :: 32 bytes are permitted on every channel.
+- A client requested it :: Clients cannot do this.
 = DFS.
 ? What does a repeater on the same channel cost?
-+ About half of the throughput
-- Nothing
-- 5 %
-- Only range
+- Nothing :: Everything is on the air twice.
+- About 5 % :: It is far more.
++ Half the speed
+- Only some range :: It even increases the range.
 = Everything is on the air twice.
 ? 240 active devices with 2 Mbit/s each, 80 Mbit/s per radio. How many radios?
+- 3 :: This would be 160 Mbit/s each.
+- 12 :: Twice as many as needed.
+- 2 :: This would be 240 Mbit/s each.
 + 6
-- 3
-- 12
-- 2
 = 480 / 80, on different channels.
 ? A client is connected with a very good signal and has the address 169.254.8.8. Where is the fault?
-+ Behind the access point: DHCP or VLAN
-- In the channel plan
-- In the passphrase
-- In the antenna
-= The radio part was completed successfully.
+- In the channel plan :: The radio part is fine.
+- In the passphrase :: Then it would not be connected.
++ Behind the access point
+- In the antenna :: The signal is very good.
+= DHCP or VLAN.
+? One of two rooftop antennas has been mounted turned by 90 degrees. What is the consequence?
+- The frequency shifts by a few megahertz :: The transmitter determines it, not the position.
+- The link works, but only in one direction :: Both directions suffer equally.
++ Around 20 dB are missing
+- The encryption can no longer be negotiated :: It does not depend on the antennas.
+= Wrong polarisation.
+? Which frames does the receiver not confirm with an ACK?
+- Frames that are longer than 1,000 bytes :: The length plays no part.
++ Broadcast and multicast
+- Encrypted data frames to a single client :: Each one of them is confirmed.
+- Association requests of new clients :: These are confirmed too.
+= Nobody would know who should answer.
+? A network with 6 GHz does not appear on any laptop with Windows 10. Why?
+- The passphrase contains special characters :: It is only needed when joining.
+- 6 GHz only works outside of buildings :: On the contrary, mostly inside.
+- The laptops are too far from the router :: Then at least those nearby would see it.
++ This system cannot use the band
+= Windows 11, a suitable card and WPA3 are required.
+? The RADIUS server reports “Alert read: fatal: unknown CA”. Who has broken off the login?
++ The laptop
+- The RADIUS server itself :: It is reading the alert, not writing it.
+- The access point on the ceiling :: It only passes on.
+- The certification authority :: It is not asked during a login.
+= It does not know the CA that has signed the server’s certificate.
+? 60 sensors up to 4 km away, a few bytes every half hour, batteries for years. Which technology?
+- Wi-Fi with directional antennas :: Joining costs too much energy.
+- Bluetooth with a stronger battery :: It reaches about ten metres.
++ LoRaWAN
+- Zigbee as a mesh of sensors :: The gaps between them are too large.
+= Far, slow, frugal.

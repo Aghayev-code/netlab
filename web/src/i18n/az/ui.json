@@ -701,5 +701,22 @@
  "Four ways through a jump host": "Jump hostdan keçən dörd yol",
  "Jump host, local, remote and dynamic forwarding: where does the port open?": "Jump host, lokal, uzaq və dinamik yönləndirmə: port harada açılır?",
  "Waiting for forty files": "Qırx faylı gözləyərkən",
- "Count the round trips of HTTP/1.1, 2 and 3 for a page with many small files.": "Çoxlu kiçik faylı olan səhifə üçün HTTP/1.1, 2 və 3-ün round trip-lərini sayın."
+ "Count the round trips of HTTP/1.1, 2 and 3 for a page with many small files.": "Çoxlu kiçik faylı olan səhifə üçün HTTP/1.1, 2 və 3-ün round trip-lərini sayın.",
+ "Wireless": "Simsiz şəbəkə",
+ "What one frame costs": "Bir kadr neçəyə başa gəlir",
+ "Change rate, size and number of packets: see which part of the time is really data.": "Sürəti, ölçünü və paketlərin sayını dəyişin: vaxtın hansı hissəsi əslində məlumatdır?",
+ "Three addresses on the air": "Havada üç ünvan",
+ "Laptop to server, server to laptop, access point to access point: which field contains whom?": "Laptopdan serverə, serverdən laptopa, giriş nöqtəsindən giriş nöqtəsinə: hansı sahədə kim var?",
+ "A phone walks along the corridor": "Telefon dəhliz boyu gedir",
+ "Turn the power up and down: when does the phone let go, and how long is the gap?": "Gücü artırın və azaldın: telefon nə vaxt buraxır və boşluq nə qədər uzundur?",
+ "Room in the 6 GHz band": "6 GHz zolağında yer",
+ "Compare Europe with the USA and count how many wide channels remain.": "Avropanı ABŞ ilə müqayisə edin və neçə geniş kanal qaldığını sayın.",
+ "Whom does the laptop trust?": "Laptop kimə etibar edir?",
+ "Check nothing, check the CA, check the name: when does a stranger get the password?": "Heç nəyi yoxlama, CA-nı yoxla, adı yoxla: yad adam parolu nə vaxt alır?",
+ "What the scanner does not see": "Skanerin görmədikləri",
+ "Switch on a camera or a microwave, and compare the app with an analyser.": "Kameranı və ya mikrodalğalı sobanı qoşun və proqramı analizatorla müqayisə edin.",
+ "Five in the corridor or ten in the rooms?": "Dəhlizdə beş, yoxsa otaqlarda on?",
+ "Move access points, change power and channels, and read the map critically.": "Giriş nöqtələrinin yerini, gücü və kanalları dəyişin, xəritəni tənqidi oxuyun.",
+ "How often may a sensor speak?": "Sensor nə qədər tez-tez danışa bilər?",
+ "Spreading factor and message size decide how many readings per hour are allowed.": "Yayılma əmsalı və mesajın ölçüsü saatda neçə ölçməyə icazə verildiyini müəyyən edir."
 }

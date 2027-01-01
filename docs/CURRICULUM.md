@@ -270,15 +270,18 @@ Web, mail, files, time, directory, remote access and load balancing. *Intermedia
 Radio fundamentals, 802.11 operation, design, security and fault finding. *Intermediate, published.*
 
 1. **Radio Fundamentals**: Waves and decibels · Noise, SNR and link budget · Challenge: a link across the courtyard
-2. **Propagation and Antennas**: Reflection, absorption and diffraction · Antennas and outdoor links · Challenge: a warehouse with metal shelves
-3. **802.11 Standards**: Generations and names · MIMO, OFDMA and old clients · Challenge: will an upgrade help?
-4. **Bands and Channel Planning**: Channels, bands and width · DFS, power and automatic planning · Challenge: twelve access points, three floors
-5. **How Clients Join and Roam**: Scanning, authentication, association · Roaming, sticky clients and 802.11k/v/r · Challenge: calls that drop in the corridor
-6. **Airtime and Medium Access**: CSMA/CA and its price · Airtime fairness · Challenge: seventy percent less
-7. **Wi-Fi Security**: WPA2 and WPA3 · 802.1X, EAP and foreign access points · Challenge: from one passphrase to individual logins
-8. **Wireless Architectures**: Autonomous, controller or cloud · Mesh and wireless bridges · Challenge: a building without cables
-9. **Site Surveys and Design**: Coverage and capacity · Surveys and special environments · Challenge: an auditorium for 300
-10. **Wireless Troubleshooting**: Client, air or wire? · Spectrum analysis and interference · Challenge: four complaints, all “Wi-Fi”
+2. **Propagation**: Reflection, absorption and diffraction · Several paths, one place · Challenge: three floors of an old house
+3. **Antennas**: Gain, patterns and polarisation · Outdoor links · Challenge: a warehouse with metal shelves
+4. **802.11 Standards**: Generations and names · MIMO, OFDMA and old clients · Wi-Fi 6, 6E and 7 in detail · Challenge: will an upgrade help?
+5. **Bands and Channel Planning**: Channels, bands and width · DFS, power and automatic planning · Challenge: twelve access points, three floors
+6. **Wi-Fi Frames**: Three kinds of frames · What a beacon tells · Challenge: fifty-four frames
+7. **How Clients Join and Roam**: Scanning, authentication, association · Roaming, sticky clients and 802.11k/v/r · Challenge: calls that drop in the corridor
+8. **Airtime and Medium Access**: CSMA/CA and its price · Airtime fairness · Challenge: seventy percent less
+9. **Wi-Fi Security**: WPA2: proving the passphrase · WPA3, OWE and protected management frames · 802.1X, EAP and foreign access points · Challenge: from one passphrase to individual logins
+10. **Wireless Architectures**: Autonomous, controller or cloud · Mesh and wireless bridges · Challenge: a building without cables
+11. **Site Surveys and Design**: Coverage and capacity · Surveys and special environments · Challenge: an auditorium for 300
+12. **Wireless Troubleshooting**: Client, air or wire? · Spectrum analysis and interference · Challenge: four complaints, all “Wi-Fi”
+13. **Other Wireless**: Bluetooth, Zigbee and Thread · LoRaWAN, 4G and 5G · Challenge: one technology for each task
 
 ## 18. Network Security
 

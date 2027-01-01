@@ -1,5 +1,6 @@
 /** One downloadable capture per module for the real-tool labs, built as real bytes and verified with tshark (tests/field.test.ts). */
 import { writePcap } from './pcap.ts'
+import { EAP, JOIN, WALK } from './air-samples.ts'
 import { KERBEROS, RADIUS } from './aaa-samples.ts'
 import { message, opt, textAnswer } from './dnstools.ts'
 import { appData, cat, Conn, d, enc, fill, get, hello, host, ip, mac, res, serverHello, sum, w, Wire, type Host } from './samples.ts'
@@ -278,6 +279,12 @@ function wifi() {
   beacon(O, 'Office', 1, RSN(8), 40)
   return x
 }
+/** One device joins a WPA2 network and then works, a second one has a wrong passphrase. Decrypts with “Green-Lamp-58”. */
+function join() { const x = new Field(); x.link = 127; for (const [ms, f] of JOIN) x.frame(bytes(f), ms); return x }
+/** A phone in a call walks from one access point to the next: signal, retries, search, reassociation. */
+function walk() { const x = new Field(); x.link = 127; for (const [ms, f] of WALK) x.frame(bytes(f), ms); return x }
+/** An access point asks the RADIUS server for three laptops: accepted, refused by the laptop, refused by the server. */
+function eap() { const x = new Field(), A = host('192.168.1.4', 4); let sp = 51811; EAP.forEach(([down, ms, m], k) => { if (!down && atob(m).charCodeAt(1) === 0 && k) sp++; down ? x.udp(SRV, 1812, A, sp, bytes(m), ms) : x.udp(A, sp, SRV, 1812, bytes(m), ms) }); return x }
 function scan() {
   const x = new Field(), E = host('192.168.1.77', 77), open = [22, 80, 3389]
   x.arp(E, SRV, false, 0).arp(SRV, E, true)
@@ -311,7 +318,7 @@ export const FIELD_CAPTURES: Record<string, { module: string; make: () => Field 
   'first-look': { module: 'networking-fundamentals', make: firstLook }, 'hub-or-switch': { module: 'network-devices', make: hubSwitch }, 'five-stacks': { module: 'osi-model', make: stacks }, 'three-answers': { module: 'tcp-ip-model', make: handshake }, 'tcp-stories': { module: 'tcp-ip-model', make: tcpStories },
   'ethernet-mix': { module: 'ethernet-mac', make: ethernetMix }, 'igmp-joins': { module: 'ethernet-mac', make: igmpJoins }, 'fragments': { module: 'ipv4-addressing', make: fragments }, 'two-claims': { module: 'ipv4-addressing', make: twoClaims }, 'wrong-mask': { module: 'subnetting', make: wrongMask }, 'ipv6-join': { module: 'ipv6-addressing', make: ipv6Join }, 'dhcpv6': { module: 'ipv6-addressing', make: dhcp6 },
   'root-change': { module: 'switching', make: rootChange }, 'lacp-talk': { module: 'switching', make: lacpTalk }, 'two-ways': { module: 'routing-fundamentals', make: twoWays }, 'trunk': { module: 'vlans-trunking', make: trunk }, 'two-networks': { module: 'routing-fundamentals', make: twoNetworks }, 'ospf-hello': { module: 'routing-protocols', make: ospf },
-  'two-servers': { module: 'dhcp', make: twoServers }, 'dns-mix': { module: 'dns', make: dnsMix }, 'dns-long': { module: 'dns', make: dnsLong }, 'inside-outside': { module: 'nat-pat', make: insideOutside }, 'mail': { module: 'network-services', make: mail }, 'aaa': { module: 'network-services', make: aaa }, 'tickets': { module: 'network-services', make: tickets }, 'wifi': { module: 'wireless-networking', make: wifi },
+  'two-servers': { module: 'dhcp', make: twoServers }, 'dns-mix': { module: 'dns', make: dnsMix }, 'dns-long': { module: 'dns', make: dnsLong }, 'inside-outside': { module: 'nat-pat', make: insideOutside }, 'mail': { module: 'network-services', make: mail }, 'aaa': { module: 'network-services', make: aaa }, 'tickets': { module: 'network-services', make: tickets }, 'join': { module: 'wireless-networking', make: join }, 'walk': { module: 'wireless-networking', make: walk }, 'eap': { module: 'wireless-networking', make: eap }, 'wifi': { module: 'wireless-networking', make: wifi },
   'scan': { module: 'network-security', make: scan }, 'stuck-upload': { module: 'troubleshooting', make: stuckUpload }, 'poll-and-log': { module: 'monitoring-analysis', make: pollLog }, 'overlay': { module: 'advanced-networking', make: overlay },
 }
 export const fieldPcap = (id: string): Uint8Array => { const x = FIELD_CAPTURES[id].make(); return writePcap(x.frames, undefined, x.link) }

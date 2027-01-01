@@ -328,4 +328,49 @@ export const REVISED_LABS: Lab[] = [
     ],
     debrief: 'Four faults, and not a single one was in the network: a missing name, an old address, a PC with the wrong name server and an internal name in the public zone. All of them come from the same source: two zones are maintained by hand, and nobody compares them. A script that compares both lists every night would have found three of them. Nobody notices the fourth, the leaked name, until somebody asks.',
   },
+  {
+    id: 'guest-ssid', title: 'Guests on the Internet, and nowhere else', minutes: 26,
+    scenario: 'A practice has hung up a second access point for guests (network PRACTICE-GUEST). Since then, a patient in the waiting room has seen the patient files. Staff: VLAN 10, 10.74.10.0/24. Guests: VLAN 30, 10.74.30.0/24. In the guest network, GDHCP is already waiting for questions, and the firewall FW1 has a second interface (dmz, 10.74.30.1) for it. Both are connected to the small guest switch SW2, and a cable runs from there to SW1. But then somebody stopped halfway. WEB (198.51.100.7) stands for the Internet.',
+    objectives: ['Bring a wireless network into its own VLAN', 'Write rules that permit the Internet but not the company', 'Check what must no longer work'],
+    start: net().add('laptop', 'GIA', 70, 350, { dhcp: true, wifi: { ssid: 'PRACTICE-GUEST', key: 'Blue-Chair-31' } }).add('laptop', 'SAM', 70, 90, { dhcp: true, wifi: { ssid: 'PRACTICE', key: 'Quiet-Pine-64' } })
+      .add('ap', 'AP-STAFF', 220, 90, { wifi: { ssid: 'PRACTICE', key: 'Quiet-Pine-64' } }).add('ap', 'AP-GUEST', 220, 350, { wifi: { ssid: 'PRACTICE-GUEST', key: 'Blue-Chair-31' } })
+      .add('switch', 'SW1', 380, 220, { ports: { 'fa0/1': { vlan: 10 }, 'fa0/2': { vlan: 10 }, 'fa0/3': { vlan: 10 }, 'fa0/5': { vlan: 10 } } }).add('switch', 'SW2', 470, 350, { ports: { 'fa0/1': { vlan: 30 }, 'fa0/2': { vlan: 30 }, 'fa0/3': { vlan: 30 } } })
+      .add('server', 'FILES', 380, 50, { ip: '10.74.10.50/24', gateway: '10.74.10.1', services: { http: true, dhcp: { start: '10.74.10.100', end: '10.74.10.149', prefix: 24, gateway: '10.74.10.1', dns: '198.51.100.7' } } })
+      .add('server', 'GDHCP', 640, 390, { ip: '10.74.30.5/24', gateway: '10.74.30.1', services: { dhcp: { start: '10.74.30.100', end: '10.74.30.199', prefix: 24, gateway: '10.74.30.1', dns: '198.51.100.7' } } })
+      .add('firewall', 'FW1', 560, 220, { ips: { inside: '10.74.10.1/24', dmz: '10.74.30.1/24', outside: '198.51.100.1/24' }, acl: [{ action: 'permit', proto: 'any', src: 'any', dst: 'any' }] })
+      .add('server', 'WEB', 730, 220, { ip: '198.51.100.7/24', gateway: '198.51.100.1', services: { http: true, dns: { 'www.example.test': '198.51.100.7' } } })
+      .wire('SAM AP-STAFF', 'GIA AP-GUEST', 'SW1:fa0/1 AP-STAFF', 'SW1:fa0/2 AP-GUEST', 'SW1:fa0/3 FILES', 'SW1:fa0/5 FW1:inside', 'SW1:fa0/6 SW2:fa0/1', 'SW2:fa0/2 GDHCP', 'SW2:fa0/3 FW1:dmz', 'FW1:outside WEB').done(),
+    palette: [], locked: ['FILES', 'GDHCP', 'SW2', 'WEB', 'AP-STAFF', 'AP-GUEST'], tools: ['Device settings', 'Terminal', 'Packet view'],
+    tasks: [
+      { id: 't1', text: 'Run ipconfig on GIA. Which statement does the address prove?', options: ['The guest network ends in the staff VLAN', 'The guest passphrase has become known', 'The DHCP server for guests is switched off', 'The firewall lets guests into the company'], checks: [{ is: 'ran', dev: 'GIA', cmd: '^ipconfig' }, { is: 'choice', answer: 'The guest network ends in the staff VLAN' }], explain: 'An address from 10.74.10.0/24 comes from FILES, so GIA stands in VLAN 10. Another name on the air does not separate anything.' },
+      { id: 't2', text: 'GIA receives an address from the guest network.', hint: 'Two ports of SW1 belong to the guests: the one to AP-GUEST and the one to SW2.', checks: [{ is: 'leased', dev: 'GIA', cidr: '10.74.30.0/24' }] },
+      { id: 't3', text: 'GIA opens the page www.example.test.', hint: 'tracert shows how far GIA gets.', checks: [{ is: 'http', from: 'GIA', target: 'www.example.test' }] },
+      { id: 't4', text: 'GIA reaches neither FILES nor the laptop SAM.', hint: 'The firewall reads its rules from top to bottom.', checks: [{ is: 'ping', from: 'GIA', to: 'FILES', ok: false }, { is: 'http', from: 'GIA', target: 'FILES', ok: false }, { is: 'ping', from: 'GIA', to: 'SAM', ok: false }] },
+      { id: 't5', text: 'SAM opens FILES and www.example.test.', checks: [{ is: 'http', from: 'SAM', target: 'FILES' }, { is: 'http', from: 'SAM', target: 'www.example.test' }] },
+      { id: 't6', text: 'The firewall no longer has a rule that permits everything.', checks: [{ is: 'noSpare', dev: 'FW1' }] },
+      { id: 't7', text: 'Two guests sit next to each other on AP-GUEST. What prevents one of them from attacking the other?', options: ['Client isolation on the access point', 'A further deny rule on the firewall', 'A separate VLAN for the staff', 'A longer passphrase for the guests'], checks: [{ is: 'choice', answer: 'Client isolation on the access point' }], explain: 'The traffic between them never leaves the access point, so neither the switch nor the firewall sees it.' },
+    ],
+    debrief: 'A second network name was visible in the air, yet behind it was the same network. Separation takes three steps: the right VLAN behind the access point, a way of its own to the firewall, and a rule that forbids the company before it permits the Internet. In real life, one access point usually broadcasts both names, and its cable is a trunk with both VLANs. The simulator knows only one name per access point.',
+  },
+  {
+    id: 'new-wing', title: 'The new wing has no Wi-Fi', minutes: 24, quietFeedback: true,
+    scenario: 'The school has a new wing with its own switch SW2 and its own access point AP-NEW. QUINN and RUTH moved there this morning and have no network at all. OLE and PIA in the old building work without any problems. Everyone uses the network SCHOOL with the passphrase Green-Tree-27, in VLAN 20 with 10.75.20.0/24. SRV (10.75.20.5) assigns addresses and has the page intra.school.test.',
+    objectives: ['Follow the way of a client from the air to the server', 'Find several faults that hide one another', 'Check all clients and not only the newest'],
+    start: net().add('laptop', 'OLE', 70, 80, { dhcp: true, wifi: { ssid: 'SCHOOL', key: 'Green-Tree-27' } }).add('laptop', 'PIA', 70, 190, { dhcp: true, wifi: { ssid: 'SCHOOL', key: 'Green-Tree-27' } })
+      .add('laptop', 'QUINN', 730, 80, { dhcp: true, wifi: { ssid: 'SCHOOL', key: 'Green-Tree-27' } }).add('laptop', 'RUTH', 730, 190, { dhcp: true, wifi: { ssid: 'SCHOOL', key: 'Green-Tree-27' } })
+      .add('ap', 'AP-OLD', 210, 130, { wifi: { ssid: 'SCHOOL', key: 'Green-Tree-27' } }).add('ap', 'AP-NEW', 590, 130, { wifi: { ssid: 'default', key: 'admin' } })
+      .add('switch', 'SW1', 300, 270, { ports: { 'fa0/1': { vlan: 20 }, 'fa0/2': { vlan: 20 }, 'fa0/8': { mode: 'trunk', allowed: '10,20' } } }).add('switch', 'SW2', 510, 270, { ports: { 'fa0/8': { mode: 'trunk', allowed: '10' } } })
+      .add('server', 'SRV', 300, 410, { ip: '10.75.20.5/24', services: { http: true, dhcp: { start: '10.75.20.100', end: '10.75.20.102', prefix: 24, dns: '10.75.20.5' }, dns: { 'intra.school.test': '10.75.20.5' } } })
+      .wire('OLE AP-OLD', 'PIA AP-OLD', 'QUINN AP-NEW', 'RUTH AP-NEW', 'SW1:fa0/1 AP-OLD', 'SW1:fa0/2 SRV', 'SW1:fa0/8 SW2:fa0/8', 'SW2:fa0/1 AP-NEW').done(),
+    palette: [], locked: ['OLE', 'PIA', 'QUINN', 'RUTH', 'AP-OLD'], tools: ['Terminal', 'Device settings', 'Packet view'],
+    tasks: [
+      { id: 't1', text: 'At which step does QUINN fail at first?', hint: 'Open the settings of QUINN and of AP-NEW next to each other.', options: ['Already on the air, when joining', 'Only when asking for an address', 'Only when asking for the name', 'Only when opening the page'], checks: [{ is: 'choice', answer: 'Already on the air, when joining' }], explain: 'AP-NEW still has its factory settings. So no network called SCHOOL exists in the new wing.' },
+      { id: 't2', text: 'The link between SW1 and SW2 carries VLAN 20, at both ends.', hint: 'show interfaces trunk on both switches', checks: [{ is: 'trunk', a: 'SW1', b: 'SW2', vlans: [20] }] },
+      { id: 't3', text: 'QUINN opens intra.school.test.', hint: 'Air, switch port, trunk: check in this order.', checks: [{ is: 'leased', dev: 'QUINN', cidr: '10.75.20.0/24' }, { is: 'http', from: 'QUINN', target: 'intra.school.test' }] },
+      { id: 't4', text: 'All four laptops have an address of their own from the server at the same time.', hint: 'How many addresses does SRV have to give away?', checks: [...['OLE', 'PIA', 'QUINN', 'RUTH'].map((dev) => ({ is: 'leased' as const, dev, cidr: '10.75.20.0/24' })), { is: 'uniqueIps' }] },
+      { id: 't5', text: 'RUTH opens intra.school.test, and OLE still does.', checks: [{ is: 'http', from: 'RUTH', target: 'intra.school.test' }, { is: 'http', from: 'OLE', target: 'intra.school.test' }] },
+      { id: 't6', text: 'Why does the new wing get exactly the same network name and passphrase?', options: ['So that laptops change over by themselves', 'So that both access points share a channel', 'So that the DHCP server needs only one pool', 'So that the signal reaches twice as far'], checks: [{ is: 'choice', answer: 'So that laptops change over by themselves' }], explain: 'Roaming only happens within one SSID with the same security. Name and channel have nothing to do with each other.' },
+    ],
+    debrief: 'Four faults in a row: factory settings on the access point, its switch port in VLAN 1, a trunk that lacked VLAN 20 at one end, and an address pool that was just big enough for the old building. Each one hid the next. So after every repair, look again at where it stops now, and at the end test everybody at the same time.',
+  },
 ]

@@ -47,9 +47,13 @@ const TYPED: Record<string, Read[]> = {
   'tcp-stories': [['tcp.analysis.duplicate_ack', 'tcp.ack', uniq], ['tcp.analysis.window_update', 'frame.number', uniq], ['tcp.flags.reset == 1', 'tcp.srcport', uniq], ['tcp.stream == 3 and tcp.analysis.retransmission', 'frame.number', count]],
   'stuck-upload': [['tcp.analysis.retransmission', 'frame.number', count]],
   trunk: [['ip.src == 10.0.10.15', 'vlan.id', (l) => l[0]], ['frame.number == 15', 'vlan.id', (l) => l[0].split(',')[1]]],
+  join: [['wlan_rsna_eapol.keydes.msgnr == 1 and wlan.da == 02:00:5e:00:17:b2', 'frame.number', count], ['wlan.fc.type_subtype == 12', 'wlan.fixed.reason_code', (l) => parseInt(l[0], 16)], ['dns.a', 'dns.a']],
+  walk: [['wlan.fc.type_subtype == 4', 'wlan_radio.channel', (l) => new Set(l).size], ['wlan.fc.type == 2 and wlan.bssid == 02:00:5e:00:17:11', 'wlan_radio.signal_dbm', (l) => l.at(-1)!], ['wlan.fc.retry == 1', 'frame.number', count]],
+  eap: [['tls.alert_message.desc', 'tls.alert_message.desc'], ['frame.number == 8', 'x509sat.uTF8String', (l) => l[0].split(',')[1]], ['x509sat.uTF8String contains "laptop-09"', 'frame.number']],
   wifi: [['wlan.fc.type_subtype == 8', 'wlan.ssid,wlan.ds.current_channel', (l) => uniq(l.filter((x) => x.startsWith('<MISSING>')).map((x) => x.split(',')[1]))], ['wlan.fc.type_subtype == 12', 'frame.number', count]],
 }
-const tshark = (cap: string, ...args: string[]) => { const f = join(dir, `${cap}.pcap`); writeFileSync(f, fieldPcap(cap)); return execFileSync('tshark', ['-r', f, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').filter(Boolean) }
+const KEY = ['-o', 'wlan.enable_decryption:TRUE', '-o', 'uat:80211_keys:"wpa-pwd","Green-Lamp-58:STUDIO"'] // the key that step 5 of the lab asks for
+const tshark = (cap: string, ...args: string[]) => { const f = join(dir, `${cap}.pcap`); writeFileSync(f, fieldPcap(cap)); return execFileSync('tshark', ['-r', f, ...(cap === 'join' ? KEY : []), ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').filter(Boolean) }
 
 describe('labs with real tools', () => {
   it('every module has a Wireshark lab with a ready capture and two labs with other tools', () => {
@@ -90,6 +94,6 @@ describe('plain words', () => {
       expect(sec.plain, `${s.id}: ${sec.title}`).toBeDefined(); expect(sec.plain!.simple.length, `${s.id}: ${sec.title}`).toBeGreaterThan(24); expect(sec.plain!.example.length, `${s.id}: ${sec.title}`).toBeGreaterThan(24)
       expect(seen.has(sec.plain!.example), `repeated: ${sec.plain!.example}`).toBe(false); seen.add(sec.plain!.example); n++
     }
-    expect(n).toBe(1758)
+    expect(n).toBe(1784)
   })
 })
