@@ -1,6 +1,6 @@
 # Academy 2.0: curriculum plan
 
-Status: audit and target structure for all 21 modules. Modules 4, 5, 6, 8, 9, 11, 12, 14, 18 and 21 are built to this plan. The other 11 modules are unchanged and follow one by one.
+Status: audit and target structure for all 21 modules. Modules 4, 5, 6, 8, 9, 11, 12, 14, 16, 18 and 21 are built to this plan. The other 10 modules are unchanged and follow one by one.
 
 The numbers of submodules and lessons below are targets that follow from the topics. They are not quotas. If a topic turns out to need less, it gets less.
 
@@ -501,7 +501,9 @@ Two new submodules take the message itself and the records of the zone apart; DN
 
 ### Module 16: Network Services
 
-14 submodules, 28 lessons. Priority 2. Prerequisites: module 14.
+Built. 14 submodules, 28 lessons, 5 in-lesson practices, 2 simulator labs. Prerequisites: module 14.
+
+Notes: the recordings for RADIUS and Kerberos contain messages of a real FreeRADIUS 3.2 and MIT Kerberos 1.20. Certificate chain, nginx reload, HAProxy checks, SSH jump host, forwarding, restricted keys and user certificates were rehearsed with the real programs in an isolated test network. The three Docker labs use the same configurations but were not run inside Docker. The PowerShell commands that need the Internet or a Windows domain were only checked for syntax.
 
 | # | Submodule | Action | Lessons | What changes |
 |---|---|---|---|---|

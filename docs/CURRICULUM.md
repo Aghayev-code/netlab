@@ -250,16 +250,20 @@ Address translation, its tables, its side effects and its alternatives. *Interme
 
 Web, mail, files, time, directory, remote access and load balancing. *Intermediate, published.*
 
-1. **Web Services**: Reading an HTTP exchange · HTTP versions, virtual hosts and certificates · Challenge: the wrong certificate
-2. **Mail Services**: SMTP step by step · Submission, mailboxes and queues · Challenge: a mail gets lost
-3. **File Services**: SMB, NFS and the FTP family · File shares over long distances · Challenge: a branch 90 milliseconds away
-4. **Time Synchronisation**: NTP: strata, offset and good sources · Effects of wrong time, and precision · Challenge: an incident with wrong clocks
-5. **Directory and Authentication**: LDAP and Kerberos · RADIUS and TACACS+ · Challenge: twenty devices, one login
-6. **Remote Access Services**: SSH in depth · Remote desktops and zero trust · Challenge: one door instead of three
-7. **Load Balancing in Depth**: Layer 4, layer 7 and algorithms · Persistence, health checks and distribution worldwide · Challenge: maintenance without losing a session
-8. **Proxies, Caches and CDNs**: Forward and reverse proxies · Cache headers and CDNs · Challenge: halve the loading time
-9. **Voice and Video Services**: SIP, RTP and codecs · Quality: delay, jitter, loss · Challenge: forty calls on one line
-10. **Running Services Reliably**: Dependencies and service level objectives · Migrating and retiring services · Challenge: after the power failure
+1. **Web Services**: Reading an HTTP exchange · Virtual hosts and certificates · Challenge: the wrong certificate
+2. **HTTP Versions**: Three generations of HTTP · Versions in operation · Challenge: fast in the office, slow on the train
+3. **Certificates in Operation**: The chain that the server sends · Renew, load, watch · Challenge: a renewal at three in the morning
+4. **Mail Services**: SMTP step by step · Submission, mailboxes and queues · Challenge: a mail gets lost
+5. **File Services**: SMB, NFS and the FTP family · File shares over long distances · Challenge: a branch 90 milliseconds away
+6. **Time Synchronisation**: NTP: strata, offset and good sources · Effects of wrong time, and precision · Challenge: an incident with wrong clocks
+7. **Directory and Authentication**: LDAP: the company’s address book · Kerberos: tickets instead of passwords · Challenge: three people, three messages
+8. **AAA Services**: RADIUS and TACACS+ · RADIUS on the wire · Challenge: twenty devices, one login
+9. **Remote Access Services**: SSH: keys and identities · Jump hosts and tunnels · Challenge: one door instead of three
+10. **Remote Desktops and Single Applications**: Remote desktops and zero trust · One application instead of the whole network · Challenge: four requests for access
+11. **Load Balancing in Depth**: Layer 4, layer 7 and algorithms · Persistence, health checks and distribution worldwide · Challenge: maintenance without losing a session
+12. **Proxies, Caches and CDNs**: Forward and reverse proxies · Cache headers and CDNs · Challenge: halve the loading time
+13. **Voice and Video Services**: SIP, RTP and codecs · Quality: delay, jitter, loss · Challenge: forty calls on one line
+14. **Running Services Reliably**: Dependencies and service level objectives · Migrating and retiring services · Challenge: after the power failure
 
 ## 17. Wireless Networking
 

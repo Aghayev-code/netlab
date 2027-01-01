@@ -4,9 +4,33 @@ Reading must change nothing, ordering does. Doing something twice can therefore 
 The first digit of the code tells who has to act: 4 means you, 5 means the server. || The parcel comes back: “address incomplete” is your fault, “depot on fire” is not.
 curl shows what a browser hides: headers, codes and times. || With a glass teapot you see what happens inside, not only that tea comes out.
 == web-services/versions-and-hosts
-Newer versions fetch many things at the same time and do not wait for a single lost piece. || Earlier one waiter carried one plate at a time. Now he carries a tray, and later there are several waiters.
 Many websites share one address. The name in the request says which is meant. || Ten companies in one building: at reception you say whom you want to visit.
+One certificate per site means that one lost key does not open everything. || If all flats had the same key, one lost bunch would be enough to change every lock.
+Whoever asks for an unknown name gets the default site, along with its certificate. || Letters without a known name on them end up with the caretaker.
 A certificate is valid only for the names written in it. A star covers one level only. || A ticket for “row 5, any seat” is not valid for the balcony.
+
+== http-versions/three-generations
+Newer versions fetch many things at the same time and do not wait for a single lost piece. || Earlier one waiter carried one plate at a time. Now he carries a tray, and later there are several waiters.
+The old version fetches one thing per connection, so browsers open six at once. || Six people with one hand each carry the shopping. Nobody has a bag yet.
+If everything travels in one row, one missing piece stops all the others. || One broken-down car in a single-lane tunnel: everybody behind it waits, wherever they want to go.
+
+== http-versions/version-in-operation
+Browser and server agree on the best version both of them know. || Two travellers meet: “English? French?” They take the first language that both speak.
+What the browser shows only applies as far as the proxy. Behind it, something else may be in use. || You take the express train to the city. From there, an old bus goes on to the village.
+If both sides close an unused connection at different times, a request can get lost in between. || You speak on, although the other person has just hung up.
+curl and the developer tools show the version and where the time goes. || The receipt shows each item. “It was expensive” does not.
+
+== tls-services/chain-to-the-client
+Your certificate is vouched for by a second one, and this by a third one that everybody already has. || Your teacher vouches for you, the head for the teacher, and everybody knows the head.
+The server must hand over the middle one as well, otherwise strangers cannot follow. || You present the letter of your teacher, but nobody has told the stranger who that teacher is.
+Test with a program that knows nothing in advance. It shows what is really sent. || Let a visitor find the way with your sketch, not a colleague who has worked here for years.
+Each error message names its cause: gap in the chain, date, or name. || The ticket machine says “coin not accepted” or “sold out”. Those are two different problems.
+
+== tls-services/renew-and-watch
+To get a certificate, a program must prove that the name belongs to you. || “If this is your letter box, put this red card into it. I will come and have a look.”
+The server only reads its certificate at the start. After a change you have to tell it. || The new menu lies in the kitchen, but the waiter still recites yesterday’s by heart.
+Look at what visitors receive, not at the file on the disk. || Taste the soup that is on the table, not the recipe in the drawer.
+If the key is lost, first get a new lock and only then cancel the old key. || You have the new lock fitted before you throw away the old one. Otherwise the door stands open tonight.
 == mail-services/smtp-dialogue
 Mail servers talk to each other in short sentences and answer with numbers. || A polite phone call: “Good morning, this is …, I have a letter for Anna.” – “Go ahead.”
 The envelope decides on the delivery; what you see in the mail program is only the letterhead. || A letter can say “Dear Peter” and still be addressed to Paul.
@@ -33,8 +57,19 @@ Write the time zone into logs. In autumn one hour exists twice. || “Let’s me
 For mobile radio and stock exchanges even milliseconds are too rough. They have their own method. || For cooking eggs, a kitchen timer will do. At the Olympic Games it will not.
 == directory-services/ldap-kerberos
 A directory is a tree of people, groups and devices that programs can ask. || The company’s phone book, sorted by departments, but one that also knows who may do what.
+The program first looks up who you are and then tries out your password at the directory. || The receptionist finds your name in the list and then rings your extension to hear whether it is really you.
+Search in the right branch, refuse empty passwords, and give the program few rights. || Whoever only looks for the book on the first floor says “not available”, although it stands on the second.
+
+== directory-services/kerberos-tickets
 You prove yourself once and then get tickets for each service. Your password does not travel around. || At the fair you show your identity card once and get a wristband. After that the wristband is enough.
 It works only with the right time, the right DNS and the right names. || The wristband is valid today, at this entrance, for this name. If one is wrong, you stay outside.
+In a recording you see each request for a ticket and each answer. “Prove it first” is normal there. || At every counter they first ask for your identity card. This is not a refusal.
+The wording of the error tells you at which step it happened. || “Wrong platform” and “train cancelled”: in both cases you do not leave, but you do different things.
+
+== aaa-services/radius-on-the-wire
+The switch asks in one packet, and the server answers in one: yes with details, or no. || The doorman phones the office: “May she come in?” – “Yes, third floor.”
+Switch and server share a secret, so that nobody else can answer in between. || On the phone both use an agreed password, otherwise they hang up without a word.
+A no is final. Only if nobody answers is somebody else asked. || If mum says no, you do not go and ask dad. Only if she is not at home do you ask him.
 == directory-services/radius-tacacs
 Three questions: who are you, what may you do, and what did you do? || Hotel: identity card at check-in, room key for your floor, bill at the end.
 Give rights to groups and not to individual people. || The bus driver’s cap fits whoever drives today. You do not have to sew a new one for each person.
@@ -42,12 +77,22 @@ If the login server is down, you need a local emergency account in a safe place.
 == remote-access/ssh-in-depth
 On the first visit you check the server’s fingerprint. If it changes later, be careful. || You know your friend’s voice. If a stranger answers their phone, you ask before you tell secrets.
 A key pair is safer than a password. The private half never leaves your device. || You give everyone your open padlock, but only you have the key to it.
+Keep one way in open until the new one has proved that it works. || Do not pull the front door shut before you have tried the new key from outside.
+
+== remote-access/ssh-paths
 All go through one well-guarded computer to the inner servers. || The castle has a single bridge, and there is a guard on it.
 A tunnel carries another program’s traffic safely through SSH. || A pneumatic tube through the wall: what you put in here comes out in the other room.
+Do not lend your keys to the computer in the middle. It only has to pass things on. || You show the taxi driver the way, but you do not hand over your house keys.
+Give a key only one task and a short life. || The cleaning company gets a card for the stairwell, valid on Mondays from six to eight.
 == remote-access/desktops-and-zero-trust
 A remote desktop that is open to the Internet is attacked within minutes. Never do it. || A shop window with the key in the lock does not stay undiscovered for long.
 Put something in front of it: a VPN, a gateway, or a service that checks every access. || You do not let visitors straight into the office. There is a reception, a gate or an escort.
+
+== remote-desktops/one-application
 Always ask for a second proof, use personal accounts, and keep a record. || Card and PIN: whoever finds the card in the street gets no money.
+Each access leads to one application only and not into the whole network. || The plumber gets the key to the cellar, not to the whole house.
+This is safer, but everything now depends on the service that checks people. Keep an emergency way in. || If the only lift is broken, you are glad of the stairs.
+Approving by pressing a button can go wrong at night. A passkey cannot be deceived. || Somebody rings until you open half asleep. A lock that only knows the right key does not get tired.
 == load-balancing/layers-and-algorithms
 One kind sees only addresses, the other also reads the request and can decide by content. || One usher looks only at the ticket colour, the other asks which film you want to see.
 In turn, by strength, or to the one with the least work: these are the ways to distribute. || At the checkout you go to the next till, to the fastest cashier or to the shortest queue.

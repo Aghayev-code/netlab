@@ -689,5 +689,17 @@
  "When the answer is too large": "Cavab çox böyük olanda",
  "Size, EDNS, fragments and TCP 53: which answer arrives?": "Ölçü, EDNS, fraqmentlər və TCP 53: hansı cavab çatır?",
  "Which serial number is newer?": "Hansı serial nömrə daha yenidir?",
- "Compare two serial numbers and find the way back to a smaller one.": "İki serial nömrəni müqayisə edin və daha kiçiyinə qayıtmağın yolunu tapın."
+ "Compare two serial numbers and find the way back to a smaller one.": "İki serial nömrəni müqayisə edin və daha kiçiyinə qayıtmağın yolunu tapın.",
+ "Three steps to a file share": "Fayl paylaşımına üç addım",
+ "Wrong clock, access by address, a replaced server: see which step of Kerberos fails.": "Səhv saat, ünvanla müraciət, dəyişdirilmiş server: Kerberos-un hansı addımının alınmadığını görün.",
+ "A switch asks the RADIUS server": "Switch RADIUS serverindən soruşur",
+ "Two servers, a wrong secret, a wrong password: who decides, and how long does it take?": "İki server, səhv sirr, səhv parol: kim qərar verir və bu, nə qədər çəkir?",
+ "Who signed this certificate?": "Bu sertifikatı kim imzalayıb?",
+ "Leave out the intermediate certificate and compare a browser with a program.": "Aralıq sertifikatı çıxarın və brauzerlə proqramı müqayisə edin.",
+ "A sick server in the pool": "Hovuzda xəstə server",
+ "Three servers, one of them broken: see what the health check notices and who gets the load.": "Üç server, biri xarab: yoxlamanın nəyi gördüyünə və yükü kimin aldığına baxın.",
+ "Four ways through a jump host": "Jump hostdan keçən dörd yol",
+ "Jump host, local, remote and dynamic forwarding: where does the port open?": "Jump host, lokal, uzaq və dinamik yönləndirmə: port harada açılır?",
+ "Waiting for forty files": "Qırx faylı gözləyərkən",
+ "Count the round trips of HTTP/1.1, 2 and 3 for a page with many small files.": "Çoxlu kiçik faylı olan səhifə üçün HTTP/1.1, 2 və 3-ün round trip-lərini sayın."
 }

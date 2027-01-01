@@ -14,7 +14,7 @@
 > curl.exe -s -o NUL -w "dns %{time_namelookup}  tcp %{time_connect}  tls %{time_appconnect}  first byte %{time_starttransfer}`n" https://example.com
 ! Write `curl.exe` with the ending: in Windows PowerShell, plain `curl` is something else. The second line splits the waiting time into its parts.
 
-== web-services/versions-and-hosts 3 | powershell | For which names is a certificate valid?
+== web-services/versions-and-hosts 4 | powershell | For which names is a certificate valid?
 > $c = [Net.Sockets.TcpClient]::new('www.wikipedia.org', 443); $s = [Net.Security.SslStream]::new($c.GetStream()); $s.AuthenticateAsClient('www.wikipedia.org')
 > $s.RemoteCertificate.Subject; $s.RemoteCertificate.GetExpirationDateString(); $s.SslProtocol; $c.Close()
 ! Subject, expiry date and TLS version. Try your own server too. If the name does not match, the third command already reports an error.
@@ -71,7 +71,7 @@ Record while the command above is running.
 > (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
 ! Both are unambiguous: the first with an offset, the second in UTC. “14:22” is not.
 
-== directory-services/ldap-kerberos 2 | powershell | Look at your tickets
+== directory-services/kerberos-tickets 3 | powershell | Look at your tickets
 On a PC in a Windows domain.
 > klist
 > nltest /dsgetdc:$env:USERDNSDOMAIN
@@ -135,3 +135,55 @@ On a PC in a Windows domain.
 = 99.95 %: 21.6 minutes in 30 days
 = 99.99 %: 4.3 minutes in 30 days
 ! With 99.99 percent you have 4 minutes. That is not enough even to read the alarm and log in. Such a promise needs automation.
+
+== http-versions/three-generations 2 | powershell | Calculate the waiting time
+> $rtt = 140; $files = 48
+> "1.1: $((3 + [math]::Ceiling($files / 6)) * $rtt) ms   2: $(4 * $rtt) ms   3: $(3 * $rtt) ms"
+= 1.1: 1540 ms   2: 560 ms   3: 420 ms
+! Three round trips for connection, TLS and page, then eight rounds of six files or one round for all. Now enter 8 ms, the office: 88, 32 and 24 ms.
+
+== http-versions/version-in-operation 4 | powershell | Which version is really used?
+> curl.exe -s -o NUL -w "version %{http_version}  tcp %{time_connect}  tls %{time_appconnect}  total %{time_total}`n" https://www.cloudflare.com/
+> (curl.exe -sI https://www.cloudflare.com/) -match 'alt-svc'
+! The second line shows the offer of HTTP/3. If it contains *h3*, your browser will use UDP 443 from the second visit on.
+
+== tls-services/chain-to-the-client 3 | powershell | Who signed this certificate?
+> $c = [Net.Sockets.TcpClient]::new('www.wikipedia.org', 443); $s = [Net.Security.SslStream]::new($c.GetStream()); $s.AuthenticateAsClient('www.wikipedia.org')
+> $h = [Security.Cryptography.X509Certificates.X509Chain]::new(); $h.Build([Security.Cryptography.X509Certificates.X509Certificate2]$s.RemoteCertificate)
+> $h.ChainElements | ForEach-Object { $_.Certificate.Subject }; $c.Close()
+! Three lines: server, intermediate, root. But careful: Windows fetches a missing intermediate one itself. So a mistake on your server does not show here.
+
+== tls-services/renew-and-watch 3 | powershell | How many days are left?
+> foreach ($n in 'www.wikipedia.org', 'github.com', 'example.com') { $c = [Net.Sockets.TcpClient]::new($n, 443); $s = [Net.Security.SslStream]::new($c.GetStream()); $s.AuthenticateAsClient($n); "$n  $([int](([datetime]$s.RemoteCertificate.GetExpirationDateString()) - (Get-Date)).TotalDays) days"; $c.Close() }
+! Enter your own names, including the VPN gateway and the mail server. Below 21 days somebody should receive a message.
+
+== directory-services/kerberos-tickets 4 | wireshark:tickets | Three refusals, three meanings
+> kerberos.msg_type == 30
+= 3
+> kerberos.error_code == 7
+= 1
+> kerberos.error_code == 24
+= 1
+! 25 is only the demand for a proof. 7 means that the name asked for does not exist: somebody used an address. 24 is a wrong password.
+
+== aaa-services/radius-on-the-wire 1 | wireshark:aaa | Accepted, with a VLAN
+> radius.code == 1
+= 5
+> radius.code == 2
+= 1
+! Open the Access-Accept and its *Attribute Value Pairs*. The three tunnel attributes put the port into VLAN 30.
+
+== aaa-services/radius-on-the-wire 3 | wireshark:aaa | Questions without an answer
+> ip.src == 192.168.1.3 and radius
+= 3
+> ip.dst == 192.168.1.3
+= 0
+! Three times the same question, one second apart, and never an answer. All questions of the other switch are answered. So the server is running.
+
+== remote-access/ssh-paths 3 | powershell | What would ssh do?
+> ssh -G -J anna@jump.firm.test anna@10.1.0.20 | Select-String '^(user|hostname|port|proxyjump) '
+! `-G` connects to nothing. It only shows the settings that would apply, including those from your file `config`. Good for finding typing errors.
+
+== remote-desktops/one-application 1 | powershell | What does this PC offer to others?
+> Get-NetTCPConnection -State Listen | Where-Object LocalAddress -in '0.0.0.0', '::' | Sort-Object LocalPort -Unique | Select-Object LocalPort, @{ n = 'Program'; e = { (Get-Process -Id $_.OwningProcess).ProcessName } }
+! Everything in this list can be reached by whoever gets into your network. With access per application, nobody gets this far.

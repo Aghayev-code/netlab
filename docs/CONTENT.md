@@ -84,6 +84,12 @@ say why they are wrong. Azerbaijani uses one word for one thing; the same file h
 | `alarms` | `events`, `attacks`, `noise` |
 | `vulnrank` | `by` = score, risk |
 | `access` | – |
+| `krbvisit` | `skew` = 0, 3, 7; `by` = ip; `key` = old; `dns` = off |
+| `radiusx` | `first` = ok, down, secret; `second` = ok, down, none; `user` = wrong; `local` = off |
+| `chainbuild` | `sends` = full, leaf, wrong; `knows` = inter; `root` = off |
+| `poolcheck` | `third` = good, fast, dead; `check` = none, tcp, http; `algo` = rr, least |
+| `sshpaths` | `kind` = J, L, R, D |
+| `httprounds` | `files` = 0–90; `rtt` = 10–300; `known` = on |
 | `dnsmsg` | `id` = query, answer, nx, referral, cut |
 | `digtree` | `glue` = old, none; `serves` = off; `second` = on |
 | `trustchain` | `ds` = wrong, none; `sig` = expired, none; `forged` = on; `check` = off |

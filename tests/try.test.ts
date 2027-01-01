@@ -15,7 +15,7 @@ const dir = mkdtempSync(join(tmpdir(), 'netlab-try-'))
 afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
 /** Everything the lessons may call. A misspelt or invented command is not on the list. */
-const KNOWN = new Set(`Clear-DnsClientCache Compare-Object ConvertFrom-Csv ConvertFrom-Json ConvertTo-Json Export-Csv Export-DhcpServer Find-NetRoute ForEach-Object Format-List Format-Table Get-CimInstance Get-Content Get-Date
+const KNOWN = new Set(`ssh Clear-DnsClientCache Compare-Object ConvertFrom-Csv ConvertFrom-Json ConvertTo-Json Export-Csv Export-DhcpServer Find-NetRoute ForEach-Object Format-List Format-Table Get-CimInstance Get-Content Get-Date
 Get-DhcpServerv4ScopeStatistics Get-DnsClient Get-DnsClientCache Get-DnsClientDohServerAddress Get-DnsClientGlobalSetting Get-DnsClientNrptPolicy Get-DnsClientServerAddress Get-FileHash Get-HotFix New-TimeSpan Get-Item Get-ItemProperty Get-LocalGroupMember Get-MpComputerStatus
 Get-NetAdapter Get-NetAdapterAdvancedProperty Get-NetAdapterStatistics Get-NetConnectionProfile Get-NetFirewallPortFilter Get-NetFirewallProfile Get-NetFirewallRule Get-NetIPAddress Get-NetIPConfiguration Get-NetIPInterface Get-NetIPv6Protocol
 Get-NetNeighbor Get-NetQosPolicy Get-NetRoute Get-NetTCPConnection Get-NetTCPSetting Get-NetUDPEndpoint Get-Process Get-Random Get-Service Get-SmbConnection Get-SmbShare Get-WinEvent Group-Object Invoke-Item Invoke-RestMethod Invoke-WebRequest Measure-Command

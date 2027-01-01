@@ -1,5 +1,6 @@
 /** One downloadable capture per module for the real-tool labs, built as real bytes and verified with tshark (tests/field.test.ts). */
 import { writePcap } from './pcap.ts'
+import { KERBEROS, RADIUS } from './aaa-samples.ts'
 import { message, opt, textAnswer } from './dnstools.ts'
 import { appData, cat, Conn, d, enc, fill, get, hello, host, ip, mac, res, serverHello, sum, w, Wire, type Host } from './samples.ts'
 
@@ -252,6 +253,20 @@ function mail() {
   k('From: "Head office" <director@example.test>\r\nTo: m.lopez@example.test\r\nSubject: Scan from floor 2\r\n\r\nYour document is attached.\r\n.'); s('250 2.0.0 Queued as 4F1C2', 30); k('QUIT'); s('221 2.0.0 Bye'); c.close()
   return x
 }
+const bytes = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
+/** A switch asks a RADIUS server: accepted with a VLAN, refused, a second switch with the wrong secret, accounting. */
+function aaa() {
+  const x = new Field(), A = host('192.168.1.2', 2), B = host('192.168.1.3', 3), R = bytes, up = (h: Host, sp: number, k: number, ms: number, p = 1812) => x.udp(h, sp, SRV, p, R(RADIUS[k]), ms), down = (sp: number, k: number, ms: number, p = 1812) => x.udp(SRV, p, A, sp, R(RADIUS[k]), ms)
+  up(A, 49201, 0, 0); down(49201, 1, 1.3); up(A, 49202, 5, 40, 1813); down(49202, 6, 0.4, 1813)
+  up(A, 49203, 2, 6000); down(49203, 3, 1001); for (const ms of [4000, 1000, 1000]) up(B, 50111, 4, ms)
+  up(A, 49202, 7, 9000, 1813); down(49202, 8, 0.4, 1813)
+  return x
+}
+/** Kerberos: sign-in, a ticket by name, no ticket for an address, a wrong password. */
+function tickets() {
+  const x = new Field(); KERBEROS.forEach((m, k) => (k % 2 ? x.udp(SRV, 88, PC, 50400 + k, bytes(m), 1) : x.udp(PC, 50401 + k, SRV, 88, bytes(m), [0, 0, 5, 0, 2500, 0, 4000, 0, 9000, 0][k])))
+  return x
+}
 function wifi() {
   const x = new Field(); x.link = 105; let seq = 0
   const le = (n: number) => [n & 255, n >> 8], RSN = (akm: number) => [48, 20, 1, 0, 0, 0x0f, 0xac, 4, 1, 0, 0, 0x0f, 0xac, 4, 1, 0, 0, 0x0f, 0xac, akm, 0, 0]
@@ -296,7 +311,7 @@ export const FIELD_CAPTURES: Record<string, { module: string; make: () => Field 
   'first-look': { module: 'networking-fundamentals', make: firstLook }, 'hub-or-switch': { module: 'network-devices', make: hubSwitch }, 'five-stacks': { module: 'osi-model', make: stacks }, 'three-answers': { module: 'tcp-ip-model', make: handshake }, 'tcp-stories': { module: 'tcp-ip-model', make: tcpStories },
   'ethernet-mix': { module: 'ethernet-mac', make: ethernetMix }, 'igmp-joins': { module: 'ethernet-mac', make: igmpJoins }, 'fragments': { module: 'ipv4-addressing', make: fragments }, 'two-claims': { module: 'ipv4-addressing', make: twoClaims }, 'wrong-mask': { module: 'subnetting', make: wrongMask }, 'ipv6-join': { module: 'ipv6-addressing', make: ipv6Join }, 'dhcpv6': { module: 'ipv6-addressing', make: dhcp6 },
   'root-change': { module: 'switching', make: rootChange }, 'lacp-talk': { module: 'switching', make: lacpTalk }, 'two-ways': { module: 'routing-fundamentals', make: twoWays }, 'trunk': { module: 'vlans-trunking', make: trunk }, 'two-networks': { module: 'routing-fundamentals', make: twoNetworks }, 'ospf-hello': { module: 'routing-protocols', make: ospf },
-  'two-servers': { module: 'dhcp', make: twoServers }, 'dns-mix': { module: 'dns', make: dnsMix }, 'dns-long': { module: 'dns', make: dnsLong }, 'inside-outside': { module: 'nat-pat', make: insideOutside }, 'mail': { module: 'network-services', make: mail }, 'wifi': { module: 'wireless-networking', make: wifi },
+  'two-servers': { module: 'dhcp', make: twoServers }, 'dns-mix': { module: 'dns', make: dnsMix }, 'dns-long': { module: 'dns', make: dnsLong }, 'inside-outside': { module: 'nat-pat', make: insideOutside }, 'mail': { module: 'network-services', make: mail }, 'aaa': { module: 'network-services', make: aaa }, 'tickets': { module: 'network-services', make: tickets }, 'wifi': { module: 'wireless-networking', make: wifi },
   'scan': { module: 'network-security', make: scan }, 'stuck-upload': { module: 'troubleshooting', make: stuckUpload }, 'poll-and-log': { module: 'monitoring-analysis', make: pollLog }, 'overlay': { module: 'advanced-networking', make: overlay },
 }
 export const fieldPcap = (id: string): Uint8Array => { const x = FIELD_CAPTURES[id].make(); return writePcap(x.frames, undefined, x.link) }
