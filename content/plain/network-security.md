@@ -15,6 +15,26 @@ One can fill the line, the memory or the program. Each needs a different defence
 A small question with a forged sender brings a huge answer to the victim. || Someone orders catalogues from fifty companies to your address.
 Do not reserve a place for every half-finished greeting, but only for the real guest. || The restaurant no longer holds a table for every call; you get it when you are standing there.
 If the line itself is full, only the provider can help. || If the street in front of your house is blocked, a better front door is no use.
+== denial-of-service/during-an-attack
+First find out what is full: the line, the table or the kitchen. Each needs different help. || The restaurant is not serving. Is the street blocked, are all tables taken, or can the cook not keep up?
+If the road to you is jammed, a doorman at your door does not help. || The bouncer can turn away as many as he likes. Your guests are stuck in the traffic jam three streets away.
+The big help comes from those who have more space than the attacker. || When a flood comes, it is the dam upstream that helps, not the bucket in the cellar.
+Agree beforehand who is called and who decides. In an emergency there is no time for this. || The number of the fire brigade is on the wall, and not in a folder in the burning room.
+
+== attack-types/man-in-the-middle
+The attacker tells each of the two that they are the other. Both are satisfied, and everything passes through one hand. || A child carries notes between two classmates, and reads every one of them on the way.
+Encryption puts the letter into a locked box. The messenger still sees to whom it goes and how heavy it is. || The postman knows that you receive mail from the bank, but not how much money you have.
+If two names have the same address in your table, one of them may be lying. || Two contacts in your phone have the same number, although they are not related. You would wonder, too.
+
+== reconnaissance/open-sources
+A stranger finds out a lot without touching anything of yours. || Anyone who passes sees from the street whether the letter box is full and the blinds have been down for weeks.
+Look for your forgotten things before others find them. || Once a year you walk round the house and find the cellar window that nobody has closed since summer.
+Looking is allowed, rattling at the door is not. Unless the owner has agreed in writing. || You may look at the neighbour’s bicycle lock. You may not try out whether it opens.
+== reconnaissance/port-scanning
+A door can be open, locked, or not even noticeable. || You ring the bell: someone opens, someone shouts “not here!”, or nothing happens at all.
+What you see depends on where you stand. || From the street you see the shop window. From the yard you see the back door, which is open.
+Someone who tries every handle quickly stands out. Someone who tries one a day only stands out if you keep a diary. || The caretaker does not notice one stranger a day. In the visitors’ book, it is the same name thirty times.
+
 == segmentation/zones
 Divide the network so that one break-in does not reach everything. || Ships have closed-off chambers. One hole, and only one chamber fills up.
 Write down in a table who may go where. Everything else is forbidden. || In the school there is a list: who may enter the lab, the kitchen, the roof.

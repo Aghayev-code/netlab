@@ -75,6 +75,8 @@ say why they are wrong. Azerbaijani uses one word for one thing; the same file h
 | `bestpath` | `case` = lp, length, med, ibgp, hop |
 | `rpki` | `roa`, `max`, `prefix`, `origin` |
 | `outage` | `detect` = link, hello, bfd; `dead`, `interval`, `prefixes`, `spare=on` |
+| `portscan` | `from` = internet, office, self; `firewall=off`, `delay`, `window` |
+| `flood` | `kind` = volume, syn; `own`, `factor`, `line`, `shield` = none, firewall, provider |
 | `mtree` | `tree` = unicast, shared, source; `receivers=R4,R5` |
 | `bytes` | `id` = syn, query, error, reset; `names=off` hides the meanings for reading exercises |
 | `flowtable` | none |

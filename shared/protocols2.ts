@@ -34,6 +34,24 @@ export const MORE_SEQUENCES: Record<string, Sequence> = {
       { from: 1, to: 2, label: 'Prune (10.1.0.10, 239.1.1.5)', note: 'R4 cancels the copy from the RP. The RP has done its work.', state: [['R4', '(S,G), entrance towards R1'], ['R3', 'no exit towards R4']] },
     ],
   },
+  mitm: {
+    id: 'mitm', title: 'Man in the middle: two forged ARP replies', actors: ['PC 192.168.1.10', 'Attacker …:66', 'Router 192.168.1.1'],
+    options: [{ id: 'web', label: 'The page uses', values: [['http', 'HTTP'], ['https', 'HTTPS']] }, { id: 'dai', label: 'ARP inspection in the switch', values: [['off', 'Off'], ['on', 'On']] }],
+    build: (o) => o.dai === 'on' ? [
+      { from: 1, to: 0, label: 'ARP: 192.168.1.1 is at …:66', note: 'The switch compares the reply with its list of leased addresses. 192.168.1.1 does not belong to this port, so it discards the reply and writes a log entry.', lost: true },
+      { from: 1, to: 2, label: 'ARP: 192.168.1.10 is at …:66', note: 'The second forgery fails for the same reason.', lost: true },
+      { from: 0, to: 2, label: 'Request', note: 'The PC still knows the genuine address of the router. Nobody sits in between.', state: [['PC: 192.168.1.1', '…:01']] },
+    ] : [
+      { from: 1, to: 0, label: 'ARP: 192.168.1.1 is at …:66', note: 'Nobody had asked. The PC believes the reply and overwrites its entry for the router.', state: [['PC: 192.168.1.1', '…:66']] },
+      { from: 1, to: 2, label: 'ARP: 192.168.1.10 is at …:66', note: 'The router is deceived in the same way. Now both directions lead through the attacker.', state: [['PC: 192.168.1.1', '…:66'], ['Router: 192.168.1.10', '…:66']] },
+      o.web === 'http' ? { from: 0, to: 1, label: 'POST /login', note: 'The PC thinks it is talking to the router. The attacker reads the user name and the password in clear text.', fields: [['Dst IP', '203.0.113.80'], ['Dst MAC', '…:66'], ['Readable', 'everything']] }
+        : { from: 0, to: 1, label: 'TLS: Client Hello', note: 'The attacker sees the name of the server, the time and the amount of data. The content stays encrypted.', fields: [['Dst IP', '203.0.113.80'], ['Dst MAC', '…:66'], ['Readable', 'server name, amount']] },
+      { from: 1, to: 2, label: 'Passed on', note: 'The attacker forwards everything, so that nobody notices a failure.' },
+      { from: 2, to: 1, label: 'Answer', note: 'The way back leads through the attacker as well.' },
+      o.web === 'http' ? { from: 1, to: 0, label: 'Answer, possibly changed', note: 'With HTTP the content can be changed on the way, for example a bank account number.' }
+        : { from: 1, to: 0, label: 'Answer, unchanged', note: 'A changed byte would break the connection. With a certificate of their own, the attacker would trigger a warning in the browser. The protection ends where somebody clicks it away.' },
+    ],
+  },
   autoneg: {
     id: 'autoneg', title: 'Auto-negotiation: how two ports agree', actors: ['PC', 'Switch'],
     options: [{ id: 'peer', label: 'The switch port is', values: [['auto', 'Automatic'], ['fixed', 'Fixed to 100 Mbit/s, full duplex']] }],

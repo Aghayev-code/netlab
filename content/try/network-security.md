@@ -42,6 +42,23 @@
 > (Get-NetTCPConnection -State SynReceived -ErrorAction SilentlyContinue | Measure-Object).Count
 ! On a server, *SynReceived* is normally close to zero. Hundreds from changing addresses are the picture of a SYN flood.
 
+== denial-of-service/during-an-attack 2 | powershell | How much gets through?
+> foreach ($line in 1000, 10000, 100000) { '{0,6} Mbit/s line: {1:P0}' -f $line, [math]::Min(1, $line / 50200) }
+! An attack of 50,000 Mbit/s plus 200 Mbit/s from customers. Ten times the line brings about 20 %, and only a hundred times is enough. So the filter has to sit in front of the line.
+
+== attack-types/man-in-the-middle 3 | powershell | Does anyone share the router’s address?
+> Get-NetNeighbor -AddressFamily IPv4 -State Reachable, Stale | Group-Object LinkLayerAddress | Where-Object Count -gt 1
+! No output is the normal case. If a group appears that contains your gateway, compare the MAC address with the sticker on the router before you think of an attack.
+
+== reconnaissance/open-sources 2 | powershell | What does your own domain reveal?
+> Resolve-DnsName example.com -Type MX
+> Resolve-DnsName example.com -Type TXT
+! Replace example.com by your own domain. MX names the mail provider, TXT often reveals which cloud services are in use. These are public data, and your query goes to a resolver, not to the company.
+
+== reconnaissance/port-scanning 2 | powershell | Which services listen only locally?
+> Get-NetTCPConnection -State Listen | Sort-Object LocalPort | Select-Object LocalAddress, LocalPort
+! 127.0.0.1 and ::1 can only be reached from your own PC. 0.0.0.0 and :: listen on all interfaces; there only the firewall decides who gets through.
+
 == segmentation/zones 2 | powershell | Test the matrix, cell by cell
 > $m = @{ '10.0.30.5' = 443; '10.0.40.9' = 445; '10.0.50.2' = 3389 }
 > $m.GetEnumerator() | ForEach-Object { "$($_.Key):$($_.Value)  $((Test-NetConnection $_.Key -Port $_.Value -WarningAction SilentlyContinue).TcpTestSucceeded)" }

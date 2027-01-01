@@ -44,21 +44,21 @@ A dental practice spends €8,000 on a next-generation firewall. The backup hang
 @check
 ? A forged DNS answer sends customers to another server. Which goal is violated first?
 + Integrity
-- Availability
-- Confidentiality
-- None
+- Availability :: The answer arrives, only it is wrong.
+- Confidentiality :: This may follow as a second step.
+- None :: Something was changed unnoticed.
 = The information was altered.
 ? An unpatched device with no network connection, in a locked room. How do you rate the risk?
-+ Low: vulnerability present, but the threat hardly reaches it
-- Highest priority
-- Risk does not exist without a virus scanner
-- Equal to a gateway on the Internet
++ Low: the threat hardly reaches it
+- High: every unpatched device comes first :: Risk also needs someone who can get at it.
+- Zero: without a network there is no vulnerability :: The vulnerability is there, only hard to reach.
+- The same as a gateway on the Internet :: Anyone can reach that one.
 = Risk needs both.
 ? A company decides in writing not to replace an old system for one more year and to review it then. What is that?
 + Accepting a risk
-- Avoiding a risk
-- Negligence in every case
-- Transferring a risk
+- Avoiding a risk :: Then the system would be switched off.
+- Transferring a risk :: Then an insurer or service provider would carry it.
+- Negligence in every case :: Not if it is deliberate and has a date.
 = Legitimate if it is deliberate and documented.
 
 == defence-zero-trust | Defence in depth and zero trust | 11
@@ -111,22 +111,22 @@ Ask of every permission: *Who would notice if it did not exist?*
 An energy supplier has seven security zones, each with a firewall. Impressive. The administrators use one account for all firewalls, servers and backups. An attacker who steals it from a notebook has crossed all zones within 20 minutes. Independent layers need independent keys. Since then: separate accounts per area, MFA, and the backup in a domain of its own.
 @check
 ? What characterises good defence in depth?
-+ Layers that fail independently of each other
-- As many identical firewalls as possible
-- One particularly strong layer
-- Secret configurations
++ Layers that fail independently
+- As many firewalls of the same type as possible :: One gap opens all of them.
+- One layer that is stronger than all the others :: It must not fail even once.
+- A configuration that nobody outside knows :: Secrecy is no layer, it only delays.
 = The same fault must not open all of them.
 ? What does zero trust judge an access by?
 + Identity, device state and target
-- The source IP address inside the company
-- The distance to the server
-- The operating hours alone
+- The source address within the company network :: The location counts for nothing.
+- The number of firewalls on the way to the target :: They say nothing about who is asking.
+- The time of day alone :: It can be one sign among others.
 = Location is not proof.
 ? Which traffic can be blocked in most office networks without disadvantage?
 + PC to PC
-- PC to DNS server
-- PC to the printer server
-- PC to the gateway
+- PC to DNS server :: Without names, nothing works any more.
+- PC to the printer server :: Then nobody can print.
+- PC to the gateway :: This is the way to all other networks.
 = Worms use it, people hardly ever.
 
 == challenge | Challenge: ten findings, one small budget | 11
@@ -148,9 +148,9 @@ A craft business with 25 people receives an audit with ten findings. Budget: €
 @quiz
 ? Which two findings do you tackle today?
 + 1 and 7
-- 6 and 8
-- 9 and 10
-- 4 and 6
+- 6 and 8 :: Useful, but neither is attacked every day.
+- 9 and 10 :: Together they cost five times the budget.
+- 4 and 6 :: The switches can only be reached from inside.
 = Reachable from the Internet and actively exploited.
 ? What comes next, before the end of the week? Choose all that apply.
 + 2
@@ -159,38 +159,108 @@ A craft business with 25 people receives an audit with ten findings. Budget: €
 - 10
 = Cheap and highly effective against ransomware and its spread.
 ? How do you treat finding 9?
-+ Accept in writing, keep it isolated, note a replacement with the next machine
-- Replace immediately
-- Connect it to the network for updates
-- Ignore it silently
++ Accept it in writing, and keep the PC isolated
+- Replace the PC and the saw immediately for €15,000 :: Five times the budget for a small risk.
+- Connect it to the network so that it gets updates :: There are none for it, and the threat would only arise then.
+- Say nothing, as it has always worked so far :: An accepted risk is written down.
 = Without a network connection the threat is small.
 ? How do you explain to the managing director why finding 10 has to wait?
-+ An alarm system is of little use while doors stand open; first close the gaps that are exploited every day
-- It is too complicated
-- It does not work
-- It is prohibited
++ An alarm system is of little use while the doors are open
+- Intrusion detection is too complicated for a company of 25 people to ever be worthwhile :: With a service provider it can be, just later.
+- Intrusion detection does not work with encrypted traffic :: It sees less, but not nothing.
+- The budget is meant for hardware only :: Nothing of the kind was said.
 = Order by risk, not by price or fashion.
 ? What is still missing on the list for findings 1 and 7?
-+ Checking whether someone has already come in through these doors
-- A new logo
-- A faster line
-- Nothing
++ A check whether someone has already got in
+- A faster line for the VPN gateway :: Speed is not the finding.
+- A second firewall of the same type in front of the first :: It would have the same holes.
+- Nothing, after the patch everything is fine :: A patch does not remove anyone who is already inside.
 = An exploited gap that has been open for weeks requires a look at the logs.
 
-%% attack-types | Common Network Attacks | Know the methods to stop them.
-== scans-and-spoofing | Reconnaissance, spoofing and man-in-the-middle | 13
+%% reconnaissance | Reconnaissance | What a stranger can find out about your network.
+== open-sources | What is public anyway | 12
 @goals
-- Recognise scans in captures and logs
-- Name the protocol weakness behind each attack
-- Assign a suitable countermeasure
+- List what can be learned without touching a system
+- Take stock of your own traces from outside
+- Explain the legal limit of every examination
 @terms
 - Reconnaissance: gathering information before an attack
-- Port scan: testing which ports answer
-- Spoofing: using a false sender identity
-- Man-in-the-middle: getting between two partners unnoticed
+- Passive: only public sources, the target notices nothing
+- Attack surface: everything that can be reached from outside
+- Certificate Transparency: public log of all certificates issued
 @theory
-### First look, then act
-Attackers first collect: domain names, certificates (public logs!), job advertisements (“experience with FortiGate wanted”). Then they scan:
+### Look at your own house from the street
+Before someone tries a door, they look at the house. For a network, this requires no intrusion at all:
+
+| Public source | Reveals |
+|---|---|
+| DNS | mail provider, cloud services (TXT entries), forgotten names |
+| Certificate Transparency | every host name that ever got a certificate: `vpn-old`, `test-erp` |
+| RIPE and other registries | address ranges, provider, AS number |
+| Job advertisements | “experience with FortiGate and VMware” |
+| Search engines for devices (Shodan, Censys) | open ports and versions, already scanned by others |
+| Data leaks | e-mail addresses with old passwords |
+
+The target notices none of this. So you cannot detect it either. You can only make sure that there is little to find.
+### The inventory from outside
+Do the same for your **own** company, twice a year:
+
+1. Search the certificate log for your domain, and write down every name.
+2. Resolve each name. Does it still point to one of your addresses?
+3. Who is responsible for it? If nobody knows, this is the first finding.
+4. What answers there, and does it have to be public?
+
+Most surprises are not clever attacks, but **forgotten** systems: the test server of 2019, the camera of the building contractor, a cloud storage belonging to a former colleague.
+
+Hiding version numbers is pleasant but no protection. A patch is protection.
+### The limit: permission
+Reading public sources is allowed. **Testing** somebody else’s system is not: in most countries, even an unsuccessful attempt can be a criminal offence, no matter how good the intention is.
+
+For every examination in this course the rule is:
+
+- only your **own** devices and containers, or
+- **written** permission with addresses, period, methods and a contact who can be reached.
+
+Cloud and hosting providers have rules of their own. At work, “I am the administrator” does not replace the permission of the company.
+@example The name that gave it away
+A logistics company has a well-maintained firewall. In the certificate log, a student doing a work placement finds `backup-nas.firm.example`, issued four months ago. The name points to an address in the office of a branch, where a colleague had set up port forwarding for working at home. On the device: firmware from 2020 and the complete backup of the accounts. Ten minutes of searching, no packet to the company’s network. Two hours later the forwarding is gone.
+@check
+? Why does your monitoring not notice passive reconnaissance?
++ No packet reaches your network
+- The packets are encrypted :: There are none.
+- It happens too slowly for the logs :: This applies to slow scans, which are active.
+- The firewall permits DNS :: The query goes to public servers, not to you.
+= The sources lie with others.
+? In the certificate log you find `test-erp.firm.example`. Nobody knows it. What is the next step?
++ Find out where it points and who runs it
+- Delete the entry from the log :: The log cannot be changed, that is its purpose.
+- Ignore it, as a test system is unimportant :: Test systems often contain copies of genuine data.
+- Order a new certificate for it :: This would extend the life of a system nobody knows.
+= Unknown systems are the most frequent finding.
+? A friend asks you to “just quickly test” the website of their employer. What is missing?
++ Written permission of the company
+- A better scanner than the free one :: The tool does not decide whether it is allowed.
+- A VPN, so that nobody sees your address :: Hiding makes it worse, not legal.
+- Nothing, as the website is public :: Public to read, not to test.
+= Your friend cannot give it, the operator can.
+?sort Passive or active?
++ Passive: certificate log; address registry; job advertisement
++ Active: port scan; test of a login page
+= Active means: packets reach the target, and you need permission.
+
+== port-scanning | Port scans, and how to see them | 14
+@goals
+- Interpret open, closed and filtered
+- Explain why a scan shows something different from each place
+- Set an alarm that also catches slow scans
+@terms
+- Port scan: testing which ports answer
+- Filtered: no answer at all, a filter swallows the packet
+- Banner: text with which a service introduces itself, often with its version
+- Threshold: number from which an alarm is raised
+@theory
+### Three answers
+A scanner sends a SYN to each port and waits:
 
 | Answer to SYN | Meaning |
 |---|---|
@@ -198,9 +268,137 @@ Attackers first collect: domain names, certificates (public logs!), job advertis
 | RST | closed, host is alive |
 | nothing | filtered |
 
-Signs in the log: *one* source, *many* ports or *many* destinations in a short time. Slow scans (one port per hour) are only visible if you evaluate days instead of seconds.
+“Closed” is honest: nobody is at home behind this door. “Filtered” says: someone does not want you to know. Both are fine. Only *open* requires a reason.
 
-A scan alone is not a break-in. On the Internet it is background noise: every public address is scanned hundreds of times a day. **From inside**, however, it is an alarm: PCs do not scan.
+With UDP it is more difficult: an open port often gives no answer either. So scanners write `open|filtered`.
+### The same server, three pictures
+::portscan from=internet | Start the scan from all three places. Which service is only visible on the server itself?
+
+- From the **Internet** you see what the firewall permits: what strangers can reach.
+- From the **LAN** you see what malware on an office PC can reach. This is usually far more.
+- On the **server itself** you see what is running at all. MySQL listens only on 127.0.0.1 here: correct, as only the local application needs it.
+
+So always state the position with every scan result. “Port 445 is filtered” without a place is worthless.
+### Seeing a scan
+The pattern in the log: **one** source, **many** ports or **many** destinations. A rule for this has two numbers: how many, within what period.
+
+| Scan of 1,000 ports | Within 10 s | Rule “20 ports in 10 s” |
+|---|---|---|
+| one port every 0.1 s | 101 | alarm |
+| one port every second | 11 | nothing |
+| one port every minute | 1 | nothing |
+
+The slow one takes 17 hours and remains invisible. A *second* rule over 24 hours finds it. This only works if the logs are stored in one place.
+
+Where you look is even more important:
+
+- On the **Internet side**, scans are background noise: hundreds a day for every public address. An alarm there only makes you tired.
+- From **inside**, a scan is an alarm. PCs do not scan. Exceptions, such as your own inventory scanner, are entered by address.
+@example 17 hours, three ports
+A hospital has a rule “50 ports in one minute”. It is quiet. During an exercise, the testers deliberately scan at one port a minute, from a PC in the cafeteria. Nobody notices. In the evaluation, the same data are viewed over 24 hours: the PC is in first place, with 1,000 ports on one server; second place is a printer with 6. The new rule has a period of 24 hours and a limit of 40. In the following year it raises two alarms: one wrongly configured inventory, and one infected notebook.
+@check
+? From the Internet a port is “filtered”, from the LAN “open”. What does this mean?
++ The service is running, a filter protects it from outside
+- The scan from the Internet was faulty :: Both results are correct at their place.
+- The service is switched off at night :: Then it would be closed in the LAN.
+- The server answers strangers with RST :: Then it would be “closed”.
+= A scan result is only valid for the place from which it was made.
+? A log shows: 10.0.4.17 → 10.0.0.1 to 10.0.0.254, port 445, within 9 s. What is this?
++ A scan, probably by malware
+- Normal access to shared files :: A PC uses a few servers, not 254 addresses in a row.
+- A DNS server that is answering queries :: DNS uses port 53.
+- A DHCP server looking for free addresses :: It checks with ping or ARP, not with port 445.
+= One source, many destinations, same port.
+?input One probe every 2 seconds. How many ports are tested within a period of 60 seconds, counting the first one at second 0?
++ 31
+= 60 / 2 + 1.
+? Why do you not raise an alarm for every scan from the Internet?
++ There are hundreds a day, and nobody would look any more
+- They cannot be seen in the firewall log :: They can, very clearly.
+- They are always carried out by authorities :: They come from everywhere.
+- They stop after the first refusal :: Most go through all addresses.
+= Alarms must be rare enough to be taken seriously.
+@practice Scan and alarm | portscan from=internet delay=1 window=10
+The rule is “alarm from 20 ports”. Start with the given values.
+?input Start the scan in the office LAN. How many ports are open?
++ 4
+= 22, 80, 443 and 445: two more than strangers can see.
+? Port 3306 is “closed” in the LAN, but “open” on the server itself. Why?
++ MySQL only listens on 127.0.0.1
+- The firewall in front of the server blocks it :: Then it would be filtered, and the LAN does not pass through it.
+- MySQL uses UDP in the LAN :: It uses TCP.
+= The best protection for a service that only the server itself needs.
+? One port per second, observed period 10 s: no alarm. Set the period to 60 s. What happens?
++ 61 ports are counted, the alarm is raised
+- 11 ports are counted, as before :: The period has grown by a factor of six.
+- All 1,000 ports are counted :: For this, the period would have to be 999 s.
+= A longer period catches slower scans.
+
+== challenge | Challenge: the view from outside | 11
+@text
+You examine your own company with written permission, from outside and from an office PC. Public address range: 203.0.113.0/28.
+
+| Host | From the Internet | From an office PC |
+|---|---|---|
+| `www` .3 | 80, 443 open | 22, 80, 443 open |
+| `mail` .4 | 25, 443 open, 110 open | 25, 110, 143, 443 open |
+| `vpn` .5 | 443 open | 443, 8443 open (management) |
+| .9, unknown | 3389 open | 3389 open |
+| `files` 10.0.0.20 | – | 445, 3389 open |
+@quiz
+? Which finding do you deal with first?
++ 3389 on the unknown host .9
+- 443 on the VPN gateway :: This is its purpose.
+- 25 on the mail server :: Other mail servers deliver there.
+- 445 on the file server :: Worth a look, but it cannot be reached from outside.
+= Remote access, open to the world, and nobody knows it.
+? Port 110 (POP3) on the mail server is open from outside. What is the problem?
++ Passwords may cross the Internet in clear text
+- Port 110 makes the line slower for everyone :: It hardly carries any data.
+- Mails can no longer be received on port 25 :: The two are independent.
+- POP3 is only permitted in the LAN by the standard :: The standard does not say this.
+= Close it, or offer only the encrypted variant.
+? Which finding can only be seen from the office PC?
++ The management of the VPN gateway
+- The unknown host with remote access :: It is visible from both places.
+- The web server with HTTPS :: It is meant for everyone.
+- The mail server with POP3 :: It is open from outside as well.
+= 8443 belongs only in the administrators’ network.
+? The provider of .9 says: “The port is closed, we have tested it.” What do you ask?
++ From where they have tested it
+- Which brand of scanner they used :: The place decides, not the tool.
+- Whether they have also tested port 80 :: This does not explain the contradiction.
+- How long the scan took :: This only matters for the alarm.
+= Every result belongs to a place.
+? You want to repeat this regularly. What do you record each time? Choose all that apply.
++ The date and the place of the scan
++ What is new compared with last time
++ Who is responsible for each open port
+- The colour of the cables
+= The difference from last time is the real finding.
+
+%% attack-types | Spoofing and the Man in the Middle | Protocols that believe everything.
+== scans-and-spoofing | Spoofing: whoever claims it is believed | 13
+@goals
+- Name the protocol weakness behind each attack
+- Assign a suitable countermeasure
+- Tell forged senders apart from genuine ones in a table
+@terms
+- Spoofing: using a false sender identity
+- Binding table: list kept by the switch of which address belongs to which port
+- Man-in-the-middle: getting between two partners unnoticed
+@theory
+### The sender writes the return address
+An IP packet contains a source address. Who enters it? The sender. Who checks it on the way? Usually nobody. The same applies to the MAC address, to an ARP reply, and to the name of a Wi-Fi network.
+
+What is a forged address good for?
+
+| Forged | Purpose | Limit |
+|---|---|---|
+| IP address | the answers hit someone else, see amplification | the attacker does not see the answers, so TCP hardly works |
+| ARP reply | traffic passes through the attacker | only within the same subnet |
+| DHCP offer | clients receive a false gateway or DNS server | only if it is faster than the genuine one |
+| Wi-Fi name | devices join the wrong network | the key or certificate does not fit |
 ### The weakness: protocols that believe
 | Attack | Believes … | Countermeasure |
 |---|---|---|
@@ -215,33 +413,167 @@ A scan alone is not a break-in. On the Internet it is background noise: every pu
 | BGP hijack | the neighbour’s announcement | RPKI |
 
 All were invented at a time when participants knew each other. The remedy is always one of two: *the switch checks* or *the partners check cryptographically*.
-### Man-in-the-middle
-If A believes that the attacker is the gateway, and the gateway believes that the attacker is A, everything passes through them. **TLS** makes this largely worthless: the attacker sees the names of the servers and amounts of data, but not the content, as long as nobody clicks away the certificate warning.
+### How the switch can check
+With **DHCP snooping** the switch reads along when addresses are assigned, and writes a list:
 
-::capture id=attack | A capture from a LAN. What does packet 1 claim?
+```
+MAC address          IP address      VLAN  Interface
+02:00:5E:00:00:0A    192.168.1.10    1     fa0/5
+02:00:5E:00:00:66    192.168.1.66    1     fa0/12
+```
+
+If port fa0/12 now claims “192.168.1.1 is at …:66”, this does not match the list. **Dynamic ARP inspection** discards the reply. *IP source guard* does the same with the source addresses of ordinary packets.
+
+Devices with fixed addresses are not in the list. So printers and servers need a manual entry *before* you switch the check on, otherwise you block them yourself.
 @example The café and the unencrypted till
-In a café, guests and the till are in the same Wi-Fi. A guest runs an ARP-spoofing tool they found on the Internet. The till transmits its daily closing by FTP. It takes 40 seconds until the login for the accounting server is visible on the screen. Three things would each have been sufficient: client isolation, a separate VLAN, or SFTP. None of them costs money.
+In a café, guests and the till are in the same Wi-Fi. A guest runs an ARP-spoofing tool they found on the Internet. The till transmits its daily closing by FTP. It takes 40 seconds until the login for the accounting server is visible on the screen. Three things would each have been sufficient: a separate VLAN for the till, ARP inspection, or SFTP. None of them costs money.
 @check
-? A log shows: 10.0.4.17 → 10.0.0.1 to 10.0.0.254, port 445, within 9 s. What is this?
-+ An internal scan, probably malware
-- Normal file sharing
-- A DNS query
-- A DHCP failure
-= One source, many destinations, same port.
+? Why does an attacker with a forged IP address hardly get a TCP connection?
++ The SYN, ACK goes to the forged address
+- TCP encrypts the source address in the header :: The header is readable for everyone.
+- The first router corrects the address :: Without a filter, routers do not look at it.
+- The server asks the DNS for the sender :: It does not do this to set up a connection.
+= Without this answer, the attacker does not know which number to acknowledge.
 ?match Assign the countermeasure.
 + ARP spoofing -> Dynamic ARP inspection
 + Rogue DHCP server -> DHCP snooping
 + Forged DNS data -> DNSSEC
 + Evil twin -> Checking the server certificate
 = Check at the switch or cryptographically.
-? What does an attacker in the middle of an intact TLS connection see?
-+ Partners and amounts of data, not the content
-- Everything
-- Only the password
-- Nothing at all
-= Metadata remains visible.
+? You switch on ARP inspection, and the printer with a fixed address disappears. Why?
++ It is missing from the list of leased addresses
+- It sends its ARP replies encrypted, and the switch cannot read them :: There is no encrypted ARP.
+- Its MAC address is used by an attacker :: Possible in theory, but the change was the trigger.
+- Printers do not support ARP :: Every IPv4 device uses it.
+= It never asked by DHCP. Enter it by hand, or give it a reservation.
 
-== denial-of-service | Denial of service | 12
+== man-in-the-middle | In the middle, unnoticed | 13
+@goals
+- Follow how a path is redirected
+- State what remains visible in spite of TLS
+- Recognise the attack on the victim’s PC
+@terms
+- Man in the middle: everything passes through a third party who can read or change it
+- Downgrade: a partner is persuaded to use an older, weaker method
+- HSTS: the server tells browsers to use only HTTPS in future
+@theory
+### Two lies, one path
+The attacker tells the PC: “I am the router.” And the router: “I am the PC.” Both update their tables and are satisfied. Nothing fails, everything is perhaps a little slower.
+
+::seq id=mitm | Play it with HTTP, then with HTTPS, and finally with ARP inspection.
+### What TLS leaves over
+**TLS** makes this largely worthless. The attacker would need a certificate for the server’s name, signed by an authority that the browser trusts.
+
+| Visible in spite of TLS | Hidden |
+|---|---|
+| IP addresses, time, amount of data | pages, forms, passwords |
+| usually the name of the server | the exact address of the page |
+
+So there remain three weak spots:
+
+1. **The user clicks the warning away.** Then the attacker’s certificate is accepted.
+2. **The first call goes to http://** and the redirection to HTTPS is suppressed. **HSTS** prevents this from the second visit on.
+3. **Programs that do not check**, such as old apps, scripts with `curl -k`, or devices with self-signed certificates.
+### How the victim notices
+```
+C:\> arp -a
+  192.168.1.1       02-00-5e-00-00-66     dynamic
+  192.168.1.20      02-00-5e-00-00-14     dynamic
+  192.168.1.66      02-00-5e-00-00-66     dynamic
+```
+
+Two IP addresses with the *same* MAC address: the router and a neighbour. This is the sign. In the switch the entry of a MAC address stays at its port, so you can see immediately where the attacker is plugged in.
+
+Careful with quick conclusions: with VRRP several gateways share a virtual MAC address, and one server can have several addresses. Compare with your documentation.
+@example The warning that everyone clicked away
+For two years, the intranet of an authority has had an expired certificate. All 300 employees have learned to click on “Continue anyway”. When an attacker sits in the middle in the meeting room, the browser warns again, with almost the same page. Within one morning, 41 people enter their password. The expired certificate would have cost ten minutes. It had trained everyone for two years.
+@check
+? In `arp -a`, the router and 192.168.1.66 have the same MAC address. What do you do first?
++ Find the port of this MAC address in the switch
+- Delete the ARP cache and carry on working :: The forgery returns after a few seconds.
+- Restart the router, as its address is broken :: The router is a victim as well.
+- Change the password over this connection at once :: The attacker would read along if it is not encrypted.
+= There sits the device. Then clarify whether it is an attack.
+? What does an attacker in the middle of an intact TLS connection see?
++ Partners and amounts, not the content
+- Everything, as the packets pass through their device :: Passing through is not the same as being able to read.
+- Only the password, as it is sent first :: It is encrypted like everything else.
+- Nothing at all, not even the addresses :: Without readable addresses no router could forward.
+= Metadata remains visible.
+? What does HSTS protect against?
++ Against a silent fall back to HTTP
+- Against forged ARP replies in the LAN :: It acts in the browser, not in the switch.
+- Against a stolen private key of the server :: Then the certificate has to be revoked.
+- Against passwords that are too short :: This is a different matter.
+= The browser remembers: this name only with HTTPS.
+? Two IP addresses share one MAC address. Which harmless explanation exists?
++ One device has several addresses
+- Two PCs of the same model have the same MAC address :: Each network card gets its own.
+- The switch assigns one MAC address per VLAN :: Switches do not assign any.
+- DHCP has leased the same address twice :: Then one IP address would have two MAC addresses.
+= For example a server with two addresses. Compare before you raise the alarm.
+@practice Three times the same attack | seq id=mitm
+Play the sequence with the settings named in each question.
+? HTTP, inspection off. In which step does the password become readable?
++ In step 3
+- In step 1 :: There the PC only receives a forged ARP reply.
+- In step 2 :: There the router is deceived.
+- In step 5 :: This is the answer of the server.
+= Two lies, then the traffic arrives by itself.
+? HTTPS, inspection off. What has changed for the attacker?
++ The traffic still passes through, but is unreadable
+- The PC rejects the forged ARP replies :: ARP knows nothing about HTTPS.
+- The path no longer leads through the attacker :: Watch the arrows.
+- The server notices the attack and blocks it :: It sees nothing unusual.
+= TLS does not prevent the detour, it makes it worthless.
+? Which setting prevents the detour itself?
++ ARP inspection in the switch
+- HTTPS on the server :: The detour remains.
+- Neither of the two :: Play it with inspection switched on.
+= Both together are the right answer in practice.
+
+== challenge | Challenge: read an attack from a capture | 14
+@text
+The capture comes from a mirror port in the LAN. Gateway: 192.168.1.1, MAC address 02:00:5E:00:00:01. File server: 192.168.1.20. Filters that help: `arp`, `tcp.flags.syn == 1`, `ip.src == 192.168.1.66`, `http`.
+@tool capture id=attack
+@quiz
+? What happens in packet 1?
++ A device claims to be the gateway
+- The gateway answers a normal ARP query :: Its MAC address ends in 01, not in 66.
+- A DHCP server offers an address :: The protocol column says ARP.
+- The file server announces its new address :: 192.168.1.1 is the gateway.
+= …:66 instead of …:01.
+?input Which IP address does the scanner have?
++ 192.168.1.66
+= Source of all the SYN packets.
+? Which ports are open on 192.168.1.20? Choose all that apply.
++ 22
++ 80
++ 445
+- 443
+- 23
+= They answer with SYN, ACK.
+? What is special about port 3389?
++ There is no answer to the SYN
+- It is open and answers with SYN, ACK :: Look for a packet back, there is none.
+- It is closed and answers with RST :: 21, 23 and 443 do this.
+- It was not tested by the scanner :: Packet 17 is the test.
+= Silence means filtered.
+? What does packet 18 reveal, and what is the consequence?
++ A password in clear text: change it, switch to HTTPS
+- Only that somebody logs in, as the content of a POST is always encrypted :: HTTP encrypts nothing.
+- A fault of the web server: it has to be restarted :: It answers correctly with 302.
+- The scanner has guessed the password :: The sender is 192.168.1.10, a normal PC.
+= Everyone on the path can read it. Combined with packet 1: the path leads through the attacker.
+? Which two measures would have stopped steps 1 and 3?
++ Dynamic ARP inspection and TLS
+- A longer DHCP lease and Spanning Tree :: Neither of them checks identities.
+- A faster switch and QoS for the file server :: The attack does not depend on speed.
+- NAT and a proxy at the Internet connection :: The attack takes place within the LAN.
+= Detecting the forgery and making reading along pointless.
+
+%% denial-of-service | Denial of Service | When too much arrives.
+== attack-types/denial-of-service | Three kinds of overload | 12
 @goals
 - Distinguish volumetric, protocol and application attacks
 - Explain amplification
@@ -285,10 +617,10 @@ Prepare *beforehand*: contract, telephone number, who switches over? Is the orig
 At 20:00, a shop collapses. 40,000 requests per second. DDoS? The source addresses are from the whole country, each requests a few pages, all come from one link: the newsletter with a 70 % discount. The cause is their own success. Similar symptom, different measure: caching and a waiting room, not blocking. Blocking would have thrown out the customers.
 @check
 ? An attack brings 40 Gbit/s to a 1 Gbit/s line. Where must it be stopped?
-+ At the provider or a specialised service in front of it
-- At your own firewall
-- On the web server
-- At the switch
++ At the provider, in front of the line
+- At your own firewall, before the switch :: The line is already full there.
+- On the web server, with a rate limit :: Hardly any customer packets arrive there.
+- At the switch, with port security :: This limits MAC addresses, not floods from outside.
 = The line is full before your device sees anything.
 ? What makes amplification attacks possible? Choose all that apply.
 + Networks that let forged source addresses out
@@ -297,51 +629,134 @@ At 20:00, a shop collapses. 40,000 requests per second. DDoS? The source address
 - Short passwords
 = Filtering outgoing traffic (BCP 38) and closing open resolvers.
 ? What do SYN cookies prevent?
-+ That half-open connections fill up the server’s memory
-- That the line fills up
-- That cookies are stolen
-- That ports are scanned
++ That half-open connections fill the memory
+- That the line to the provider fills up :: They save memory, not bandwidth.
+- That browser cookies are stolen from users :: They only share the name.
+- That somebody scans the ports :: An open port still answers.
 = No state until the third packet.
 
-== challenge | Challenge: read an attack from a capture | 14
+== during-an-attack | Before, during and after an attack | 13
+@goals
+- Calculate whether your own measures can help at all
+- Distinguish a full line from a full table
+- Prepare the decisions for the emergency
+@terms
+- Blackholing: the provider discards all traffic to one address
+- Anycast: many locations share one address, the load is distributed
+- Rate limit: upper limit of requests per sender
+@theory
+### First question: what is full?
+“The website does not respond.” Before you do anything, look at three counters:
+
+| Observation | Exhausted | Your own device can help |
+|---|---|---|
+| Incoming line at 100 % | the **line** | no |
+| Line at 10 %, hundreds of thousands of half-open connections | the **table** | yes: SYN cookies |
+| Line at 10 %, CPU or database at 100 % | the **application** | yes: cache, rate limit |
+### The calculation for the line
+::flood kind=volume own=1000 factor=50 line=1000 | Try your own firewall first, then a filter at the provider.
+
+50,000 Mbit/s want to enter a line of 1,000 Mbit/s. The provider’s router has to discard 98 % of all packets *in front of* your line, blindly, including those of your customers. What your firewall does with the rest no longer matters.
+
+A larger line alone is not a solution either: with 10 Gbit/s, still only 20 % get through, and an attacker can add more cheaper than you can.
+### Who does what
+1. **Filter at the provider**: discards what is obviously wrong, such as UDP from port 53 or 123 to a pure web server.
+2. **Scrubbing or CDN**: the traffic passes through a specialist with many locations (anycast) that has more bandwidth than the attack.
+3. **Blackholing**: the attacked address is given up so that the other 200 survive. The attacker has then reached the goal for this one address, so it is the last resort.
+4. **Your own side**: SYN cookies, rate limits, cache, switching off expensive functions such as the search.
+
+With a CDN, the genuine address of your server must remain secret, and its firewall may only admit the CDN. Otherwise the attacker simply goes round it.
+### The page in the drawer
+In an emergency nobody reads contracts. One page is enough, printed, since the network may be down:
+
+- telephone number of the provider and the customer number
+- who may decide on redirection or blackholing
+- normal values: bandwidth, requests and connections on an ordinary day
+- a prepared sentence for customers
+
+And look beyond the noise: attacks are sometimes meant to **distract**. Someone should keep an eye on logins and data leaving the network.
+@example The sheet that saved an hour
+Two shops are attacked in the same week with about 30 Gbit/s. Shop A searches for the contract, reaches the sales department of the provider and finds out after 70 minutes that redirection has to be ordered in writing. Shop B has a sheet on the wall: number, customer number, password for the telephone, “redirect `shop` only, not `mail`”. After nine minutes, the traffic passes through the scrubbing centre. The technology was the same in both cases.
+@check
+? The line is at 8 %, but the server holds 400,000 half-open connections. What helps?
++ SYN cookies
+- A line with ten times the bandwidth :: The line is almost empty.
+- Blackholing at the provider :: This would complete the failure.
+- A shorter TTL in the DNS :: The address is not the problem.
+= The table is full, not the line.
+?input A line of 2,000 Mbit/s is to receive 8,000 Mbit/s. What percentage of the packets gets through?
++ 25
+= 2,000 / 8,000.
+? What is the price of blackholing?
++ The attacked address is offline
+- All addresses of the company are offline :: Only the one given up. The others are saved by it.
+- The attack continues to fill the line :: It is discarded before.
+- Your firewall has to inspect more packets :: None of them arrive.
+= It protects the neighbours, not the victim.
+? You use a CDN, but the attack still hits your line. What is the probable cause?
++ The attacker knows the server’s own address
+- The CDN does not support HTTPS :: It does, and this would not explain it.
+- The cache holds the pages for too long :: Then less would arrive.
+- The name has more than one DNS record :: This is normal with a CDN.
+= Change the address, and admit only the CDN.
+@practice Where does the filter help? | flood kind=volume own=1000 factor=50 line=1000
+Start with the given values. Customers send 200 Mbit/s.
+?input What percentage of the customer packets gets through without a filter?
++ 2
+= 1,000 of 50,200.
+? Choose “Your own firewall”. What changes for the customers?
++ Nothing, it remains at 2 %
+- Everything gets through again :: Look at the last line of the table.
+- Half of it gets through :: The loss occurs before your firewall.
+= The server has less to do, but the customers’ packets are already lost.
+? Switch to “The connection table”, 5,000 SYN per second. How do you keep new customers connected without cookies?
++ Let entries expire after 10 s
+- Let entries expire after 120 s :: Then even more accumulate.
+- It is impossible without cookies :: Try a shorter time.
+= 5,000 × 10 = 50,000 entries fit. With SYN cookies, however, the rate no longer matters.
+
+== challenge | Challenge: Friday, 18:40 | 11
 @text
-The capture comes from a mirror port in the LAN. Gateway: 192.168.1.1, MAC address 02:00:5E:00:00:01. File server: 192.168.1.20. Filters that help: `arp`, `tcp.flags.syn == 1`, `ip.src == 192.168.1.66`, `http`.
-@tool capture id=attack
+An online shop for concert tickets with a line of 2 Gbit/s. Sales for a big concert start at 19:00. At 18:40 the shop stops responding. You see:
+
+| Counter | Normal Friday | Now |
+|---|---|---|
+| Incoming traffic | 180 Mbit/s | 2,000 Mbit/s (full) |
+| Of this, UDP from source port 123 | 0 | 94 % |
+| Average packet size | 700 bytes | 468 bytes |
+| CPU of the web servers | 35 % | 4 % |
+| Logins of administrators | 2 | 1, from an unusual country |
 @quiz
-? What happens in packet 1?
-+ A device claims the gateway’s address for its own MAC address
-- A normal ARP reply from the gateway
-- A DHCP offer
-- A DNS answer
-= …:66 instead of …:01.
-?input Which IP address does the scanner have?
-+ 192.168.1.66
-= Source of all the SYN packets.
-? Which ports are open on 192.168.1.20? Choose all that apply.
-+ 22
-+ 80
-+ 445
-- 443
-- 23
-= They answer with SYN, ACK.
-? What is special about port 3389?
-+ No answer: a filter discards the packets
-- It is open
-- It answers with RST
-- It was not tested
-= Silence means filtered.
-? What does packet 18 reveal, and what is the consequence?
-+ A password in clear text: change it at once and switch the login to HTTPS
-- Nothing, it is encrypted
-- An error of the server
-- The MAC address of the router
-= Everyone on the path can read it. Combined with packet 1: the path leads through the attacker.
-? Which two measures would have stopped steps 1 and 3?
-+ Dynamic ARP inspection and TLS
-- A longer DHCP lease and STP
-- A faster switch and QoS
-- NAT and a proxy
-= Detecting the forgery and making reading along pointless.
+? Which kind of attack is this?
++ Amplification through NTP servers
+- A SYN flood against the web servers :: This would be TCP, and the table would be full.
+- Too many genuine customers :: They use HTTPS, not UDP from port 123.
+- An attack on the database of the shop :: The servers are bored at 4 %.
+= Answers from port 123 that nobody asked for.
+? Why is the CPU at only 4 %?
++ Hardly any customers get through the full line
+- The web servers have successfully fended off the attack :: Then the shop would respond.
+- The measurement is wrong :: It fits the picture perfectly.
+- NTP packets are processed by the network card :: They do not explain the missing customers.
+= The bottleneck lies in front of the servers.
+? Whom do you call first?
++ The provider: filter UDP from port 123
+- The manufacturer of the web server software :: It is not involved.
+- The operators of all NTP servers :: There are thousands, and sales start in 20 minutes.
+- Nobody, first the firewall is replaced by a larger one :: It sits behind the full line.
+= A web shop needs no NTP answers from strangers, so the filter does no harm.
+? What do you think of the login from an unusual country?
++ Check it now, the noise may be a distraction
+- Ignore it until the shop is running again :: This is exactly what an attacker would hope for.
+- It is the sender of the NTP packets :: Their addresses are those of the NTP servers.
+- It is normal when there is a heavy load :: Load does not create logins.
+= One person takes care of the line, another of the login.
+?order What do you do in the following week, in a sensible order?
++ Write down the course of events and the times
++ Clarify with the provider how a redirection is triggered
++ Put numbers and decisions on one page
++ Practise it before the next start of sales
+= Learn, agree, write down, practise.
 
 %% segmentation | Segmentation | Limiting the damage.
 == zones | Zones and trust levels | 12

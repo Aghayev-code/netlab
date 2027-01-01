@@ -567,5 +567,10 @@
  "Length of an interruption": "Kəsilmənin uzunluğu",
  "What BFD, timers and a prepared spare path bring.": "BFD, taymerlər və hazır ehtiyat yol nə verir.",
  "Multicast trees": "Multicast ağacları",
- "Count the copies of a stream with and without multicast.": "Axının surətlərini multicast ilə və onsuz sayın."
+ "Count the copies of a stream with and without multicast.": "Axının surətlərini multicast ilə və onsuz sayın.",
+ "Security": "Təhlükəsizlik",
+ "Port scan from three places": "Üç yerdən port skanı",
+ "What a scan sees from outside, from the LAN and on the server, and when an alarm notices it.": "Skan çöldən, LAN-dan və serverin özündə nə görür və həyəcan siqnalı onu nə vaxt hiss edir.",
+ "Overload": "Yüklənmə",
+ "Fill a line or a connection table, and find out where a filter helps.": "Xətti və ya bağlantı cədvəlini doldurun və filtrin harada kömək etdiyini tapın."
 }
