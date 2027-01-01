@@ -19,6 +19,7 @@ type Read = [filter: string, field: string, pick?: (lines: string[]) => string |
 const count = (l: string[]) => l.length, uniq = (l: string[]) => [...new Set(l)].join(' ')
 const TYPED: Record<string, Read[]> = {
   overlay: [['frame.number == 7', 'vxlan.vni'], ['vxlan', 'udp.dstport', (l) => uniq(l.map((x) => x.split(',')[0]))], ['frame.number == 7', 'frame.len,ip.len', (l) => { const [frame, , inner] = l[0].split(','); return +frame - (+inner + 14) }]],
+  'known-sizes': [['udp.length == 20', 'frame.len', (l) => l[0]], ['tcp.len > 0 and frame.number > 12', 'frame.number', count]],
   'two-logins': [['telnet and ip.src == 10.20.99.10', 'telnet.data', (l) => l.join('').split('\\r\\n')[1]], ['ssh.protocol', 'ssh.protocol', (l) => l[0]]],
   'three-transfers': [['tcp.port == 8081 and tcp.analysis.retransmission', 'frame.number', count], ['tcp.port == 8082 and tcp.analysis.zero_window', 'frame.number', count], ['tcp.port == 8083', 'tcp.time_delta', (l) => Math.max(...l.map(Number)).toFixed(1)]],
   'probe-run': [['http.response and !(frame contains "in stock")', 'frame.number', count], ['http.response', 'http.time', (l) => (+l[4]).toFixed(1)]],
@@ -99,6 +100,6 @@ describe('plain words', () => {
       expect(sec.plain, `${s.id}: ${sec.title}`).toBeDefined(); expect(sec.plain!.simple.length, `${s.id}: ${sec.title}`).toBeGreaterThan(24); expect(sec.plain!.example.length, `${s.id}: ${sec.title}`).toBeGreaterThan(24)
       expect(seen.has(sec.plain!.example), `repeated: ${sec.plain!.example}`).toBe(false); seen.add(sec.plain!.example); n++
     }
-    expect(n).toBe(1854)
+    expect(n).toBe(1857)
   })
 })

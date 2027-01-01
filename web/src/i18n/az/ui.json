@@ -762,5 +762,9 @@
  "Eight wires, five cables": "Səkkiz naqil, beş kabel",
  "Read the lamps of a cable tester and find the fault that it does not see.": "Kabel testerinin lampalarını oxuyun və onun görmədiyi nasazlığı tapın.",
  "Where am I in the command line?": "Əmr sətrində mən haradayam?",
- "Modes of a switch: which command works where, and what survives a restart.": "Switch-in rejimləri: hansı əmr harada işləyir və yenidən başlayandan sonra nə qalır."
+ "Modes of a switch: which command works where, and what survives a restart.": "Switch-in rejimləri: hansı əmr harada işləyir və yenidən başlayandan sonra nə qalır.",
+ "Same symptom, eight causes": "Eyni əlamət, səkkiz səbəb",
+ "The page does not open. Choose tests, rule out causes and prove the right one.": "Səhifə açılmır. Sınaqları seçin, səbəbləri istisna edin və düzgününü sübut edin.",
+ "One fault, three searches": "Bir nasazlıq, üç axtarış",
+ "Bottom-up, top-down and from the middle: count the tests until the fault is found.": "Aşağıdan yuxarı, yuxarıdan aşağı və ortadan: nasazlıq tapılana qədər sınaqları sayın."
 }

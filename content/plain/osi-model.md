@@ -75,6 +75,11 @@ One message can be spread over many packets, and one packet can contain several 
 You can search from the bottom, from the top, or begin in the middle and halve the problem. || Looking for a name in the phone book you do not start at A. You open it in the middle.
 For each layer there is one short test. Together they form a checklist. || A pilot goes through a list before take-off, every time, although they know the plane.
 First describe, then collect facts, then suspect, then test. And change only one thing. || A detective does not arrest the first person in the room. They ask questions first.
+== osi-troubleshooting/one-fault
+Three people search in different directions and arrive at the same spot. The direction only decides how long it takes. || You have lost your key on the way home. You can search from the door, from the bus stop, or from the middle. The key lies where it lies.
+After every test ask: what do I know for certain now, and what do I only believe? || Nobody opens the door. Perhaps they are out, perhaps asleep, perhaps the bell is broken. You only know that nobody has opened.
+Choose the question to which your suspects give different answers. || Two twins, one of them has a scar. You ask to see the arm, not the birthday.
+
 == osi-troubleshooting/symptom-reading
 Who is affected tells you where to look: one person, one room, or everyone. || One flat dark: its fuse. The whole house dark: the main line. The whole street dark: the power company.
 Compare a broken device with one that works. The difference is usually the cause. || Two identical cakes, one collapsed. What did you do differently? That is the question to ask.

@@ -352,6 +352,15 @@ function probeRun() {
   }
   return x
 }
+/** Messages of known size at a mirror port: every frame size can be worked out beforehand. */
+function knownSizes() {
+  const x = new Field(), A = host('192.168.20.10', 10), B = host('192.168.20.50', 50), fill = (n: number) => enc('0123456789'.repeat(Math.ceil(n / 10)).slice(0, n))
+  x.arp(A, B, false, 0).arp(B, A, true); x.ping(A, B, 1, 300)
+  for (const [n, ms] of [[12, 500], [100, 400], [1472, 400]]) x.udp(A, 40010, B, 5000, fill(n), ms)
+  const t = new Conn(x, A, 50040, B, 9000, 0.4).open(600).up(fill(500), 2), big = fill(3000)
+  t.up(big.slice(0, 1460), 300, false).up(big.slice(1460, 2920), 0.1, false).up(big.slice(2920), 0.1).close()
+  return x
+}
 /** The same change on a switch, made once over Telnet and once over SSH. Name and password are invented. */
 function twoLogins() {
   const x = new Field(), A = host('10.20.99.10', 10), SW = host('10.20.99.2', 2), BSD = (t: string) => enc(t.replace(/\n/g, '\r\n'))
@@ -378,7 +387,7 @@ function overlay() {
   return x
 }
 export const FIELD_CAPTURES: Record<string, { module: string; make: () => Field }> = {
-  'first-look': { module: 'networking-fundamentals', make: firstLook }, 'hub-or-switch': { module: 'network-devices', make: hubSwitch }, 'two-logins': { module: 'network-devices', make: twoLogins }, 'five-stacks': { module: 'osi-model', make: stacks }, 'three-answers': { module: 'tcp-ip-model', make: handshake }, 'tcp-stories': { module: 'tcp-ip-model', make: tcpStories },
+  'first-look': { module: 'networking-fundamentals', make: firstLook }, 'hub-or-switch': { module: 'network-devices', make: hubSwitch }, 'known-sizes': { module: 'osi-model', make: knownSizes }, 'two-logins': { module: 'network-devices', make: twoLogins }, 'five-stacks': { module: 'osi-model', make: stacks }, 'three-answers': { module: 'tcp-ip-model', make: handshake }, 'tcp-stories': { module: 'tcp-ip-model', make: tcpStories },
   'ethernet-mix': { module: 'ethernet-mac', make: ethernetMix }, 'igmp-joins': { module: 'ethernet-mac', make: igmpJoins }, 'fragments': { module: 'ipv4-addressing', make: fragments }, 'two-claims': { module: 'ipv4-addressing', make: twoClaims }, 'wrong-mask': { module: 'subnetting', make: wrongMask }, 'ipv6-join': { module: 'ipv6-addressing', make: ipv6Join }, 'dhcpv6': { module: 'ipv6-addressing', make: dhcp6 },
   'root-change': { module: 'switching', make: rootChange }, 'lacp-talk': { module: 'switching', make: lacpTalk }, 'two-ways': { module: 'routing-fundamentals', make: twoWays }, 'trunk': { module: 'vlans-trunking', make: trunk }, 'two-networks': { module: 'routing-fundamentals', make: twoNetworks }, 'ospf-hello': { module: 'routing-protocols', make: ospf },
   'two-servers': { module: 'dhcp', make: twoServers }, 'dns-mix': { module: 'dns', make: dnsMix }, 'dns-long': { module: 'dns', make: dnsLong }, 'inside-outside': { module: 'nat-pat', make: insideOutside }, 'mail': { module: 'network-services', make: mail }, 'aaa': { module: 'network-services', make: aaa }, 'tickets': { module: 'network-services', make: tickets }, 'join': { module: 'wireless-networking', make: join }, 'walk': { module: 'wireless-networking', make: walk }, 'eap': { module: 'wireless-networking', make: eap }, 'wifi': { module: 'wireless-networking', make: wifi },

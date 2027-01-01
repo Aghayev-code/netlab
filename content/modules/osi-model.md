@@ -34,10 +34,10 @@ The price is some overhead, since each layer adds its own header, and occasional
 A manager in Baku negotiates with one in Seoul. Each has an interpreter, and each interpreter an assistant who sends the message. The managers feel they are talking to each other. In fact the message goes: manager → interpreter → assistant → mail → assistant → interpreter → manager. If the assistants switch from fax to mail, the managers do not notice. That is precisely what layering achieves.
 @check
 ? A company replaces copper cabling with fibre. Why do the web applications not need to be changed?
-+ Only the lowest layer changes; its service to the layer above remains the same
-- Web applications recognise fibre automatically
-- Because web applications have no layers
-- Fibre transmits HTML directly
+- Web applications recognise fibre automatically :: They do not even know that there is a cable.
++ Only the lowest layer changes
+- Web applications do not have any layers :: They use layer 7.
+- Fibre is able to transmit HTML directly :: It transmits light, nothing more.
 = Layers hide their implementation from the ones above.
 ?match Match term and meaning.
 + Service -> What a layer offers to the one above
@@ -45,10 +45,10 @@ A manager in Baku negotiates with one in Seoul. Each has an interpreter, and eac
 + Protocol -> Rules between equal layers on different devices
 = Service and interface are vertical, a protocol is horizontal.
 ? Who evaluates the transport header that the sender writes?
-+ The transport layer of the receiver
 - Every switch on the way :: Switches look at the frame header.
-- The receiver’s physical layer
+- The receiver’s physical layer :: It only knows signals and bits.
 - The sender’s network layer :: It treats the header as part of its payload.
++ The receiver’s transport layer
 = Each header is a message to the peer layer.
 
 == osi-overview | The seven layers at a glance | 13
@@ -99,10 +99,10 @@ Layers 1 to 4 take care of data getting from one application to another. Layers 
 + Bit -> Physical (1)
 = Each layer has its own name for its unit of data.
 ? What role does the OSI model play in today’s networks?
-+ It is a reference model for vocabulary, learning and troubleshooting
 - It is the protocol suite the Internet runs on :: That is TCP/IP.
-- It is software installed on routers
-- It has been legally prohibited since TCP/IP
+- It is software that is installed on every router :: A model cannot be installed.
++ It is a common vocabulary for learning and searching
+- It has not been permitted since TCP/IP was introduced :: Nobody has forbidden it.
 = The OSI protocols have disappeared, the terminology remains.
 @practice Explore the layers | osi
 Open the individual layers in the tool and collect the information.
@@ -112,16 +112,16 @@ Open the individual layers in the tool and collect the information.
 + Layer 3: Router
 = It depends on which information the device evaluates when forwarding.
 ? On which layer does the address type “port number” work?
-+ Transport
 - Network :: IP addresses work there.
-- Data link
-- Application
++ Transport
+- Data link :: MAC addresses work there.
+- Application :: Names and URLs are used there.
 = Ports identify applications on a host.
 ? Which layer is responsible for converting characters into a common representation?
 + Presentation
-- Session
-- Application
-- Physical
+- Session :: It keeps the dialogue together.
+- Application :: It states what the user wants.
+- Physical :: It converts bits into signals, not characters.
 = Character sets, formats, compression and encryption belong to layer 6.
 
 == challenge | Challenge: sort a messy fault report | 8
@@ -136,16 +136,16 @@ A help desk received the following remarks. Assign each one to the layer to whic
 + Layer 7: The server responds with “404 Not Found”
 = Signal and plug: 1. MAC: 2. Route: 3. Port: 4. Error message of the application: 7.
 ? “404 Not Found” appears in the browser. What does this prove about layers 1 to 6?
-+ They work, since an answer of the web application has arrived
-- Nothing, because 404 is a network error :: It is an answer from the web server.
-- Layer 3 is faulty
-- The cable is damaged
+- Nothing, because 404 is an error of the network :: It is an answer from the web server.
+- Layer 3 is faulty, the page cannot be reached :: The server has been reached.
+- The cable is damaged and part of it was lost :: Then no answer would arrive.
++ They work: an answer has arrived
 = An error message of layer 7 is good news for all layers beneath.
 ? A colleague says: “ARP is neither really layer 2 nor layer 3.” How do you judge this?
-+ It is a fair remark; real protocols do not always fit exactly into the model
-- It is wrong; every protocol belongs to exactly one layer
-- ARP belongs to layer 7
-- Then ARP is faulty and must be replaced
+- It is wrong; every protocol belongs to exactly one layer :: Several do not fit exactly.
++ A fair remark; protocols do not always fit the model
+- It is wrong; ARP belongs to layer 7 like all services :: It is carried directly in frames.
+- Then ARP has a fault and ought to be replaced soon :: It does its work perfectly.
 = ARP connects IP addresses (3) with MAC addresses (2) and is carried directly in frames. The model is an aid, not a law.
 
 %% physical | Layer 1: Physical | From bit to signal and back.
@@ -185,20 +185,20 @@ More levels means that they are closer together, and noise confuses them sooner.
 Read out “7000001” quickly over a bad line. The listener is unsure: four zeros or five? If you clap once for each digit, there is no doubt. The claps are the clock. Manchester encoding claps in the middle of every single bit.
 @check
 ? What problem does a long run of identical bits cause with simple NRZ encoding?
-+ Without signal changes the receiver can lose the clock
-- The voltage rises further and further
-- The bits are encrypted
-- The cable becomes warmer than permitted
+- The voltage rises further and further :: The level stays the same.
+- The bits are encrypted by accident :: Encoding is not encryption.
+- The cable becomes warmer than permitted :: The power is tiny.
++ The receiver can lose the clock
 = The receiver synchronises itself on changes. If they are absent, it can miscount.
 ?input A signal has 100 million symbols per second and 16 levels (4 bits per symbol). What is the bit rate in Mbit/s?
 ~ Mbit/s
 + 400
 = 100 × 4 = 400 Mbit/s.
 ? Why does Wi-Fi reduce its data rate as distance increases?
-+ Coarser encoding can still be read reliably in a weak signal
-- To save electricity at the access point
-- Because the MAC address becomes longer
-- Because light in glass becomes slower
++ A coarser encoding survives a weak signal
+- To save electricity at the access point :: The reason is readability.
+- Because the MAC address becomes longer :: It always has 48 bits.
+- Because radio waves slow down on the way :: Their speed remains the same.
 = Fewer bits per symbol mean larger distances between the states and thus fewer errors.
 
 == physical-faults | Faults at layer 1 | 10
@@ -244,22 +244,22 @@ Swapping known-good parts is legitimate as long as you change only one thing at 
 Every few minutes an office loses packets for some seconds. The CRC counter rises in jumps. A technician sits next to the switch with a notepad and writes down the times. A colleague stands in the corridor. After half an hour it is clear: always when the lift moves. The cable runs along the lift motor. It was replaced with fibre.
 @check
 ? A port shows 5000 CRC errors. What do you need to know before you act?
-+ Whether the counter is currently still rising
-- The user’s IP address
-- The device’s purchase price
-- Whether DNS works
+- The user’s IP address :: It plays no role at layer 1.
+- The device’s purchase price :: It does not explain any errors.
++ Whether the counter is rising
+- Whether the DNS works :: The cable carries signals, not names.
 = The errors may date from a cable that was replaced long ago.
 ? A fibre link does not come up. Transmitter and module are fine, the fibre type is right. What is a common simple cause?
-+ The two strands are swapped, so that transmitter meets transmitter
-- The MTU is too large
+- The MTU is too large :: Without light, there are no packets at all.
++ The two strands are swapped
 - The fibre is not grounded :: Glass needs no earthing.
 - The VLAN is missing :: Without light, VLANs play no part.
 = Transmitter must be connected to receiver. Turning the plug at one end solves it.
 ? Why should you change only one thing at a time?
-+ Otherwise you do not know what solved the problem or created a new one
-- Because switches can only process one change
-- To take longer
-- Since cables otherwise become too warm
+- Switches can only process one change a minute :: There is no such limit.
+- So that the work takes longer and looks thorough :: It even becomes shorter.
+- Cables otherwise become too warm :: Changes do not warm anything.
++ Otherwise you do not know what helped
 = Each change is an experiment. Several at once make the result unreadable.
 
 == challenge | Challenge: dead link in the meeting room | 12
@@ -305,12 +305,12 @@ An administrator sees in a capture that small answers all have 60 bytes, althoug
 + It discards the frame
 - It corrects the error and forwards it :: The checksum detects errors but cannot locate them.
 - It asks the sender for repetition :: Ethernet has no such mechanism.
-- It forwards it marked as damaged
+- It forwards it marked as damaged :: There is no such mark in a frame.
 = Detecting is the task of layer 2, repeating is left to TCP or the application.
 ? How does the receiver know that a frame contains an ARP message rather than IPv4?
+- By the source MAC address :: It tells who has sent it.
+- By the length of the frame :: Other contents can have the same length.
 + By the EtherType 0x0806
-- By the source MAC address
-- By the length of the frame
 - By the port number :: Ports belong to layer 4; ARP has none.
 = EtherType is the pointer to the next protocol.
 ?input What is the MTU of standard Ethernet in bytes?
@@ -320,22 +320,22 @@ An administrator sees in a capture that small answers all have 60 bytes, althoug
 @practice Dissect real frames | capture id=lan
 Open the capture and select packets. The middle pane shows the layers of the selected packet.
 ? Which EtherType do packets 1 and 2 have?
-+ 0x0806
 - 0x0800 :: This is IPv4, for example in packet 3.
-- 0x86DD
-- 0x8100
+- 0x86DD :: This is IPv6.
+- 0x8100 :: This marks a VLAN tag.
++ 0x0806
 = ARP is carried directly in the frame.
 ? To which MAC address is packet 1 sent?
-+ FF:FF:FF:FF:FF:FF
 - 02:00:5E:00:00:14 :: The sender is only just asking for this address.
-- 02:00:5E:00:00:01
++ FF:FF:FF:FF:FF:FF
+- 02:00:5E:00:00:01 :: This is the gateway; it is asked for later.
 - 00:00:00:00:00:00 :: This stands in the ARP content as “unknown”, not in the frame header.
 = An ARP request is a broadcast.
 ? Packet 9 goes to 198.51.100.7. Whose MAC address is the destination?
 + That of the gateway 192.168.1.1
-- That of the web server itself
-- That of 192.168.1.20
-- Broadcast
+- That of the web server 198.51.100.7 itself :: Its MAC address never gets into this network.
+- That of the neighbour 192.168.1.20 :: It has nothing to do with this packet.
+- The broadcast address of all devices :: The gateway is known by now.
 = The remote host is in another network. In packets 7 and 8 the PC asked for the gateway’s MAC address.
 
 == l2-technologies | Other layer 2 technologies | 11
@@ -374,22 +374,22 @@ An IP packet has a counter that ends its life. An Ethernet frame has **none**. I
 After a meeting someone sees a loose network cable on the table and plugs it into the wall socket. Its other end was already in a second socket. Thirty seconds later the telephone system of the entire floor is down. All broadcasts circulate between two ports. Unplugging one cable end solves it. Since then, loop protection has been active on all access ports.
 @check
 ? Why can a loop at layer 2 bring down a network, whereas a loop at layer 3 “only” loses packets?
+- Frames are larger than packets :: A few bytes do not explain it.
+- Switches discard frames and routers do not :: They flood broadcasts.
+- Layer 2 only ever uses fast optical fibre :: It uses all kinds of media.
 + Frames have no counter that ends their life
-- Frames are larger than packets
-- Routers do not flood frames, but switches discard them
-- Layer 2 uses fibre
 = The TTL limits packets that travel in circles. Broadcast frames circulate until the loop is broken.
 ? Why does PPP need no MAC addresses?
-+ There are only two participants, so the receiver is always clear
-- PPP uses port numbers instead
-- PPP does not transmit any frames
-- PPP works at layer 7
+- PPP uses port numbers in place of them :: Ports belong to layer 4.
+- PPP does not transmit any frames at all :: It has a frame format of its own.
++ There are only two participants
+- PPP works at layer 7 of the model :: It is a protocol of layer 2.
 = Addresses are only needed on media with more than two possible receivers.
 ? A PC has a link light and a correct IP address, but not even neighbours answer ARP requests. The neighbours can reach each other. What do you suspect at layer 2?
-+ Its switch port is in another VLAN
-- The TTL is too small
-- The DNS server is missing
-- The web service has crashed
++ Its port is in another VLAN
+- The TTL of its packets is too small :: It plays no role between neighbours.
+- The DNS server is missing :: ARP does not need any names.
+- The web service of the PC has crashed :: ARP answers without it.
 = Link present (1), address correct (3), but no ARP answer: this leaves layer 2.
 
 == challenge | Challenge: read the evidence | 9
@@ -404,16 +404,16 @@ You receive a capture from a PC and the note: “Is everything right at layer 2?
 + 02:00:5E:00:00:14
 = It is in the ARP reply in packet 2.
 ? Which of the following would be a layer 2 fault if you saw it here?
-+ Two different MAC addresses answer the ARP request for the same IP address
 - The ping goes to a host in another network via the gateway :: This is exactly how it should be.
-- The ARP reply is sent as unicast :: This is normal.
-- The TTL of replies differs between hosts
+- The ARP reply is sent as unicast, not as broadcast :: This is normal.
++ Two MAC addresses answer for one IP address
+- The TTL in the replies differs from host to host :: Systems start with different values.
 = That would be an address conflict or an attempt at ARP spoofing.
 ? The length of the ARP packets is shown as 42 bytes, though 64 is the minimum. How do you explain this?
-+ The capture tool sees outgoing frames before padding, and without the FCS
-- ARP is exempt from the minimum length
-- The frames are damaged :: Then they would have been discarded.
-- The IP header is missing, so the rule does not apply
+- ARP is exempt from the minimum length of 64 bytes :: It applies to every frame.
+- The frames were damaged and partly lost on the way :: Then they would have been discarded.
+- The IP header is missing, so the rule does not apply :: The rule is about the frame, not its content.
++ They were recorded before padding and FCS
 = 14 bytes of header and 28 bytes of ARP make 42. The adapter pads to 60 and appends 4 bytes of FCS when sending.
 
 %% network-layer | Layer 3: Network | Finding a way through many networks.
@@ -453,10 +453,10 @@ If the routing process crashes, a router can go on forwarding for a while with t
 Company A uses Ethernet at all sites, company B radio links between its mines. After the merger, a router with an interface of each type is enough. It takes the packet out of the Ethernet frame and puts it into the radio system’s frame. The hosts did not have to be changed. Only one problem remains, and it is a layer 3 problem: both had used 10.0.0.0/16, and addresses must be unique.
 @check
 ? How does a core router manage with about one million entries for billions of hosts?
-+ Entries describe networks, not individual hosts
-- It only knows hosts that are currently active
+- It only knows the hosts that are active right now :: It does not know any single hosts.
++ Entries describe networks, not hosts
 - It asks a DNS server for each packet :: DNS translates names; it does not take part in forwarding.
-- It broadcasts to all networks
+- It broadcasts each packet to all the networks :: This would bring the Internet to a standstill.
 = Summarising by prefix is the benefit of hierarchical addresses.
 ?match Match term and description.
 + Routing -> Determining possible paths and building the table
@@ -464,10 +464,10 @@ Company A uses Ethernet at all sites, company B radio links between its mines. A
 + Addressing -> Giving every host a unique logical identity
 = Routing plans, forwarding acts.
 ? Two merged companies both use 10.0.0.0/16. Why is this a problem of layer 3?
-+ Routers cannot decide which of the two identical networks is meant
-- The MAC addresses are identical too
-- The cables are not compatible
-- 10.0.0.0/16 does not permit routers
++ Routers cannot tell the two networks apart
+- The MAC addresses of both are identical as well :: They are set by the manufacturers.
+- The cables of the companies are not compatible :: This would be layer 1.
+- The network 10.0.0.0/16 does not permit routers :: It may be routed inside a company.
 = Logical addresses must be unique within the connected area. Remedies are renumbering or address translation.
 
 == l3-functions | TTL, fragmentation and ICMP | 12
@@ -509,39 +509,39 @@ Whoever blocks *all* ICMP in the firewall also disables path MTU discovery. The 
 After the introduction of a VPN users can log in, but as soon as a larger page loads, it freezes. The VPN’s additional header reduces the MTU to 1400. Routers report “fragmentation needed”, but a firewall blocks ICMP. The server never learns of the problem and repeats packets that are too large again and again. Permitting this one ICMP type solves it.
 @check
 ? What would happen in a routing loop if IP had no TTL?
-+ Packets would circulate indefinitely and fill the links
-- The packets would arrive faster
-- The routers would exchange MAC addresses
+- The packets would arrive a little faster than before :: They would not arrive at all.
+- The routers would exchange their MAC addresses :: The loop has nothing to do with them.
++ Packets would circulate for ever and fill the links
 - Nothing, since loops are impossible :: They do occur, for example with faulty static routes.
 = The TTL limits the damage. It does not remove the loop, but it ends each packet.
 ? Small pages load, large ones hang since a VPN has been introduced. What do you suspect?
-+ An MTU problem, with blocked ICMP messages
 - A wrong DNS server :: Then small pages would fail as well.
-- A swapped cable
-- A full MAC table
++ The MTU and blocked ICMP
+- A swapped pair in the cable :: It does not depend on the size of a page.
+- A full MAC table in the switch :: Frames would be flooded, and still arrive.
 = Dependence on size is the typical mark of an MTU problem.
 ? Who reassembles the fragments of an IPv4 packet?
+- The next router :: It forwards every fragment on its own.
+- The switch before the receiver :: It does not read the IP header.
+- The sender :: It has already done its part.
 + The receiving host
-- The next router
-- The switch before the receiver
-- The sender
 = Fragments may take different ways, so they come together only at the destination.
 @practice Let a packet expire | flow net=internet from=PC1 to=WEB ttl=2
 You can change the TTL in the tool. Send with different values.
 ? With TTL 2: which router discards the ping?
-+ R2
 - R1 :: R1 lowers from 2 to 1 and forwards.
-- R3
-- None; it arrives
+- R3 :: The ping does not get that far.
++ R2
+- None; it arrives :: This would need a TTL of 4.
 = R1 makes 2 into 1. At R2 it would become 0, so the packet ends there.
 ?input What is the smallest TTL with which the ping request reaches WEB?
 + 4
 = Three routers each subtract one. With 4 the packet reaches WEB with TTL 1.
 ? Which message does PC1 receive with TTL 1, and from whom?
-+ “Time exceeded” from its own gateway R1
-- “Destination unreachable” from R3
-- No message at all
-- “Echo reply” from WEB
++ “Time exceeded” from R1, its gateway
+- “Destination unreachable” from R3 :: The packet never gets to R3.
+- No message at all from anybody :: The router reports what it has discarded.
+- “Echo reply” from the server WEB :: This would need a TTL of 4.
 = That is exactly how traceroute finds the first router.
 
 == challenge | Challenge: local works, remote does not | 18
@@ -587,16 +587,16 @@ The sender obeys the stricter of the two limits.
 A powerful PC sends a 200 MB document to a small network printer. The printer has 16 MB of memory. Via TCP it reports how much space is free. If the memory fills up, it reports zero, and the PC pauses until the printer has printed something. Without flow control most of the pages would be lost.
 @check
 ? A slow printer signals that its buffer is full, and the sender pauses. Which mechanism is this?
-+ Flow control
 - Congestion control :: The network is not overloaded, the receiver is.
-- Routing
-- Multiplexing
++ Flow control
+- Routing :: It chooses the path, not the speed.
+- Multiplexing :: It lets several programs share one network.
 = The receiver limits the sender by its window.
 ? Why do ordinary routers not evaluate the transport header?
-+ The transport layer works end to end; routers only need the IP header for forwarding
-- The header is always encrypted
-- Routers have no ports :: They do not need them for forwarding.
-- The header is removed at the first switch
+- The header is always encrypted on the way :: With TLS, only what follows it is encrypted.
+- Routers do not have any ports :: They do not need them for forwarding.
+- The header is removed at the first switch :: A switch does not remove anything.
++ For forwarding, the IP header is enough
 = Exceptions such as firewalls and NAT look at layer 4 deliberately.
 ?sort Assign the tasks.
 + TCP and UDP: Port numbers; Checksum
@@ -642,16 +642,16 @@ A broadcaster streams a match. For viewers at home it uses HTTP over TCP: the pl
 + UDP: Live voice call; DHCP request by a new device
 = Completeness speaks for TCP, timeliness and broadcast for UDP.
 ? Why does DNS mainly use UDP for simple queries?
-+ Question and answer are short; a handshake would add an unnecessary round trip
 - UDP is encrypted :: UDP itself does not encrypt.
-- DNS does not need port numbers
-- TCP cannot carry names :: DNS also uses TCP, for example for long answers.
+- DNS does not need any port numbers :: It uses port 53.
++ A handshake would cost an extra round trip
+- TCP is not able to carry any names :: DNS also uses TCP, for example for long answers.
 = If an answer fails to come, the client simply repeats the question.
 ? What does QUIC solve compared with TCP?
-+ A lost packet no longer blocks independent streams
-- It makes IP addresses unnecessary
-- It increases the speed of light
-- It replaces Ethernet
++ A lost packet no longer blocks other streams
+- It makes IP addresses unnecessary on the way :: QUIC runs over UDP and IP.
+- It increases the speed of light in the fibre :: No protocol can do that.
+- It replaces Ethernet in the local network :: It is at home much further up.
 = Every stream has its own order, so a gap only holds up the stream concerned.
 
 == challenge | Challenge: choose the transport | 9
@@ -667,22 +667,22 @@ Your company develops a telemedicine platform with four functions. The developer
 + F4 time synchronisation -> UDP, because delay falsifies the result and the messages are tiny
 = The decisive question is always: is a gap or a delay worse?
 ? F3: one heartbeat value is lost with UDP. What is the best reaction of the application?
-+ Continue with the next value and raise the alarm only if several are missing in a row
-- Restart the connection
+- Restart the connection and begin from the first value again :: One gap is no reason for that.
 - Request the lost value again and hold back all later ones :: That would be the behaviour of TCP: the display would lag behind.
 - Ignore the matter completely, even if it lasts for minutes :: Loss over a longer period must be noticed.
++ Carry on, and raise the alarm if several are missing
 = UDP hands over responsibility to the application. It should judge what the loss means.
 ? In the tool, segment 2 is lost. How does the sender notice this before a timer expires?
-+ By three duplicate acknowledgements with the same number
-- By an ICMP message of the receiver
-- By a DNS query
-- It does not notice at all
+- By an ICMP message of the receiver :: Loss is not reported by ICMP.
++ By three duplicate acknowledgements
+- By a DNS query of the receiver :: DNS has nothing to do with it.
+- It does not notice anything at all :: It counts the acknowledgements.
 = The receiver keeps repeating the number of the byte it is missing. After three duplicates the sender repeats it at once (fast retransmit).
 ? F2 is transferred by TCP to a device whose memory is full. The network is idle. What limits the rate?
-+ Flow control by the receiver’s window
-- Congestion control :: There is no overload in the network.
-- The TTL
-- The MTU
++ The window of the receiver
+- Congestion control of the sender :: There is no overload in the network.
+- The TTL of the packets on the way :: It counts routers, not memory.
+- The MTU of the local network :: It limits the packet, not the rate.
 = The receiver announces how much it can still accept.
 
 %% session | Layer 5: Session | Starting, holding and ending a dialogue.
@@ -721,22 +721,22 @@ When someone names a “layer 5 problem”, they usually mean: the connection wo
 In a web shop customers are randomly logged out. The load balancer distributes requests to three servers, but each server remembers the logins only in its own memory. If a customer reaches a different server, that one does not know them. TCP works perfectly, the session does not. Solution: a common session store for all servers.
 @check
 ? The Wi-Fi drops out, the phone switches to mobile data, and the shopping basket is still there. What survived?
-+ The session, not the TCP connection
 - The TCP connection :: With a new IP address the old TCP connection is over.
-- The IP address
-- The MAC address of the access point
+- The IP address :: The mobile network has assigned a new one.
+- The MAC address of the access point :: It is no longer involved.
++ The session
 = The application recognised the user by an identifier and continued the dialogue.
 ? A 50 GB transfer breaks off after 48 GB and continues from there. Which function of the session layer does this correspond to?
-+ Synchronisation with checkpoints
-- Dialogue control
-- Encryption
-- Routing
+- Dialogue control :: It decides who may send when.
++ Checkpoints
+- Encryption :: It changes the form, not the progress.
+- Routing :: It is a task of layer 3.
 = Checkpoints mark what has been safely received.
 ? Users are logged out whenever the load balancer chooses another server. What do you recommend?
-+ A common session store, or always sending a user to the same server
-- A larger MTU
-- Changing the switch
-- Shorter network cables
+- A larger MTU for all three servers :: The packets arrive without problems.
+- Replacing the switch in front of them :: It forwards correctly.
++ A common store for the sessions
+- Shorter network cables to the servers :: Layer 1 is not involved.
 = The state of the dialogue must be available wherever the next request arrives.
 
 == session-faults | Sessions in practice | 9
@@ -772,22 +772,22 @@ After login, a web application issues an identifier, usually in a cookie. Whoeve
 Every morning, the first query of a merchandise system fails, the second works. At night there is no traffic, and after 60 minutes the firewall between application and database forgets the connections. The application tries to reuse a dead one. A keepalive every 10 minutes solved a fault that had been attributed to the database for months.
 @check
 ? An SSH session hangs whenever it has not been used for 30 minutes. What helps?
-+ Sending keepalives at shorter intervals
-- A longer password
-- A different DNS server
-- Turning off the TTL
++ Keepalives at shorter intervals
+- A longer password for the account :: The login itself works.
+- A different DNS server in the PC :: The name was resolved long ago.
+- Turning off the TTL of the packets :: It cannot be turned off, and it does not count time.
 = Regular traffic keeps the entry in the firewall or NAT table alive.
 ? Why is a stolen session identifier dangerous even without the password?
-+ The application recognises whoever presents it as the logged-in user
 - It contains the password in readable form :: Well-made ones do not.
-- It changes the MAC address
-- It is not; only the password counts
+- It changes the MAC address of the user :: It is only a string of characters.
+- It is not; only the password counts :: Nobody is asked for the password again.
++ Whoever presents it is taken for the user
 = That is why identifiers must be encrypted in transit and must expire.
 ? A firewall deletes a connection after an idle timeout. What do the two end devices notice at that moment?
-+ Nothing; only the next packet fails to get through
-- They receive a warning :: Usually the entry is deleted silently.
-- Their IP addresses change
-- The link light goes out
+- They receive a warning from it :: Usually the entry is deleted silently.
++ Nothing, until the next packet
+- Their IP addresses change at once :: Addresses do not depend on the firewall table.
+- The link light of both goes out :: The cable is still connected.
 = Therefore the fault appears later, when the connection is used again.
 
 == challenge | Challenge: the session detective | 8
@@ -804,10 +804,10 @@ Three departments report problems. In all three cases, ping, port tests and name
 + HR -> Session mix-up, for example by a wrongly configured cache
 = Time pattern, change history and the type of wrong content are the decisive hints.
 ? Which case has the highest priority, and why?
-+ HR, because confidential data were disclosed
-- Purchasing, because it occurs every day
-- Sales, because most people are affected
-- All equal
+- Purchasing, because it occurs every day :: It is annoying, but nobody is harmed.
+- Sales, because most people are affected :: Nobody has seen somebody else’s data there.
++ HR, because confidential data were seen
+- All equal, so in the order of arrival :: A data leak cannot wait.
 = A disclosure of personal data is a security incident with possible reporting obligations.
 ?order Bring the life of a secure web session into the right order.
 + TCP connection is opened
@@ -855,20 +855,20 @@ Compressing what has already been compressed achieves nothing.
 A customer from Baku receives an invoice made out to “Æliyev” instead of “Əliyev”. The network transferred each byte correctly, as the checksums show. The shop stores in UTF-8, the invoicing program reads it as a different character set. No cable, no router and no firewall can repair this. It is enough to agree on one encoding.
 @check
 ? A page shows “cafÃ©” instead of “café”. What happened?
-+ UTF-8 bytes were interpreted with the wrong character set
-- Packets were lost :: Then text would be missing rather than altered in a regular way.
-- The TTL expired
-- The server is overloaded
+- Packets were lost on the way :: Then text would be missing rather than altered in a regular way.
++ UTF-8 was read as another character set
+- The TTL of some packets expired :: Then nothing would have arrived.
+- The server is heavily overloaded :: It would be slow, not illegible.
 = The bytes are right, their interpretation is not.
 ?sort Which type of compression fits?
 + Lossless: Program file; Contract as text; Database backup
 + Lossy: Holiday video; Music for streaming
 = Wherever every byte counts, compression must be lossless.
 ? Which HTTP header tells the browser how to interpret the content?
-+ Content-Type
 - Host :: This names the requested website.
 - Content-Length :: This states the size.
-- Date
+- Date :: This is the time of the answer.
++ Content-Type
 = It contains the MIME type and, for text, the character set.
 
 == encryption-layer | Encryption as representation | 12
@@ -903,22 +903,22 @@ TLS lies above TCP and below HTTP. It negotiates sessions (layer 5) and converts
 In a café with an open Wi-Fi you open your bank’s site via https. The person at the next table captures all packets. They see the IP address and the name of your bank, and that 48 KB came back, but neither user name nor balance. If the connection were http, they would read everything. If your browser reports a *certificate error*, however, you should stop: somebody might be pretending to be the bank.
 @check
 ? What can an observer in the same open Wi-Fi *not* see with an https connection?
-+ The content of the requested page
 - The IP address of the server :: Routers need it; it is in clear text.
-- The amount of data
-- The time of access
+- The amount of data :: The length of the packets is visible.
++ The content of the page
+- The time of access :: Every packet has a time in the recording.
 = TLS protects the content, not the fact of communication.
 ? Why does TLS use both asymmetric and symmetric encryption?
-+ Asymmetric solves authentication and key exchange, symmetric is fast for the data
-- One for sending, the other for receiving
-- Two methods give twice as many bits
-- Older computers understand only one of them
++ One solves the key exchange, the other is fast
+- One is for sending, the other one for receiving :: Both directions use symmetric keys.
+- Two methods together give twice as many bits :: Security is not added up like this.
+- Older computers understand only one of the two :: Both are needed in every connection.
 = Each method is used where its strengths lie.
 ? A website has a valid certificate. What does that prove?
-+ The connection really ends at a server that belongs to the name shown
 - The operator is trustworthy :: A certificate says nothing about their intentions.
-- The site contains no malware
-- The server is in your country
+- The site contains no malware :: Nobody checks the content for it.
+- The server is in your country :: The place is not part of it.
++ The server belongs to the name
 = It confirms the assignment of name and key.
 
 == challenge | Challenge: representation or transport? | 8
@@ -935,22 +935,22 @@ An import from a partner company fails. You receive three samples of the receive
 + S3 -> Incomplete transfer
 = S1 and S2 are matters of representation (layer 6). S3 was not completely transferred.
 ? S1: the partner asks whether you could “repeat the transfer over a better line”. What do you answer?
-+ That will not help; the bytes are correct, only the encoding must be stated or converted
-- Yes, a better line repairs characters
-- Yes, but only by fibre
-- No, the file must be written by hand
+- Yes, a better line repairs characters :: It would deliver the same bytes again.
++ No, the encoding must be stated
+- Yes, but only if it goes by fibre :: The medium does not change the bytes.
+- No, the file must be written by hand :: Converting it takes a second.
 = A better transport delivers the same bytes, which would be misread in the same way.
 ? The file is to be compressed *and* encrypted. In which order?
 + Compress first, then encrypt
 - Encrypt first, then compress :: Encrypted data look random and can hardly be compressed.
-- The order does not matter
-- Both exclude each other
+- The order does not matter at all :: The size of the result differs greatly.
+- The two of them exclude each other :: They are often used together.
 = Compression uses patterns; good encryption removes them.
 ? The partner writes dates as 04/03/2024. Why is this a risk?
-+ It may be read as 4 March or 3 April; an unambiguous format such as 2024-03-04 avoids this
-- Slashes are not permitted in networks
-- The date will be encrypted
-- It exceeds the MTU
+- Slashes are not permitted in networks :: Every character may be transmitted.
+- The date will be encrypted by mistake :: The notation does not trigger anything.
++ It may mean 4 March or 3 April
+- It exceeds the MTU of the line :: Ten characters fit into every packet.
 = Representation includes meaning. ISO 8601 is unambiguous.
 
 %% application-layer | Layer 7: Application | Where the network meets the purpose.
@@ -1001,15 +1001,15 @@ A request consists of method, path and headers; the answer of status code, heade
 A supplier’s ordering interface returns 503 for all requests. The own administrator has been checking the firewall for an hour. But 503 means: “The service is temporarily unavailable”, and this answer came from the *supplier’s* server. The request arrived, was understood and could not be processed. A phone call would have been the right tool.
 @check
 ? What belongs to layer 7?
-+ HTTP, the protocol of the browser
 - The browser window :: The program uses the layer but is not part of it.
-- The network cable
-- The IP address
+- The network cable :: This is layer 1.
+- The IP address :: This is layer 3.
++ HTTP
 = Layer 7 comprises the protocols that applications use.
 ? A server responds with 403. What do you conclude?
-+ The request arrived, but access is refused
 - The server is switched off :: Then no answer would come.
-- The network cable is damaged
++ It refuses the access
+- The network cable is damaged :: The request and the answer have got through.
 - The server has an internal error :: This would be 5xx.
 = 4xx: the request cannot be fulfilled as it is, here for lack of permission.
 ?match Match protocol and purpose.
@@ -1029,14 +1029,14 @@ Use the filter `http` and examine the packets.
 ? In which header field is the name of the requested website?
 + Host
 - User-Agent :: This describes the browser.
-- Content-Type
-- Source
+- Content-Type :: This describes the format of a content.
+- Accept :: This tells what the browser can read.
 = One server can host many sites under one IP address. The Host field distinguishes them.
 ? Could a third party read this page along the way?
-+ Yes, because it is HTTP without TLS
-- No, HTTP is always encrypted
-- Only the server’s operator
-- Only with the password
+- No, HTTP is always encrypted :: Only HTTPS is.
+- Only the operator of the server :: Everybody on the path sees the same bytes.
+- Only with the password of the page :: There is no password here.
++ Yes, it is HTTP without TLS
 = You are just reading it yourself in the capture.
 
 == layer7-devices | When the network looks at the content | 10
@@ -1069,22 +1069,22 @@ A ping (3) succeeds, the port (4) is open, and yet the shop is “down” becaus
 A load balancer checks its servers by TCP connection to port 443. One of the servers has a full hard disk: it accepts connections, but answers every request with error 500. One in four customers sees an error page, while monitoring shows green. After changing to a check that requests `/health` and expects a 200, the faulty server is removed within seconds.
 @check
 ? A load balancer sends `/video` to other servers than `/shop`. At which layer does it decide?
-+ Layer 7, as it has to read the path
-- Layer 4 :: Both paths use the same port.
-- Layer 3
-- Layer 2
+- Layer 4, by the port :: Both paths use the same port.
+- Layer 3, by the address :: Both have the same address.
++ Layer 7, by the path
+- Layer 2, by the MAC address :: It says nothing about the page.
 = The path is part of the HTTP request.
 ? What must a device do to check encrypted web content?
+- Increase the TTL of the packets :: It does not open any content.
 + End the TLS connection itself
-- Increase the TTL
-- Learn the MAC address of the server
-- Nothing; encryption does not affect it
+- Learn the MAC address of the server :: This belongs to layer 2.
+- Nothing; encryption does not affect it :: It only sees random bytes.
 = Only the end points of the encryption see the content.
 ? A health check only tests whether port 443 is open. What can it miss?
-+ An application that accepts connections but only delivers errors
 - A server that is switched off :: Then the port would not be open either.
-- A cut network cable
-- A crashed web service without a listening port
+- A cut network cable of the server :: The port would stay silent.
+- A crashed web service without a listening port :: The connection would be refused.
++ An application that only delivers errors
 = An open port only proves that layer 4 works.
 
 == challenge | Challenge: which layer answers? | 9
@@ -1098,15 +1098,15 @@ The web shop `shop.example.test` “does not work”. You perform five tests:
 5. `GET /` → **HTTP 503 Service Unavailable**
 @quiz
 ? Which layers are proven to work by tests 1 to 4?
-+ Layers 1 to 6 on the path to the server that answered
++ Layers 1 to 6
 - Only layers 1 to 3 :: Port and TLS were tested as well.
-- All seven :: The application itself reports a failure.
-- None, since the shop does not work
+- All of the seven :: The application itself reports a failure.
+- None, since the shop does not work :: Four tests were successful.
 = The remaining fault is in the application or behind it.
 ? What does the 503 suggest?
-+ The front end is running, but the service behind it is not available
 - The user mistyped the address :: This would tend to be 404.
 - The user is not permitted to view the page :: That would be 401 or 403.
++ The service behind the front end is missing
 - The firewall blocks port 443 :: Then test 3 would have failed.
 = 5xx: the server side cannot fulfil a valid request.
 ?match Which test belongs to which layer?
@@ -1116,10 +1116,10 @@ The web shop `shop.example.test` “does not work”. You perform five tests:
 + GET / -> Layer 7
 = Each tool tests up to a certain height, and implicitly everything below it.
 ? The operator says: “Our monitoring is green, we ping every minute.” What do you recommend?
-+ A check that requests a page and evaluates the status code
-- Pinging every second
-- A check of the MAC address
-- Switching off the monitoring
+- Pinging every second in place of every minute :: It remains a test of layer 3.
++ A check that requests a page
+- A check of the MAC address of the server :: This is even further down.
+- Switching off the monitoring altogether :: Then nobody would notice anything.
 = Monitoring should test the layer that users need.
 
 %% encapsulation | Encapsulation in Detail | Follow one message through all seven layers and back.
@@ -1166,10 +1166,10 @@ An employee on a ship pays per megabyte. He writes 1000 messages of 20 character
 + 558
 = 500 + 20 + 20 + 14 + 4 = 558.
 ? Which field tells the receiver to hand the content of an IPv4 packet to UDP?
-+ The protocol field with the value 17
 - The EtherType 0x0800 :: It points from Ethernet to IPv4.
 - The destination port :: It points from UDP to the application.
-- The TTL
+- The TTL of the packet :: It counts the routers.
++ The protocol field, value 17
 = Each header points to the next: EtherType → protocol → port.
 ?input What is the MSS on a link with an MTU of 1400 bytes (IPv4 and TCP without options)?
 ~ bytes
@@ -1213,10 +1213,10 @@ What HTTP calls a “request” is for TCP a sequence of bytes, for IP a payload
 You test three servers. The first does not respond at all: the way or a firewall. The second answers immediately with “connection refused”: the machine is running, the service is not. The third says “500 Internal Server Error”: machine and service are running, the application is faulty. Three phone calls to three different teams, and no one is sent in the wrong direction.
 @check
 ? Between two hosts there are 2 routers. How often is a new Ethernet frame built (including by the sender)?
-+ 3 times
 - Once :: Every router builds a new frame.
++ 3 times
 - 2 times :: The sender builds one too.
-- 7 times
+- 7 times :: Layers are not counted here.
 = Sender, first router, second router.
 ?match How far did the request get?
 + “Connection refused” -> Layer 4 of the destination host
@@ -1227,24 +1227,24 @@ You test three servers. The first does not respond at all: the way or a firewall
 + Switch
 - Router :: It removes the frame and builds a new one.
 - Proxy :: It works up to layer 7.
-- Receiver
+- Receiver :: It unpacks everything.
 = A switch reads the MAC addresses and passes the frame on unchanged (apart from VLAN tags).
 @practice Follow the journey | flow net=internet from=PC1 to=WEB op=http
 The tool opens the page on WEB. Step through it and examine the frame details.
 ? What happens first after clicking on Send?
-+ PC1 broadcasts an ARP request for the MAC address of its gateway
 - PC1 sends a SYN to WEB :: To send it, PC1 needs the MAC address of the gateway first.
-- WEB sends the page
-- R1 sends a DNS query
+- WEB sends the page to PC1 :: Nobody has asked for it yet.
++ PC1 asks for the gateway by ARP
+- R1 sends a DNS query to WEB :: Routers do not look up names for users.
 = Without the destination MAC address, no frame can be built.
 ?input How many different routers does the request pass?
 + 3
 = R1, R2, R3.
 ? Compare the frame details before and after R2. What has changed?
+- Both IP addresses of the packet :: They remain from end to end.
+- The TCP ports of the connection :: A router does not touch them.
+- Only the destination IP address :: It is needed until the end.
 + Both MAC addresses and the TTL
-- Both IP addresses
-- The TCP ports
-- Only the destination IP
 = Frame new, TTL minus one, the rest untouched.
 
 == challenge | Challenge: calculate and argue | 9
@@ -1257,10 +1257,10 @@ A sensor sends a measurement of **12 bytes** once per second by UDP over IPv4 an
 + 58
 = 12 + 8 + 20 + 14 + 4 = 58.
 ? What does Ethernet do with it?
-+ It pads the payload so that the frame reaches 64 bytes
-- It sends the frame as it is
+- It sends the frame as it is :: It is shorter than the minimum.
++ It pads it to 64 bytes
 - It discards it as too short :: The sender pads it so that this does not happen.
-- It combines it with the next measurement
+- It combines it with the next measurement :: Ethernet knows nothing of measurements.
 = 40 bytes of payload are padded to 46.
 ?input Including preamble and gap (20 bytes), each measurement occupies 84 bytes on the wire. How many Mbit/s are that for 50 000 sensors at one measurement per second?
 ~ Mbit/s
@@ -1268,10 +1268,10 @@ A sensor sends a measurement of **12 bytes** once per second by UDP over IPv4 an
 + 33,6
 = 84 × 8 × 50 000 = 33 600 000 bit/s = 33.6 Mbit/s, of which only 4.8 are content.
 ? How can the overhead be reduced most effectively?
-+ Combine several measurements in one packet
-- Use shorter cables
-- Switch to TCP :: Its header is larger, and there are acknowledgements too.
-- Reduce the TTL
++ Several measurements in one packet
+- Shorter cables between sensors and receiver :: The length does not change any header.
+- Switching from UDP to TCP :: Its header is larger, and there are acknowledgements too.
+- Reducing the TTL in each packet :: The field has the same size with every value.
 = Headers are due per packet. Ten values in one packet save nine sets of headers, at the price of delay.
 
 %% osi-troubleshooting | Troubleshooting with the Model | From memorised layers to a working method.
@@ -1316,16 +1316,16 @@ Steps 1 and 7 are the ones most often skipped, and they save the most time. “W
 An entire department reports: “Nothing works!” A beginner starts to check cables. An experienced colleague asks three questions. Who? *Only accounting.* What exactly? *Only the invoicing program, the web works.* Since when? *Since this morning; the server got an update last night.* Web works, so layers 1 to 3 are fine for these users. Top-down is the right strategy, and after four minutes the stopped service has been found.
 @check
 ? After renovation, ten new sockets do not work at all. Which strategy do you choose?
-+ Bottom-up, since the physical installation is the most probable cause
-- Top-down from the application
-- Reinstalling the PCs
-- Waiting until users report again
+- Top-down, starting with the application :: Nothing works, so the lowest layer comes first.
+- Reinstalling the PCs at the new desks :: The PCs are not new, the sockets are.
++ Bottom-up, starting with the cable
+- Waiting until the users report it again :: The report is already there.
 = New cabling and total failure point to layer 1.
 ? Ping to the server works, the web page does not load. How do you proceed?
-+ Upwards: port, service, application
 - Downwards: cable, link, VLAN :: A working ping shows that layers 1 to 3 are fine.
-- Replace the switch
-- Change the IP address
+- I replace the switch of the user :: It carries the ping.
+- I change the IP address of the PC :: The address works.
++ Upwards: port, service, program
 = The result of the middle test determines the direction.
 ?order Order the troubleshooting process.
 + Define the problem
@@ -1335,6 +1335,86 @@ An entire department reports: “Nothing works!” A beginner starts to check ca
 + Verify the solution with the user
 + Document cause and solution
 = Measure and think first, change afterwards.
+
+== one-fault | One fault, three ways | 14
+@goals
+- Follow the same fault bottom-up, top-down and from the middle
+- Say after each test what it has proven and what not
+- Find the test that separates two possible causes
+@terms
+- Evidence: a result that rules out at least one possible cause
+- Separating test: a test that gives a different result for two causes
+- Proof: a failed test directly above a passed one
+@theory
+### The same fault, searched three times
+A user reports: “The time sheet does not open.” The cause, which nobody knows yet: the web service on the server has stopped. Three colleagues start to search.
+
+- **Aysel, bottom-up:** link light on, gateway in the ARP table, ping to the server works, port 443 refused. Four tests.
+- **Ben, top-down:** page does not load, no certificate to see, port 443 refused, ping works. Also four tests.
+- **Chen, from the middle:** ping works, so upwards; no certificate, so down again; port 443 refused. Three tests.
+
+::threeways fault=port | Let the three search step by step. Then choose “cable broken” and “error in the program”: who wins now?
+
+All three stop at the **same place**: a test that fails, directly above one that works. That is the proof. The strategy only decides how soon you get there. If you have a good suspicion, start there; if you have none, start in the middle.
+### What a result proves
+Write down two things after each test: what is now **certain**, and what is **still possible**. Most wrong turns begin with a test that was given too much weight.
+
+| Result | Certain | Still possible |
+|---|---|---|
+| Ping is answered | Layers 1 to 3, in both directions | Anything from layer 4 upwards |
+| Ping is not answered | Almost nothing | Way broken, host off, or ping simply blocked |
+| Port refuses at once | The host is there and reachable | Service stopped, wrong port, or a firewall that refuses |
+| Port stays silent | Nothing about the service | Firewall discards, way broken, host off |
+| Page shows error 500 | Everything up to the program works | Program, its database, its storage |
+
+Note the second line: a **successful** ping proves much, a **failed** one little. If a ping stays without an answer, test the port all the same.
+### Same symptom, different layers
+“The page does not open” is what users say when the cable has been pulled out, the name cannot be resolved or the certificate has expired. Searching by symptom alone leads nowhere. Look for the test in which the **suspects differ**:
+
+| Suspects | Separating test |
+|---|---|
+| Name service or web service? | Call the server by its address |
+| Service stopped or port blocked? | Port test: refused at once, or silence? |
+| Wrong VLAN or wrong gateway? | Does any neighbour answer ARP? |
+| This PC or the server? | The same page from a second PC |
+
+::evidence case=1 | Eight cases, always the same sentence of the user. Choose tests until only one cause is left, and only then decide.
+
+A test that would turn out the same for all remaining suspects costs time and brings nothing, however quick it is.
+@example The ping that proved nothing
+A branch cannot reach the booking system. Ping to the server: no answer. So “the line is broken”, and the provider is called. He measures for two hours: the line is fine. Then somebody tests port 443: it answers with an expired certificate. The server had never answered pings; its firewall blocks them. One test of ten seconds would have saved two hours, and the question before it: what does this result really prove?
+@check
+? A ping to a server stays without an answer. Which conclusion is justified?
+- The server is switched off :: It may be running and ignoring pings.
+- The line to the server is broken :: This is only one of several possibilities.
++ None yet: test the port, too
+- The web service on it has stopped :: The ping does not touch the service.
+= A failed ping has many causes. Only together with a second test does it mean something.
+? Either the web service has stopped or a firewall discards port 443 silently. Which test separates the two?
++ A port test
+- A ping to the server :: It is answered in both cases.
+- A look at the link light of the PC :: It is on in both cases.
+- Resolving the name of the server :: It works in both cases.
+= Refused at once: nobody is listening. Silence: somebody discards the packet.
+?match What does the result prove?
++ Ping is answered -> Layers 1 to 3 work
++ Certificate warning -> The port is open
++ Error 500 -> The web server is running
+= Even an error message is a success for everything beneath it.
+@practice Prove it, do not guess | evidence case=2
+Solve cases 2 to 4 in the tool, each with as few tests as possible.
+? What was the cause in case 2?
+- A cable that was pulled out :: The link light is on.
++ The wrong VLAN
+- A wrong gateway address :: Then the gateway would be in the ARP table.
+- A stopped web service :: The ping would be answered.
+= Link on, but not even the gateway answers ARP: this is layer 2.
+? In case 3 the port test by address works, but the page does not load. What is the separating test?
+- The link light :: It is on in all the remaining cases.
+- The ARP table :: The gateway is present in all of them.
+- The ping by address :: It works in all of them.
++ Resolving the name
+= The address works, the name does not: the name service is missing.
 
 == symptom-reading | Reading symptoms | 11
 @goals
@@ -1375,16 +1455,16 @@ After a power failure, a workshop has no connection. The switch had started with
 + All users, one application -> The server of this application
 = The common element of those affected leads to the place of the fault.
 ? You repair a VLAN fault, but the user still has no access. What is the most sensible next step?
-+ Test whether layer 2 works now, and then continue one layer up
 - Undo the repair immediately :: Perhaps it was right and there is a second fault.
-- Change five settings at once
-- Declare the fault insoluble
++ Test layer 2, then go one layer up
+- Change five settings at once and hope :: Then you would know even less.
+- Declare the fault insoluble and close it :: One test is enough to continue.
 = Several faults can overlap. Verifying each layer shows whether the repair had an effect.
 ? Which report helps the next team most?
-+ “Since 9:10, all users: port 443 on 10.9.0.5 refused, ping works, server patched at 2:00”
-- “The Internet is broken, urgent!”
-- “Server faulty again”
-- “I tried everything”
++ “Since 9:10, all users: port 443 on 10.9.0.5 refused, ping works”
+- “The Internet is broken on the whole floor, please come at once, it is urgent!” :: There is no address and no test in it.
+- “The server is faulty again, exactly like last month, you know which one” :: Which one, and what does it do?
+- “I have tried everything that I could think of, and nothing of it has helped” :: What exactly, and with what result?
 = Scope, time, tests with results and changes allow work to continue directly.
 
 == challenge | Challenge: one building, four faults | 25
@@ -1398,32 +1478,32 @@ After a power failure, a workshop has no connection. The switch had started with
 + Layer 4 -> Delivers data to the right application
 = Each layer answers its own question.
 ? What is the main benefit of layering for the development of networks?
-+ One layer can be replaced without changing the others
 - Data get shorter with each layer :: They grow, because headers are added.
-- Errors can no longer occur
-- Only one manufacturer is needed
+- Errors can no longer occur at all :: They occur at every layer.
++ A layer can be replaced on its own
+- Only one manufacturer is needed :: On the contrary, many can work together.
 = Clear interfaces permit independent development.
 ? A frame with a wrong FCS arrives at the receiver. Which statement is correct?
-+ It is discarded; a repetition is initiated by a higher layer if at all
-- Ethernet corrects it with the FCS
-- Ethernet requests it again
-- It is delivered with a warning
+- Ethernet corrects it with the help of the FCS :: The FCS only shows that there is an error.
+- Ethernet requests it again from the sender :: There is no such request.
+- It is delivered together with a warning :: Damaged frames are not passed on.
++ It is discarded without a message
 = Layer 2 of Ethernet detects errors but does not repair them.
 ?input An HTTP request of 300 bytes is carried in TCP, IPv4 and Ethernet (no options). How large is the frame including FCS?
 ~ bytes
 + 358
 = 300 + 20 + 20 + 14 + 4 = 358.
 ? Which statements about encryption are correct? Choose all that apply.
-+ WPA3 protects only the radio link up to the access point
-+ TLS protects the content all the way to the server
-- TLS hides the IP address of the server
-- A valid certificate proves that a shop is honest
++ WPA3 protects the link up to the access point
+- TLS hides the IP address of the server from observers :: Routers need it in clear text.
++ TLS protects the content up to the server
+- A valid certificate proves that a shop is honest :: It only confirms the name.
 = Range and object of protection differ from layer to layer.
 ? A packet with TTL 1 arrives at a router that would have to forward it. What happens?
-+ The router discards it and sends “time exceeded” to the sender
-- The router forwards it with TTL 0
-- The router resets the TTL to 64
-- The router sends it back as a broadcast
+- The router forwards it with TTL 0 :: With 0 it may not travel any further.
++ It ends here, and the sender is told
+- The router resets the TTL to 64 :: Then loops would be endless again.
+- The router sends it back as a broadcast :: Routers do not do this.
 = The TTL reaches zero, the packet’s life is over.
 ?sort At which layer is the fault?
 + Layer 1: Fibre strands are swapped
@@ -1435,20 +1515,20 @@ After a power failure, a workshop has no connection. The switch had started with
 ? The user reports: “After the lunch break my program hangs, restarting helps.” Which cause fits best?
 + An idle timeout on a firewall
 - A broken pair in the cable :: It would have an effect all day.
-- A wrong subnet mask
-- An expired certificate :: Restarting would not help.
+- A wrong subnet mask in the PC :: It does not depend on the time of day.
+- An expired certificate of the server :: Restarting would not help.
 = The time pattern points to the state of the connection.
 ? Which test narrows down a completely unclear fault best at the start?
+- Replacing the cable of the PC :: This tests only layer 1.
+- Reading the source code of the program :: This is the last thing, not the first.
 + A ping to the destination
-- Replacing the cable
-- Reading the application’s source code
-- Restarting all switches
+- Restarting all of the switches :: This is a change, not a test.
 = A test in the middle of the model rules out one half at a stroke.
 ? Live voice transmission uses UDP. Why is this no disadvantage?
-+ Repeated packets would arrive too late to be useful
-- UDP loses no packets
+- UDP does not lose any packets :: It loses just as many.
 - Voice is not affected by loss :: It is, but short gaps can be concealed.
-- UDP encrypts voice automatically
+- UDP encrypts the voice automatically :: It does not encrypt anything.
++ Repeated packets would come too late
 = Timeliness outweighs completeness.
 ?order Order the de-encapsulation at the receiver.
 + Signals are converted into bits
@@ -1458,8 +1538,24 @@ After a power failure, a workshop has no connection. The switch had started with
 + The application processes the data
 = From the bottom up, each layer removes the header of its peer.
 ? “Connection refused” appears immediately. What do you know?
-+ The host is reachable, but nothing listens on this port
 - The host is switched off :: Then there would be no quick answer.
-- The DNS name is wrong
-- The cable is disconnected
++ The host is there, the service is not
+- The DNS name was typed in wrongly :: Then no connection would have been tried.
+- The cable of the PC is disconnected :: Then nobody could refuse anything.
 = The reset comes from layer 4 of the destination host.
+
+? A ping to the server fails, but port 443 on the same server answers. What do you note?
+- The line is broken, call the provider :: The port answers across this very line.
+- The port test must be wrong :: An answer is stronger evidence than silence.
+- Layer 3 is faulty, layer 4 works :: Layer 4 cannot work without layer 3.
++ The way works, pings are blocked
+= A successful test at a higher layer outweighs a failed one further down.
+? Is the name service to blame, or the web server? Which test separates the two?
++ Calling the server by its address
+- Looking at the link light of the PC :: It is on in both cases.
+- Loading the page a second time by name :: The same failure would appear.
+- Pinging the default gateway :: It answers in both cases.
+= The address leaves out the name service. If the page comes now, the name was the problem.
+?input A UDP message of 200 bytes is sent over IPv4 and Ethernet. Which length does Wireshark show, without the FCS?
++ 242
+= 200 + 8 + 20 + 14 = 242.

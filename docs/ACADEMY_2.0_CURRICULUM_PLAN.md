@@ -1,6 +1,6 @@
 # Academy 2.0: curriculum plan
 
-Status: audit and target structure for all 21 modules. Modules 1, 2, 4, 5, 6, 8, 9, 11, 12, 14, 16, 17, 18, 19, 20 and 21 are built to this plan. The other 5 modules are unchanged and follow one by one.
+Status: audit and target structure for all 21 modules. Modules 1 to 6, 8, 9, 11, 12, 14 and 16 to 21 are built to this plan. The other 4 modules are unchanged and follow one by one.
 
 The numbers of submodules and lessons below are targets that follow from the topics. They are not quotas. If a topic turns out to need less, it gets less.
 
@@ -178,7 +178,9 @@ New: section on the connection table with a figure for stateful and stateless fi
 
 ### Module 3: The OSI Model
 
-10 submodules, 21 lessons. Priority 3. Prerequisites: modules 1, 2.
+Built. 10 submodules, 21 lessons, 6 in-lesson practices, 3 simulator labs. Prerequisites: modules 1, 2.
+
+New: lesson that follows one fault with three strategies, what a result proves, and the test that separates two causes, with two figures (three searches side by side; eight causes behind one symptom); a capture with messages of known size to predict and then measure; a command-line lab with five different answers; all older questions revised with reasons.
 
 | # | Submodule | Action | Lessons | What changes |
 |---|---|---|---|---|

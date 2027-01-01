@@ -91,6 +91,8 @@ say why they are wrong. Azerbaijani uses one word for one thing; the same file h
 | `sshpaths` | `kind` = J, L, R, D |
 | `frametime` | `rate` = 6/24/54/150/600/1200; `bytes` = 1500/200; `frames` = 1/8/32; `ask` = on |
 | `fouraddr` | `way` = up/down/mesh |
+| `threeways` | `fault` = link, neighbour, ping, port, cert, page |
+| `evidence` | `case` = 1–8 |
 | `statetable` | `mode` = stateful, stateless; `step` = 0–7 |
 | `framepath` | `device` = hub, switch, router |
 | `cablepins` | `cable` = good, cross, open, split, long |

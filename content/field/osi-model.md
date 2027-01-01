@@ -88,3 +88,55 @@ Six commands from near to far. After them you can say how far your connection re
 - The browser goes around the gateway
 - DNS is answering instead of the gateway
 = A missing reply is only a hint. The working page is the stronger evidence.
+
+
+%% known-sizes | Wireshark: predict the size, then measure it | 25 | wireshark | known-sizes
+A program has sent messages of 12, 100 and 1472 bytes by UDP, and then 500 and 3000 bytes by TCP. Take a sheet of paper and work out every frame before you open the file. Recorded at a mirror port: padding is visible, the FCS is not.
+@steps
+1. On paper: 14 bytes of Ethernet, 20 of IPv4, 8 of UDP or 20 of TCP. Add the content for all five messages.
+2. Open the file and filter for `udp`. Compare the column *Length* with your three results. One of them does not match.
+3. Open this packet and look for the field *Padding* in the Ethernet part. How many bytes were added?
+4. Filter for `tcp.len > 0`. Which packets carry the 3000 bytes, and how are they divided?
+5. Look at the options of packet 8: which MSS does the sender announce? Does this fit with step 4?
+6. Work out for 12 and for 1472 bytes: what share of the frame is content?
+@plain Every parcel has the same wrapping. For a ring the box weighs more than the ring; for a wardrobe you do not notice it. || Posting ten letters in ten envelopes costs more than putting ten sheets into one.
+@quiz
+?input How long is the frame with the 12 bytes of content, as shown in the file?
++ 60
+= 54 bytes were worked out. The adapter pads to 60; with the FCS this makes the minimum of 64.
+?input How many segments carry the 3000 bytes?
++ 3
+= 1460 + 1460 + 80 = 3000.
+? Why did the program choose 1472 bytes for the largest UDP message?
+- UDP cannot carry any more than that :: It could, but the packet would be fragmented.
++ With 28 bytes of headers it is exactly 1500
+- It is the MSS which both sides have agreed on :: The MSS belongs to TCP.
+- The switch does not accept longer frames :: The frame is at the limit, the reason is the MTU.
+= 1472 + 8 + 20 = 1500, the MTU of Ethernet.
+
+%% five-answers | Command line: five answers from your own computer | 20 | terminal
+You produce five different results with one tool and read from each how far the request got. Nothing leaves your computer except one question for a name and one attempt to reach an address.
+@steps
+1. Create an empty folder, open a terminal in it and start a small web server with Python: `python -m http.server 8000` (on Linux and macOS `python3`). Leave the window open.
+2. In a second terminal: `curl.exe -i http://localhost:8000/` (on Linux and macOS `curl`). Note the first line of the answer.
+3. A page that does not exist: `curl.exe -i http://localhost:8000/nothing`.
+4. A port on which nobody listens: `curl.exe http://localhost:8001/`.
+5. A name that is guaranteed not to exist: `curl.exe http://no-such-host.invalid/`.
+6. An address reserved for documentation: `curl.exe --connect-timeout 5 http://192.0.2.1/`.
+7. Make a table: command, message, highest layer that worked. Then stop the server with Ctrl+C.
+@plain Five calls, five answers: “Here you are”, “We do not have that”, “Nobody works here”, “No such number”, and silence. || Each answer on the phone tells you how far your call got, even if you did not get what you wanted.
+@quiz
+?match Assign the message to the highest layer from which an answer came.
++ 404 -> Layer 7, the web server
++ Connection refused -> Layer 4, the host
++ Timed out -> No answer at all
+= Some versions of curl write “Could not connect to server” for the refusal. What matters is that it comes at once.
+?input Which status code does the small server return for the page that does not exist?
++ 404
+= The server works perfectly. It only does not have this page.
+? Why does step 5 fail without a single packet to a web server?
+- The port is closed on this server :: There is no such server.
+- The certificate of the name has expired :: http does not use a certificate.
+- The cable carries no signal at the moment :: The other steps worked.
++ Without an address there is no destination
+= First the name is resolved, then the connection is opened. The first step has already failed.

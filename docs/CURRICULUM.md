@@ -48,7 +48,7 @@ Seven layers as a working tool: who does what, how data is wrapped, and where a 
 7. **Layer 6: Presentation**: Character sets, formats and compression · Encryption as representation · Challenge: representation or transport?
 8. **Layer 7: Application**: Protocols that users rely on · When the network looks at the content · Challenge: which layer answers?
 9. **Encapsulation in Detail**: Down the stack · Up the stack, and in between · Challenge: calculate and argue
-10. **Troubleshooting with the Model**: Bottom-up, top-down, divide and conquer · Reading symptoms · Challenge: one building, four faults
+10. **Troubleshooting with the Model**: Bottom-up, top-down, divide and conquer · One fault, three ways · Reading symptoms · Challenge: one building, four faults
 
 ## 4. TCP/IP Model
 

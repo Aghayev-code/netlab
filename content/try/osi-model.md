@@ -86,6 +86,13 @@
 = 4
 ! Open *TCP › Options › Maximum segment size*. 1460 = 1500 minus 20 bytes for IP and 20 for TCP.
 
+== encapsulation/down-the-stack 1 | wireshark:known-sizes | Work it out first, then look
+> udp
+= 3
+> tcp.len > 0
+= 4
+! Each UDP message has 8 + 20 + 14 = 42 bytes of headers. So 100 bytes of content become 142 in the column *Length*. Check it, and then work out the size for 500 bytes over TCP before you click on it.
+
 == encapsulation/up-the-stack 1 | wireshark:two-networks | The router opens only two envelopes
 > frame.number == 1 or frame.number == 2
 = 2
