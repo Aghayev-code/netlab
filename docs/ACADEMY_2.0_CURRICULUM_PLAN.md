@@ -414,6 +414,7 @@ Built. 17 submodules, 36 lessons, 15 in-lesson practices, 7 simulator labs, 18 f
 
 - **Questions:** 97 % of the wrong answers say why they are wrong; the right answer is the longest one in about a fifth of the questions. `tests/quality.test.ts` checks both.
 - **Simulator labs:** all seven use OSPF. The simulator does not speak RIP, EIGRP, BGP or PIM; these have interactive figures and practices instead.
+- **Open:** BGP with FRRouting in Docker. The existing container lab covers OSPF only.
 
 ### Module 13: DHCP
 
