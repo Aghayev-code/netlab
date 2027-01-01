@@ -78,6 +78,13 @@
 = 5.7
 ! 4 GB over 100 Mbit/s takes almost six minutes. Replace 100e6 by your own rate. The “times 8” is what most people forget.
 
+== performance/bandwidth 4 | powershell | Convert a measured download
+> [math]::Round(22068596 * 8 / 14.72 / 1e6, 1)
+= 12
+> [math]::Round(22068596 / 14.72 / 1MB, 2)
+= 1.43
+! First megabits per second, then what Windows calls “MB/s”. In PowerShell `1MB` means 1 048 576, so it is really a MiB. Put in the size and the time of a download of your own.
+
 == performance/latency 1 | powershell | Near and far
 > ping -n 10 9.9.9.9
 > ping -n 10 www.gov.au
@@ -112,3 +119,35 @@ Record a few seconds while you open a website.
 > ping 9.9.9.9
 > ping example.com
 ! Your own software, your router, the Internet, the name service. The first line that fails tells you where to look.
+
+== standards-and-documents/who-decides 1 | wireshark | Which body stands behind which layer?
+Record a few seconds while you open a website, and select one packet.
+> tcp.port == 443
+! Name the source for each line in the middle of the window: *Ethernet II* IEEE, *Internet Protocol* and *Transmission Control Protocol* IETF, the 443 in the port line IANA.
+
+== standards-and-documents/read-an-rfc 1 | powershell | Read only the head
+> $t = (Invoke-WebRequest https://www.rfc-editor.org/rfc/rfc9293.txt).Content
+> $t -split "`n" | Select-Object -First 12
+! You see the STD number, the date, “Obsoletes” and “Updates”. Replace 9293 by 793: the old text does not mention its successor anywhere. Only the info page does.
+
+== standards-and-documents/read-an-rfc 3 | powershell | Search a rule in one line
+> $t = (Invoke-WebRequest https://www.rfc-editor.org/rfc/rfc1918.txt).Content
+> $t -split "`n" | Select-String '255\.255 '
+! Three lines remain: the three private blocks with their first and last address. That is the whole proof for most arguments about “private or public”.
+
+== your-lab/three-places 2 | powershell | Can Wireshark listen?
+> Get-Service npcap
+> & 'C:\Program Files\Wireshark\tshark.exe' -D
+! The service must be *Running*, and the second command lists the interfaces. If the list is empty, install Wireshark again and accept Npcap.
+
+== your-lab/three-places 3 | powershell | A photo of your settings
+> ipconfig /all | Out-File $HOME\before.txt
+> Compare-Object (Get-Content $HOME\before.txt) (ipconfig /all)
+! No output means: nothing has changed. Repeat the second line after every experiment, and you see at a glance what you still have to set back.
+
+== your-lab/may-i 2 | wireshark:first-look | What does this file reveal about a person?
+> dns
+= 2
+> http
+= 2
+! From a handful of packets you learn which site somebody visited, and even which page, because HTTP is not encrypted. With HTTPS the name would remain, but the page would not.

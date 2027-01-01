@@ -461,4 +461,20 @@ export const REVISED_LABS: Lab[] = [
     ],
     debrief: 'The station that may ask everybody is the most interesting target in the network. Two things protect it: the rule (only this address, only this port) and read-only access on the devices. You have tested both directions: what must work, and what must not.',
   },
+  {
+    id: 'practice-network', title: 'Three faults in the practice network', minutes: 18, quietFeedback: true,
+    scenario: 'Three friends have set up a practice network. NAS stores their files, R1 leads to the test server WEB (203.0.113.10). Only GAMES works. “It is surely the router”, they say, and want to buy a new one. Documented: network 192.168.78.0/24, gateway 192.168.78.1, free addresses from 192.168.78.50.',
+    objectives: ['Check cable, address and mask in this order', 'Read from the error which of the three it is', 'Change one thing at a time and test again'],
+    start: net().add('pc', 'GAMES', 90, 70, { ip: '192.168.78.11/24', gateway: '192.168.78.1' }).add('pc', 'LAPTOP', 90, 190, { ip: '192.168.78.12/24', gateway: '192.168.78.1' }).add('pc', 'MUSIC', 90, 310, { ip: '192.168.87.13/24', gateway: '192.168.78.1' }).add('pc', 'STUDY', 260, 400, { ip: '192.168.78.130/25', gateway: '192.168.78.1' }).add('switch', 'SW1', 330, 210).add('server', 'NAS', 420, 70, { ip: '192.168.78.5/24', gateway: '192.168.78.1', services: { http: true } }).add('router', 'R1', 540, 210, { ips: { 'g0/0': '192.168.78.1/24', 'g0/1': '203.0.113.1/24' } }).add('server', 'WEB', 730, 210, { ip: '203.0.113.10/24', gateway: '203.0.113.1', services: { http: true } })
+      .wire('GAMES SW1', 'MUSIC SW1', 'STUDY SW1', 'NAS SW1', 'SW1 R1:g0/0', 'R1:g0/1 WEB').done(),
+    palette: [], locked: ['GAMES', 'NAS', 'R1', 'WEB'], tools: ['Topology builder', 'Device settings', 'Terminal'],
+    tasks: [
+      { id: 't1', text: 'Ping NAS and WEB from GAMES. What does this prove about the router?', options: ['It is defective, as they suspect', 'It works and needs no replacement', 'It works, but only without a switch', 'Nothing at all, GAMES does not use it'], checks: [{ is: 'ran', dev: 'GAMES', cmd: '^ping' }, { is: 'choice', answer: 'It works and needs no replacement' }], explain: 'One computer that reaches everything proves switch, router and server right in a single test. The faults are at the other three.' },
+      { id: 't2', text: 'LAPTOP reaches NAS and WEB.', hint: 'Begin at the very bottom: is there a link at all?', checks: [{ is: 'ping', from: 'LAPTOP', to: 'NAS' }, { is: 'ping', from: 'LAPTOP', to: 'WEB' }] },
+      { id: 't3', text: 'MUSIC reaches NAS and WEB.', hint: 'Read the address aloud, digit by digit, and compare it with the documentation.', checks: [{ is: 'addressIn', dev: 'MUSIC', cidr: '192.168.78.0/24' }, { is: 'ping', from: 'MUSIC', to: 'NAS' }, { is: 'ping', from: 'MUSIC', to: 'WEB' }] },
+      { id: 't4', text: 'STUDY reaches NAS and WEB.', hint: 'The address is right. Which computers does STUDY take for neighbours?', checks: [{ is: 'ping', from: 'STUDY', to: 'NAS' }, { is: 'ping', from: 'STUDY', to: 'WEB' }, { is: 'uniqueIps' }] },
+      { id: 't5', text: 'Why is the order cable, address, mask a good one?', options: ['The mask may only be changed after a restart', 'Each step needs the one before it to work', 'Cables break far more often than anything else', 'The router demands the checks in this order'], checks: [{ is: 'choice', answer: 'Each step needs the one before it to work' }] },
+    ],
+    debrief: 'No cable, swapped digits (87 instead of 78) and a mask that was too narrow: three faults, one complaint. STUDY was the hardest: with /25 it took only 192.168.78.128 to 255 for neighbours, and its own gateway .1 was not among them. The new router would have changed nothing.',
+  },
 ]

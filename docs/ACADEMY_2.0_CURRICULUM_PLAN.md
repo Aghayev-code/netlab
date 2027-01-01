@@ -1,6 +1,6 @@
 # Academy 2.0: curriculum plan
 
-Status: audit and target structure for all 21 modules. Modules 4, 5, 6, 8, 9, 11, 12, 14, 16, 17, 18, 19, 20 and 21 are built to this plan. The other 7 modules are unchanged and follow one by one.
+Status: audit and target structure for all 21 modules. Modules 1, 4, 5, 6, 8, 9, 11, 12, 14, 16, 17, 18, 19, 20 and 21 are built to this plan. The other 6 modules are unchanged and follow one by one.
 
 The numbers of submodules and lessons below are targets that follow from the topics. They are not quotas. If a topic turns out to need less, it gets less.
 
@@ -127,7 +127,9 @@ Actions: **keep** = structure stays, wording and examples are reviewed; **expand
 
 ### Module 1: Networking Fundamentals
 
-12 submodules, 24 lessons. Priority 3. Prerequisites: none.
+Built. 12 submodules, 24 lessons, 9 in-lesson practices, 3 simulator labs. Prerequisites: none.
+
+New: four figures (who decides what, judging documents by their head, where an exercise belongs, units of a measured download), one simulator lab with three faults, three real-tool labs (find a rule in an RFC, measure a download, record sparingly). All quotations were compared with the original texts of the RFC Editor. The legal lesson names principles, not the law of one country.
 
 | # | Submodule | Action | Lessons | What changes |
 |---|---|---|---|---|

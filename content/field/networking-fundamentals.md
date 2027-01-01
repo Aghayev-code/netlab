@@ -84,3 +84,89 @@ Two PCs and one switch, built in the program used in Cisco’s own courses.
 - The cable must be replaced
 - 192.168.20.2 is not a valid address
 = PC0 looks for a gateway for the foreign network and has none.
+
+
+%% find-the-rule | Browser: find the rule in an RFC | 25 | browser
+Four claims from everyday work. You do not decide them by feeling, but with number and section, as in a real dispute.
+@steps
+1. Open `https://www.rfc-editor.org/info/rfc793`. Find the line “Obsoleted by” and follow it.
+2. In the head of the successor, count the numbers after “Obsoletes”.
+3. Open the text of RFC 1122 and search with **Ctrl+F** for `Echo server`. Write down the section number and the word in capitals.
+4. Open RFC 5737 and search for `TEST-NET`. Write down the three blocks.
+5. Open the list of port numbers at `iana.org/assignments/service-names-port-numbers` and search for the number `443`.
+6. Write one sentence of proof for each: claim, document, section.
+@plain Looking up is a craft: the right document, the right word, and the place written down. || In court, “I heard that” does not count. The paragraph does.
+@quiz
+?input How many older RFCs does RFC 9293 replace?
++ 7
+= 793, 879, 2873, 6093, 6429, 6528 and 6691.
+?input In which section does RFC 1122 require an answer to a ping?
++ 3.2.2.6
+= “Every host MUST implement an ICMP Echo server function”: the software has to be able to.
+?input Which block is called TEST-NET-3? Write it with its prefix.
++ 203.0.113.0/24
+= It is used in many examples of this course, and belongs to nobody.
+? A firewall discards all pings. Does its owner violate RFC 1122?
+- Yes, every ping in the world must be answered :: The rule is about what a host is able to do.
+- Yes, and the IETF can impose a fine for it :: It has no such power.
++ No, the rule binds the software of the host
+- No, as RFC 1122 has been replaced entirely :: It has been updated, but is still valid.
+= Being able to answer and being allowed to are two different questions.
+
+%% measure-a-download | Terminal: measure a download yourself | 20 | terminal
+How fast is your line really? You do not trust a coloured needle but measure size and time and do the calculation.
+@steps
+1. Look for a large file whose address you know, for example the installation image of a Linux distribution (several hundred MB). Cancel other downloads.
+2. Download it without saving it (on Windows write `curl.exe` and `-o NUL`):
+```
+curl -L -o /dev/null -w "%{size_download} bytes in %{time_total} s\n" <address>
+```
+3. Calculate Mbit/s: bytes × 8 ÷ seconds ÷ 1 000 000.
+4. Repeat it twice, and once more over Wi-Fi if the first measurement was by cable.
+5. Repeat it with a file from another provider. Does the result change?
+6. Write into a small table: time of day, cable or Wi-Fi, server, Mbit/s, share of the contract.
+@plain Measure several times and change one thing each time. Then you know what slows it down. || If you want to know which way to work is the quickest, you do not stop the time only once, in the rain.
+@quiz
+?input In our measurement curl printed “22068596 bytes in 14.716318 s”. How many Mbit/s is that, to the nearest whole number?
++ 12
+= 22 068 596 × 8 ÷ 14.716 ÷ 1 000 000 = 12.0. Your contract uses the same unit.
+? By cable 94 Mbit/s, over Wi-Fi 31 Mbit/s, same server, same minute. What do you look at?
+- The line of the provider :: By cable it delivers.
++ The Wi-Fi at home
+- The server of the file :: It was the same one.
+- The size of the file :: It was the same one, too.
+= One thing was changed, so this one thing explains the difference.
+? Why should it not be a very small file?
+- Small files are not permitted for tests :: Nobody forbids them.
+- Small files are always compressed :: Compression depends on the kind of file.
+- curl cannot measure small files :: It can, down to the microsecond.
++ Setting up the connection would dominate
+= With a small file you mainly measure the round trips, not the rate.
+
+%% sparing-capture | Wireshark: record sparingly | 25 | wireshark
+The same fault, recorded twice: once carelessly and once professionally. You do it on your own computer and with your own router.
+@steps
+1. Record for one minute without any filter while you visit two websites. Save the file as `careless.pcapng`.
+2. Filter for `dns or tls.handshake.extensions_server_name`. Write down everything that somebody could learn about you from it.
+3. Open *Capture › Options*. Type `icmp and host <gateway>` into the field for the capture filter. In the column *Snaplen* enter `96` for your interface.
+4. Start the recording, visit the two websites again, and ping your gateway with 1000 bytes: `ping -n 4 -l 1000 <gateway>` on Windows, `ping -c 4 -s 1000 <gateway>` elsewhere. Stop.
+5. Compare for one packet *Frame Length* and *Capture Length* in the topmost line of the details.
+6. In `careless.pcapng`, filter for the address of one website and save only these packets: *File › Export Specified Packets › Displayed*.
+7. Delete `careless.pcapng`.
+@plain What you have not recorded cannot be lost, stolen or published. || Whoever takes only the shopping list along does not lose the whole wallet.
+@quiz
+?input Four pings, all answered, capture filter `icmp and host <gateway>`: how many packets are in the file, if nothing else pings?
++ 8
+= Four requests, four replies. The websites never got into the file.
+? What is the difference between a capture filter and a display filter?
+- The capture filter is only a faster notation :: The languages are different, and so is the effect.
+- The display filter deletes the other packets :: They remain in the file, only hidden.
++ Only the first keeps data out of the file
+- There is none, both hide the same packets :: Afterwards, a capture filter cannot be undone.
+= What the capture filter drops does not exist later. That protects, but it can also cost you the evidence.
+? The details show “Frame Length: 1042 bytes, Capture Length: 96 bytes”. What does that mean?
+- The packet was damaged on the way :: It arrived complete.
+- The router cut the packet into pieces :: Then you would see several fragments.
+- The ping was sent with only 96 bytes :: It was sent with 1000.
++ Only the beginning was recorded
+= The headers are there, the content is missing. That was the purpose.

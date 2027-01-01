@@ -16,6 +16,8 @@ What networks are made of, how data travels through them, and how to connect and
 8. **Speed, Delay and Quality**: Bandwidth, throughput and units · Latency, jitter and loss · Challenge: “the network is slow”
 9. **Communication Patterns and Standards**: Client–server, peer-to-peer and delivery modes · Protocols and who defines them · Challenge: plan the information flows of a clinic
 10. **Your First Working Network**: What a host needs to know · Ping, and thinking in steps · Challenge: build your first LAN
+11. **Standards and Documents**: Which question belongs where · Reading an RFC and a manual · Challenge: settle three arguments
+12. **Your Lab**: Simulator, capture, own computer · What you may record · Challenge: repair the practice network
 
 ## 2. Network Devices
 

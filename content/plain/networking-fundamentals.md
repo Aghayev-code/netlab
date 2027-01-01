@@ -59,6 +59,8 @@ A MAC address is 48 bits in 12 hex digits. Colons, hyphens or dots are only a wa
 Lines are sold in bits, files are measured in bytes. Eight bits make one byte, so divide by eight. || The petrol price is per litre, but your grandfather thinks in gallons. Both are right; you just have to convert before you compare.
 Size in bits divided by speed gives the shortest possible time. Real life takes a bit longer. || 100 kilometres at 100 km/h is one hour on paper. With traffic lights it is never exactly one hour.
 Bandwidth is what the line could do, throughput what it does now, goodput what is useful to you. || A bus with 50 seats, 30 people on board, 20 of whom are travelling to work. Three numbers for the same bus.
+Bits or bytes, steps of 1000 or of 1024: first make the units the same, then compare. || Ten euros and ten dollars look equal on paper. Only after converting do you know who has more.
+
 == performance/latency
 Delay comes from distance, from putting the bits on the line, from waiting, and from processing. || A trip to the shop: the way there, loading the car, the queue at the till, and the cashier. Making the road wider helps only with one of them.
 A page needs many short questions and answers. If each has to travel far, the waiting adds up. || Building a shelf with someone who answers only by post: each question costs two days, however short it is.
@@ -79,3 +81,20 @@ Fixed addresses for devices others must find, automatic ones for everything else
 Ping asks another device whether it is there and measures how long the answer takes. || You call “are you there?” down the stairs. The answer tells you that someone is home, and roughly how far away they are.
 Test close to yourself first and move outwards. The first failure shows the place. || No light in the lamp: first the bulb, then the socket, then the fuse, and only then do you ring the power company.
 The wording of the error says who noticed the problem. “Timed out” means silence, “unreachable” means someone answered no. || A letter that never gets a reply is different from a letter that comes back stamped “address unknown”.
+
+== standards-and-documents/who-decides
+There is no authority for everything. Cable, Ethernet and Internet each have their own rule makers. || With a toothache you go to the dentist, with a broken tooth on the bicycle to the workshop. Both are about teeth.
+A standard is for everybody, a logo means tested, and an invented name belongs to one company. || A screw M6 fits everywhere. The special screw of a furniture maker only fits that maker’s cupboard.
+Order so precisely that afterwards anybody can check whether it has been delivered. || “A nice cake, please” leads to arguments. “Chocolate, for twelve people, Saturday at ten” does not.
+== standards-and-documents/read-an-rfc
+First look at the top of the document: is it still valid, and how binding is it? || With a milk carton you also look at the date before you pour.
+MUST, SHOULD and MAY in capitals are not decoration. They say how free a maker is. || House rules: the front door must be locked, the stairs should be swept, flowers may be planted.
+Search for one word, and give number and section, so that others find it at once. || In a cookery book nobody reads from page one. You look in the index under “pancakes”.
+== your-lab/three-places
+Break things in the simulator, look closely in the prepared file, and see real life on your own computer. || Learner drivers begin on the empty car park, watch films of accidents, and only then drive into town.
+Wireshark needs a helper in the system in order to listen. Without it, the program opens, but stays deaf. || A radio without an aerial switches on and lights up. It just does not receive anything.
+Write down how it was before you change anything. Then every experiment is harmless. || Before taking a clock apart, you photograph it. Otherwise one small wheel is left over at the end.
+== your-lab/may-i
+Ask whose network it is and whose data you will see. If the answer is not “mine”, ask first. || You may open your own letters. Your neighbour’s stay shut, even if they are lying in your hall.
+Even with encryption it remains visible who talks to whom. That alone can be very private. || Nobody hears what you say at the doctor’s. But whoever sees you go in every week has learned something.
+Record little, pass on even less, and throw it away afterwards. || For the locksmith you photograph the lock, not the whole flat with the safe.

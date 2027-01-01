@@ -91,6 +91,10 @@ say why they are wrong. Azerbaijani uses one word for one thing; the same file h
 | `sshpaths` | `kind` = J, L, R, D |
 | `frametime` | `rate` = 6/24/54/150/600/1200; `bytes` = 1500/200; `frames` = 1/8/32; `ask` = on |
 | `fouraddr` | `way` = up/down/mesh |
+| `whodecides` | `case` = 1–8 |
+| `rfccard` | `doc` = 1–6 |
+| `safelab` | `case` = 1–8 |
+| `unitcheck` | `mb` = 10–1000; `seconds` = 1–120; `line` = 16/50/100/250/1000 |
 | `latencymix` | `slow` = 0–20 (percent); `page` = 1/5/20/50 |
 | `watchgap` | `every` = 10/30/60/300; `fails` = 1–3; `lasts` = 20/60/120/240/400 |
 | `slobudget` | `target` = 99/99.5/99.9/99.99; `errors` from the list |

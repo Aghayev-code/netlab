@@ -744,5 +744,14 @@
  "Three slow transfers": "Üç yavaş köçürmə",
  "Real recordings: loss, a slow receiver and a slow server as pictures.": "Həqiqi yazılar: itki, yavaş alıcı və yavaş server şəkil kimi.",
  "Lost inside the server": "Serverin içində itən",
- "The packet arrived, the program never saw it. Find the counter that knows.": "Paket çatıb, proqram onu heç görməyib. Bunu bilən sayğacı tapın."
+ "The packet arrived, the program never saw it. Find the counter that knows.": "Paket çatıb, proqram onu heç görməyib. Bunu bilən sayğacı tapın.",
+ "Getting started": "Başlanğıc",
+ "Where may I try this?": "Bunu harada sınamaq olar?",
+ "Simulator, prepared capture, own computer, or only with permission? Eight plans to decide.": "Simulyator, hazır yazı, öz kompüteriniz, yoxsa yalnız icazə ilə? Qərar veriləcək səkkiz plan.",
+ "Who decides this?": "Buna kim qərar verir?",
+ "IETF, IEEE, TIA, IANA, manual or law: find the place where the answer is written.": "IETF, IEEE, TIA, IANA, təlimat və ya qanun: cavabın yazıldığı yeri tapın.",
+ "Does this document still count?": "Bu sənəd hələ qüvvədədir?",
+ "Judge six documents by their head: valid, replaced, information, draft or joke.": "Altı sənədi başlığına görə qiymətləndirin: qüvvədə, əvəz olunub, məlumat, layihə, yoxsa zarafat.",
+ "One download, three numbers": "Bir yükləmə, üç rəqəm",
+ "Mbit/s, MB/s and MiB/s of a download you have measured, and the share of your contract.": "Ölçdüyünüz yükləmənin Mbit/s, MB/s və MiB/s qiyməti və müqaviləyə görə payı."
 }
