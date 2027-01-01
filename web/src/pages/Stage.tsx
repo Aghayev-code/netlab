@@ -46,6 +46,8 @@ export function Stage() {
   )
 }
 
+/** The prefix is added by the loader, so it belongs to the interface; the rest is course text. */
+const sectionTitle = (t: string) => t.replace(/^In practice(?=: )/, (x) => tr(x) ?? x)
 function Theory({ step, next, onDone }: { step: StepView; next?: StepView; onDone: () => Promise<void> }) {
   const secs = step.sections!, done = step.state === 'done', [seen, setSeen] = useState<Set<string>>(new Set()), [err, setErr] = useState(''), [busy, setBusy] = useState(false), root = useRef<HTMLDivElement>(null)
   useEffect(() => { // a section counts as read once its end has been on screen
@@ -58,10 +60,10 @@ function Theory({ step, next, onDone }: { step: StepView; next?: StepView; onDon
   return (
     <article ref={root} className="theory">
       <section className="goals"><h2>After this lesson you can</h2><ul>{step.goals!.map((g) => <li key={g}><Inline text={g} /></li>)}</ul></section>
-      {secs.map((s) => { const ex = s.title.startsWith('In practice'); return <section key={s.id} id={s.id} className={ex ? 'example' : ''}><h2><Inline text={s.title} /></h2><Markdown src={s.body} />{s.plain && <PlainNote p={s.plain} />}{s.tries?.map((t) => <TryBox key={t.title} t={t} />)}<i data-end={s.id} /></section> })}
+      {secs.map((s) => { const ex = s.title.startsWith('In practice'); return <section key={s.id} id={s.id} className={ex ? 'example' : ''}><h2><Inline text={sectionTitle(s.title)} /></h2><Markdown src={s.body} />{s.plain && <PlainNote p={s.plain} />}{s.tries?.map((t) => <TryBox key={t.title} t={t} />)}<i data-end={s.id} /></section> })}
       <section className="terms"><h2>Key terms</h2><dl>{step.terms!.map(([t, x]) => <div key={t}><dt translate="no">{t}</dt><dd><Inline text={x} /></dd></div>)}</dl></section>
       <div className="submit"><button className="btn primary big" disabled={busy || missing.length > 0} onClick={go}>{next ? `Continue: ${next.title}` : 'Finish'} <ArrowRight /></button>
-        {missing.length > 0 && <p className="muted">Not read yet: {missing.map((m, i) => <span key={m.id}>{i > 0 && ', '}<a href={`#${m.id}`} onClick={(e) => { e.preventDefault(); document.getElementById(m.id)?.scrollIntoView() }}>{m.title.replace(/[`*]/g, '')}</a></span>)}</p>}{err && <p className="err" role="alert">{err}</p>}</div>
+        {missing.length > 0 && <p className="muted">Not read yet: {missing.map((m, i) => <span key={m.id}>{i > 0 && ', '}<a href={`#${m.id}`} onClick={(e) => { e.preventDefault(); document.getElementById(m.id)?.scrollIntoView() }}>{sectionTitle(m.title).replace(/[`*]/g, '')}</a></span>)}</p>}{err && <p className="err" role="alert">{err}</p>}</div>
     </article>
   )
 }

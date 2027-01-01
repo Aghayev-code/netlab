@@ -12,6 +12,28 @@ export const MORE_SEQUENCES: Record<string, Sequence> = {
       { from: 2, to: 1, label: 'Stream', note: 'One copy arrives at the switch.', fields: [['Dst MAC', '01:00:5E:01:01:05']] },
       { from: 1, to: 0, label: o.snoop === 'on' ? 'Stream to port 3 only' : 'Stream to every port', note: o.snoop === 'on' ? 'Only ports with members, and the port towards the router, receive the stream.' : 'Without snooping, multicast is flooded like a broadcast. Every PC in the VLAN carries the load.' }],
   },
+  pim: {
+    id: 'pim', title: 'PIM sparse mode: how a stream finds its receivers', actors: ['TV', 'R4 (receiver side)', 'R3 (rendezvous point)', 'R1 (source side)', 'Source 10.1.0.10'],
+    options: [{ id: 'rp', label: 'Rendezvous point', values: [['up', 'Working'], ['down', 'Switched off']] }],
+    build: (o) => o.rp === 'down' ? [
+      { from: 0, to: 1, label: 'Membership report 239.1.1.5', note: 'The TV orders the group with IGMP. This works as always.', state: [['R4', 'group wanted on the LAN']] },
+      { from: 1, to: 2, label: 'Join (*, 239.1.1.5)', note: 'R4 asks in the direction of the RP, but nobody is there.', lost: true, state: [['R4', '(*,G), waiting']] },
+      { from: 4, to: 3, label: 'Stream', note: 'The source sends, whether anyone is listening or not.' },
+      { from: 3, to: 2, label: 'Register', note: 'R1 tries to report the source to the RP. No answer.', lost: true, state: [['R1', 'source known, no exit']] },
+      { from: 1, to: 1, label: 'Screen stays black', note: 'R4 knows the receiver, R1 knows the source, and nobody introduces them. Streams that already ran on the shortest path would continue.' },
+    ] : [
+      { from: 0, to: 1, label: 'Membership report 239.1.1.5', note: 'The TV orders the group with IGMP.', state: [['R4', 'group wanted on the LAN']] },
+      { from: 1, to: 2, label: 'Join (*, 239.1.1.5)', note: 'R4 does not know a source. It asks at the meeting point, hop by hop.', state: [['R4', '(*,G), entrance towards R3'], ['R3', '(*,G), exit towards R4']] },
+      { from: 4, to: 3, label: 'Stream', note: 'The source begins to send. R1 is its first router.' },
+      { from: 3, to: 2, label: 'Register', note: 'R1 packs the first packets into unicast and so reports the source to the RP.', fields: [['Outer', '10.255.0.1 → 10.255.0.3'], ['Inside', '10.1.0.10 → 239.1.1.5']] },
+      { from: 2, to: 1, label: 'Stream', note: 'The RP unpacks and sends the stream down the shared tree. The TV has a picture.', state: [['R4', '(*,G) is flowing'], ['R3', '(S,G) known']] },
+      { from: 2, to: 3, label: 'Join (10.1.0.10, 239.1.1.5)', note: 'The RP orders the stream directly, so that it no longer needs to be packed.' },
+      { from: 2, to: 3, label: 'Register-stop', note: 'The stream now arrives without packing. R1 can stop registering.' },
+      { from: 1, to: 3, label: 'Join (10.1.0.10, 239.1.1.5)', note: 'From the first packet R4 knows the source and orders it on the shortest path.', state: [['R4', '(S,G), entrance towards R1'], ['R1', '(S,G), exits towards R3 and R4']] },
+      { from: 3, to: 1, label: 'Stream', note: 'The stream now arrives on the short path.' },
+      { from: 1, to: 2, label: 'Prune (10.1.0.10, 239.1.1.5)', note: 'R4 cancels the copy from the RP. The RP has done its work.', state: [['R4', '(S,G), entrance towards R1'], ['R3', 'no exit towards R4']] },
+    ],
+  },
   autoneg: {
     id: 'autoneg', title: 'Auto-negotiation: how two ports agree', actors: ['PC', 'Switch'],
     options: [{ id: 'peer', label: 'The switch port is', values: [['auto', 'Automatic'], ['fixed', 'Fixed to 100 Mbit/s, full duplex']] }],

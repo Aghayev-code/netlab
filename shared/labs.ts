@@ -24,7 +24,7 @@ export type Check =
   | { is: 'linked'; a: string; b: string }
   | { is: 'vlan'; dev: string; vlan: number }                       // the switch port this host is plugged into
   | { is: 'trunk'; a: string; b: string; vlans: number[]; not?: number[] } // both ends of the link between two switches agree and carry these VLANs
-  | { is: 'adjacent'; a: string; b: string }                        // OSPF neighbours
+  | { is: 'adjacent'; a: string; b: string; not?: boolean }         // OSPF neighbours, or with `not` explicitly no neighbours
   | { is: 'snooping'; dev: string }                               // DHCP snooping active and not every port trusted
   | { is: 'survives'; down?: string; cut?: [string, string]; from: string; to: string } // still reachable after a device or link fails
   | { is: 'static'; dev: string }                                   // address set by hand, not leased
@@ -96,7 +96,7 @@ function run(c: Check, topo: Topology, sub: LabSubmission, taskId: string): stri
     }
     case 'adjacent': {
       const a = dev(c.a), b = dev(c.b); if (!a || !b) return missing(!a ? c.a : c.b)
-      return ospfNeighbors(net, a).some((n) => n.peer.id === b.id) ? null : `${c.a} and ${c.b} are not OSPF neighbours.`
+      const on = ospfNeighbors(net, a).some((n) => n.peer.id === b.id); return on !== !!c.not ? null : on ? `${c.a} and ${c.b} are still OSPF neighbours.` : `${c.a} and ${c.b} are not OSPF neighbours.`
     }
     case 'snooping': { const d = dev(c.dev); if (!d) return missing(c.dev); const open = d.ifaces.filter((i) => i.trusted && net.linkState(d, i).up).length; return !d.snooping ? `DHCP snooping is off on ${c.dev}.` : open > 1 ? `${c.dev} trusts ${open} connected ports; only the one towards the DHCP server should be trusted.` : null }
     case 'survives': {

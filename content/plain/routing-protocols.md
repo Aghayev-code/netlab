@@ -134,3 +134,26 @@ You compare wishes only if they come from the same partner. And everyone leaves 
 A list of rules from top to bottom. The first one that fits applies, and whoever fits none stays outside. || The bouncer goes through his rules: member – come in; ticket – stamp, come in; everyone else – no.
 Stick a label on the route at the entrance. At the exit, one glance at the label is enough. || At the airport your suitcase gets a tag when you hand it in. Nobody asks you again after that.
 Some labels are addressed to your partner: “please do not pass on”, “please throw away”. || On a parcel it says “do not bend”. Whether the postman sticks to it is up to them.
+
+
+== fast-convergence/bfd-and-timers
+Most of the time is lost because nobody notices the failure. Repairing itself is quick. || The plumber needs ten minutes. But the water had been running since yesterday.
+One small watchman checks the line all the time and wakes everybody at once. || One smoke detector for the whole house is better than every resident sniffing the air each minute.
+Whoever is too nervous raises the alarm when nothing is wrong. Adjust the watchman to the line. || A car alarm that goes off whenever it rains is soon ignored by the whole street.
+== fast-convergence/spare-paths
+Two equal ways in daily use are the simplest insurance. || Two staircases in the building: if one is closed, you take the other without thinking.
+A detour is only good if it does not lead back to you. This can be calculated beforehand. || Ask for a detour, and if the answer is “drive back to where you are standing”, you ask somebody else.
+In a ring the neighbour may send you straight back. Then you give the packet a note with the route. || You put a note in the child’s hand: “First to grandma, then to school.” Nobody on the way has to decide.
+If somebody is only away for a moment, there is no need for the big alarm. || The shop has a sign “back in five minutes”. Nobody looks for a new baker because of that.
+== multicast-routing/from-igmp-to-trees
+One copy leaves, and the routers copy it only where the ways part. || A newsletter goes once to each office, and only there is it photocopied for the staff.
+The path grows backwards: whoever wants something asks the next one in the direction of the source. || At the dining table you ask your neighbour for the salt, and the neighbour asks the next, until it reaches the one who has it.
+Either all meet at an agreed place, or everyone goes the shortest way to the source. || You buy vegetables at the market, or you drive straight to the farmer.
+== multicast-routing/pim-sparse-mode
+Receiver and source do not know each other. A router in the middle introduces them, and then steps back. || The estate agent brings the tenant and the owner together. After that, the two phone each other directly.
+All must know the same meeting point. If it is missing, old acquaintances carry on, but new ones do not find each other. || The café where everyone used to meet has closed. Old friends have each other’s numbers, newcomers stand in front of a locked door.
+If you know from the start who is sending, you need no meeting point. || If you have the farmer’s address, you do not have to go to the market and ask around.
+== multicast-routing/rpf-and-faults
+A stream is only believed if it comes from the direction in which its sender lives. || A letter from your neighbour on the left does not come over the fence on the right.
+The entry names one entrance and all exits. If one of the two is missing, you know on which side to search. || No water from the tap: is there nothing coming into the house, or is the tap closed?
+Go from the thirsty one to the spring, one station after the other. || If the garden hose is dry, you walk along it from the nozzle to the tap until you find the kink.

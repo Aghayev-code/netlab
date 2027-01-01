@@ -136,3 +136,20 @@ Record on your own lab link between two IS-IS routers.
 > ($paths | Sort-Object @{ e = 'LocPrf'; Descending = $true }, @{ e = { $_.AS.Split(' ').Count } })[0].Name
 = B
 ! Sorting works like BGP: first by local preference, and only if this is equal by path length. Set both LocPrf values to 100, and A comes first.
+
+
+== fast-convergence/bfd-and-timers 2 | powershell | Which setting stays below one second?
+> foreach ($s in @(50, 3), @(300, 3), @(500, 4)) { "$($s[0]) ms x $($s[1]) = $($s[0] * $s[1]) ms" }
+= 50 ms x 3 = 150 ms
+= 300 ms x 3 = 900 ms
+= 500 ms x 4 = 2000 ms
+! Detection alone. Announcing, calculating and installing come on top of this, so 900 ms is already tight for a target of one second.
+
+== multicast-routing/from-igmp-to-trees 1 | powershell | Which groups has your PC joined?
+> netsh interface ipv4 show joins
+! 224.0.0.1 is “all hosts” and always present. 224.0.0.251 and 239.255.255.250 come from the search for printers and media devices. With a multicast player running, its group appears here.
+
+== multicast-routing/rpf-and-faults 3 | wireshark | Which streams die at the first router?
+> ip.dst == 224.0.0.0/4 && ip.ttl == 1
+> ip.dst == 239.0.0.0/8
+! Addresses 224.0.0.x always stay in the subnet, this is intended. For your own streams from 239.0.0.0/8, however, the TTL must be larger than the number of routers on the way.

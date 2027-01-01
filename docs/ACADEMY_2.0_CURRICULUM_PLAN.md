@@ -1,6 +1,6 @@
 # Academy 2.0: curriculum plan
 
-Status: audit and target structure for all 21 modules. Module 4 (TCP/IP Model) is the pilot and is built to this plan. The other 20 modules are unchanged and follow one by one.
+Status: audit and target structure for all 21 modules. Module 4 (TCP/IP Model) is the pilot; modules 4 and 12 (Routing Protocols) are built to this plan. The other 19 modules are unchanged and follow one by one.
 
 The numbers of submodules and lessons below are targets that follow from the topics. They are not quotas. If a topic turns out to need less, it gets less.
 
@@ -98,7 +98,7 @@ What depended on the number ten, or on content never growing:
 Rules that protect the progress of existing learners:
 
 1. Ids of submodules and lessons are never renamed. Titles may change.
-2. An existing lesson gets no additional step (practice, lab), since this would reopen it for everyone who has completed it. New practice goes into a new lesson or into the text and its exercise boxes.
+2. An existing lesson may get an additional step (practice, lab): whoever has completed the lesson keeps it completed, and the new step is simply there to try.
 3. Reordering submodules is allowed, since passes are stored by id.
 4. If a split has to move an existing lesson into another submodule, its old id must be kept. The parser has no field for that yet; an optional `id=` in the lesson head is added when the first module needs it. The pilot does not: it splits by adding submodules around the existing lesson.
 5. Lowering pass marks or removing questions needs no migration; results already stored stay as they are.
@@ -390,32 +390,30 @@ Actions: **keep** = structure stays, wording and examples are reviewed; **expand
 
 ### Module 12: Routing Protocols
 
-17 submodules, 36 lessons. Priority 1. Prerequisites: module 11.
+Built. 17 submodules, 36 lessons, 15 in-lesson practices, 7 simulator labs, 18 figures in the text. Prerequisites: module 11. The order differs from the first plan: configuration comes before areas, and BGP security before path selection.
 
-| # | Submodule | Action | Lessons | What changes |
+| # | Submodule | Action | Lessons | What changed |
 |---|---|---|---|---|
-| 12.1 | Dynamic Routing Concepts (`dynamic-concepts`) | keep | 2 |  |
-| 12.2 | RIP and the Distance-Vector Idea (`rip`) | keep | 2 |  |
-| 12.3 | EIGRP (`eigrp`) | keep | 2 |  |
-| 12.4 | OSPF Fundamentals (`ospf-basics`) | split | 2 | Hello, neighbours and states |
-| 12.5 | OSPF SPF (`ospf-spf`) | split | 2 | Link-state database, Dijkstra and cost, calculated by hand |
-| 12.6 | OSPF networks (`ospf-networks`) | new | 2 | Network types, DR and BDR election, passive interfaces |
-| 12.7 | OSPF Areas and LSAs (`ospf-areas`) | keep | 2 |  |
-| 12.8 | OSPF configuration (`ospf-configuration`) | new | 2 | Single area from zero, verified step by step; authentication |
-| 12.9 | OSPF Troubleshooting (`ospf-troubleshooting`) | keep | 2 |  |
-| 12.10 | IS-IS (`isis`) | keep | 2 |  |
-| 12.11 | BGP Fundamentals (`bgp-basics`) | split | 2 | Autonomous systems, eBGP and iBGP, session states |
-| 12.12 | BGP announcing (`bgp-announcing`) | split | 2 | Announcing prefixes, next hop, full mesh and route reflectors |
-| 12.13 | BGP Path Selection and Policy (`bgp-path-selection`) | expand | 3 | Each attribute with one example; order marked as vendor-specific where it is |
-| 12.14 | BGP security (`bgp-security`) | split | 2 | Leaks, hijacks, RPKI and prefix filters |
-| 12.15 | Redistribution and Protocol Choice (`redistribution`) | keep | 2 |  |
-| 12.16 | Fast convergence (`fast-convergence`) | new | 2 | BFD, timers, loop-free alternates and graceful restart |
-| 12.17 | Multicast routing (`multicast-routing`) | new | 3 | From IGMP to PIM sparse mode: rendezvous point, shared and shortest-path tree, reverse path check |
+| 12.1 | Dynamic Routing Concepts (`dynamic-concepts`) | kept | 2 | Questions reworked |
+| 12.2 | RIP and the Distance-Vector Idea (`rip`) | kept | 2 | Practice: count to infinity round by round |
+| 12.3 | EIGRP (`eigrp`) | kept | 2 | Feasible distance corrected, questions reworked |
+| 12.4 | OSPF: Hello and Neighbours (`ospf-neighbours`) | split | 2 | Hello, neighbour states, reading the neighbour table |
+| 12.5 | OSPF: Map and Cost (`ospf-basics`) | split | 2 | Link-state database, Dijkstra and cost, calculated by hand |
+| 12.6 | OSPF: Kinds of Links (`ospf-networks`) | new | 2 | Network types, DR and BDR election, passive interfaces |
+| 12.7 | OSPF Configuration (`ospf-configuration`) | new | 2 | Single area from zero, verified step by step; authentication |
+| 12.8 | OSPF Areas and LSAs (`ospf-areas`) | kept | 2 |  |
+| 12.9 | OSPF Troubleshooting (`ospf-troubleshooting`) | kept | 2 | Table of stuck states corrected |
+| 12.10 | IS-IS (`isis`) | kept | 2 |  |
+| 12.11 | BGP: Partners and Sessions (`bgp-sessions`) | split | 2 | Autonomous systems, session states |
+| 12.12 | BGP: Announcing Networks (`bgp-basics`) | split | 2 | Announcing prefixes, next hop, full mesh and route reflectors |
+| 12.13 | BGP: Trust and Filters (`bgp-security`) | split | 2 | Leaks, hijacks, RPKI and prefix filters |
+| 12.14 | BGP: Path Selection and Policy (`bgp-path-selection`) | expanded | 3 | Order of attributes, comparing paths, communities |
+| 12.15 | Redistribution and Protocol Choice (`redistribution`) | kept | 2 |  |
+| 12.16 | Fast Recovery (`fast-convergence`) | new | 2 | BFD, timers, loop-free alternates and graceful restart |
+| 12.17 | Multicast Routing (`multicast-routing`) | new | 3 | From IGMP to PIM sparse mode: rendezvous point, both trees, reverse path check |
 
-- **Missing today:** OSPF network types and configuration; BGP session states, iBGP rules; BFD; multicast routing is absent from the whole course.
-- **Practical exercises:** run Dijkstra by hand and compare with the simulator; OSPF adjacency from a capture; BGP with FRRouting in Docker; choose the best path from a table.
-- **Visuals:** link-state database that fills by flooding; shortest path tree step by step; BGP path selection as a funnel; multicast trees.
-- **Troubleshooting:** stuck OSPF states, mismatched timers or MTU, BGP idle or active, missing next hop.
+- **Questions:** 97 % of the wrong answers say why they are wrong; the right answer is the longest one in about a fifth of the questions. `tests/quality.test.ts` checks both.
+- **Simulator labs:** all seven use OSPF. The simulator does not speak RIP, EIGRP, BGP or PIM; these have interactive figures and practices instead.
 
 ### Module 13: DHCP
 

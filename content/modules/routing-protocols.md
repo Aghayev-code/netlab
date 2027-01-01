@@ -46,15 +46,15 @@ A school authority with 14 schools works with static routes. A ring line is inst
 = EIGRP is an improved distance-vector protocol.
 ? What does a router know with a link-state protocol?
 + The entire map of its area
-- Only the distance to each destination
-- Only its default gateway
-- The list of all providers
+- Only the distance to each destination :: That is distance vector.
+- Only what its direct neighbours recommend :: Recommendations are the way of RIP.
+- The list of all networks on the way to a destination :: That is path vector, as in BGP.
 = It calculates the paths itself.
 ? Why can BGP avoid loops easily?
-+ The path contains the list of networks passed through; whoever finds itself in it discards the route
-- It uses the TTL
-- It works with Spanning Tree
-- It permits only one path
++ An AS discards routes whose path contains its own number
+- Every AS knows the complete map of the Internet and calculates on it :: Nobody has this map.
+- Each route carries a TTL that falls by one at every AS :: Only packets have a TTL.
+- Spanning Tree blocks the surplus links between providers :: Spanning Tree works within a LAN.
 = The travel report reveals the circle.
 
 == convergence | Convergence and metrics | 12
@@ -94,27 +94,27 @@ A company with two sites on two provider lines uses OSPF. In the failure test, c
 @check
 ? Which phase usually takes longest?
 + Detecting the failure
-- Calculating the paths
-- Writing the table
-- Sending the message
+- Calculating the new paths :: With link state, a matter of milliseconds.
+- Writing the table into the hardware :: Only noticeable with very many prefixes.
+- Passing the message on to the others :: A few milliseconds per router.
 = Especially when the interface stays up.
 ? What does BFD do?
 + It detects failures within fractions of a second
-- It calculates shorter paths
-- It encrypts routing messages
-- It replaces OSPF
+- It calculates a second path before the first one fails :: That is the task of LFA or EIGRP.
+- It encrypts the messages between two routing neighbours :: BFD only asks: are you still there?
+- It replaces OSPF where speed is important :: It works for OSPF, not instead of it.
 = The routing protocol is informed immediately.
 ? Why do routing protocols not use the current load as a metric?
-+ All traffic would constantly jump back and forth between the paths
-- Load cannot be measured
-- It would take too much bandwidth
-- It is forbidden by law
++ The traffic would keep jumping between the paths
+- Routers cannot measure the load of their own interfaces :: They can, every counter shows it.
+- The load is the same on all links of a network anyway :: It differs greatly.
+- Measuring would use up most of the bandwidth :: Reading a counter costs nothing.
 = A feedback effect prevents stability.
 ? RIP chooses between two gigabit links in a row and one 2 Mbit/s line. Which path?
-+ The 2 Mbit/s line, one hop
-- The gigabit path
-- Both
-- None
++ The 2 Mbit/s line
+- The two gigabit links :: RIP does not know any bandwidth.
+- Both, divided according to speed :: The hop counts differ.
+- Neither, it reports a conflict :: One hop is simply less than two.
 = The hop count ignores bandwidth.
 
 == challenge | Challenge: one failure, three families | 11
@@ -127,9 +127,9 @@ Four routers in a ring: A–B, B–C, C–D, D–A, all with the same bandwidth.
 @quiz
 ? A uses the path via B to N before the failure. Which path does it use after convergence?
 + A–D–C
-- A–B–C
-- A–C directly
-- None
+- A–B–C :: Exactly the link B–C has failed.
+- A–C directly :: There is no such link in the ring.
+- None, N is unreachable :: The ring has a second half.
 = The other half of the ring.
 ?order What happens in case 2 (OSPF)?
 + B and C notice the failure
@@ -139,22 +139,22 @@ Four routers in a ring: A–B, B–C, C–D, D–A, all with the same bandwidth.
 + New routes are installed
 = Detect, announce, calculate, install.
 ? What happens in case 3 at B?
-+ B asks its neighbours for a path (query) and waits for the answers
-- B uses its reserve path immediately
-- B recalculates the entire map
-- Nothing
++ B asks its neighbours and waits for the answers
+- B immediately uses the reserve path it already has in its table :: Without a feasible successor there is none.
+- B recalculates the entire map of the network :: EIGRP has no map.
+- B waits for the next periodic update after 30 seconds :: That would be RIP.
 = Without a feasible successor, the route becomes active.
 ? Which case takes the longest?
 + Case 1
-- Case 2
-- Case 3
-- All the same
+- Case 2 :: OSPF reports at once and everywhere.
+- Case 3 :: Queries run through the ring within milliseconds.
+- All the same :: The interfaces go down in all cases, but the news spreads at different speeds.
 = Periodic updates pass the news on hop by hop, up to 30 s each.
 ? The failure now occurs in a provider network between B and C, both interfaces stay up. What determines the duration for OSPF?
 + The dead interval of 40 seconds
-- The duration of the SPF calculation
-- The number of networks
-- The reference bandwidth
+- The duration of the SPF calculation on the slowest router :: Milliseconds.
+- The number of networks in the area :: It only affects writing, and little.
+- The reference bandwidth set on both routers :: It determines costs, not times.
 = Unless BFD is active.
 
 %% rip | RIP and the Distance-Vector Idea | Routing by rumour.
@@ -186,7 +186,7 @@ That is why RIP has such a small infinity, and why a RIP network may have a diam
 ### Three cures
 1. **Split horizon**: B learned N from A, so B does not tell A about N. The two-router loop is thus prevented.
 2. **Poison reverse**: B says it explicitly: “N: 16.” More talkative, but clear.
-3. **Triggered updates**: report changes at once instead of after up to 30 seconds. In addition, **hold-down**: after a loss, do not believe worse news about it for a while (180 s).
+3. **Triggered updates**: report changes at once instead of after up to 30 seconds. In addition, **hold-down**: after a loss, do not believe worse news about it for a while (180 s on Cisco devices).
 
 With three routers in a circle, split horizon alone does not suffice. C can bring an outdated message via the other side. Link-state protocols do not have this problem, since everyone knows the map.
 @example Rumours in the office
@@ -194,22 +194,36 @@ Anna says: “The canteen is open.” Ben hears it from Anna, Carla from Ben. Th
 @check
 ? Which metric means “unreachable” in RIP?
 + 16
-- 0
-- 15
-- 255
+- 0 :: This would be one’s own network.
+- 15 :: This is the last reachable distance.
+- 255 :: This is a typical TTL, not a RIP metric.
 = 15 hops is the maximum.
 ? What does split horizon prevent?
-+ A router announcing a route back to where it learned it
-- The use of two paths
-- Updates larger than 512 bytes
-- Failures of links
++ That a route is announced back to where it came from
+- That two routers use the same path at the same time :: This is permitted and normal.
+- That a neighbour hears about a failed link too early :: It should hear about it as early as possible.
+- That an update contains more than 25 routes :: This is the limit of a RIP packet and another topic.
 = This interrupts the simplest circle.
 ? Why do link-state protocols not count to infinity?
-+ Every router knows the topology and calculates by itself
-- They have a larger infinity
-- They send no updates
-- They use TCP
++ Every router calculates from the same map
+- Their infinity is a much larger number than 16 :: Then it would only take longer.
+- They send no updates after a failure :: They do so immediately.
+- TCP delivers their messages in the right order :: OSPF does not use TCP.
 = No one relies on second-hand distances.
+
+@practice Count to infinity | rip graph=chain
+Let the routers exchange updates round by round. One round takes 30 seconds.
+?input Chain, split horizon off, and the network fails. After how many rounds does nobody believe in it any more?
++ 15
+= 15 × 30 s are seven and a half minutes.
+?input The same with split horizon. How many rounds now?
++ 3
+= The bad news runs through the chain once, and nobody contradicts it.
+? Choose the ring, with split horizon. What do you observe after the failure?
++ It counts as long as without split horizon
+- It settles after 3 rounds, as in the chain :: Play the rounds to the end.
+- It never comes to an end :: It ends at 16.
+= Split horizon only stops the circle between two neighbours. In a ring, the rumour comes back from behind.
 
 == ripv2-ripng | RIPv2, RIPng and today’s judgement | 10
 @goals
@@ -254,21 +268,21 @@ In an industrial building, the heating controller only announces its networks by
 @check
 ? What was missing in RIPv1?
 + The subnet mask in the updates
-- The hop count
-- Support for routers
-- The IP address
+- The hop count as a metric :: It was there from the start.
+- The regular update every 30 seconds :: RIPv1 had it as well.
+- The limit of 15 hops :: It applies to both versions.
 = Therefore no variable-length subnets were possible.
 ? What does “no auto-summary” prevent?
-+ Summarising at class boundaries, which can cause ambiguous routes
-- Sending updates
-- Counting to infinity
-- The use of multicast
++ That subnets are summarised at class boundaries
+- That routes are sent on passive interfaces :: `passive-interface` is responsible for that.
+- That the metric rises above 15 after a failure :: Nothing prevents this; the count ends there.
+- That updates are sent by multicast to all routers :: Version 2 does exactly this.
 = Otherwise 10.1.0.0/16 becomes 10.0.0.0/8.
 ? Which statement on RIP today is sensible?
-+ Do not introduce it anew; if unavoidable, limit it to individual links
-- It is the best choice for data centres
-- It is forbidden
-- It is faster than OSPF
++ Keep it only where a device can do nothing else
+- Use it in data centres, because its configuration is so short :: Short, but slow and blind to bandwidth.
+- Replace OSPF with it in small networks to save computing power :: OSPF is no burden there.
+- Use RIPv1, as it is supported by the most devices :: Without masks it is unusable today.
 = Simple alternatives are better.
 
 == challenge | Challenge: count and stop | 10
@@ -282,28 +296,28 @@ Chain A – B – C, network N directly at C. Metrics to N: C connected, B 1, A 
 + 3
 = B hears “2” from its next hop C and has to accept it: 3.
 ? Where do packets from A to N go at this moment?
-+ They circle between B and C until the TTL expires
-- They arrive at N
-- A discards them
-- They go to the default gateway
++ They circle between B and C
+- They arrive at N through C :: The link from C to N has failed.
+- A discards them, as the route is missing :: A still has a route.
+- They wait at B until N is back :: Routers do not keep packets.
 = B points to C, and C points to B.
 ? At which metric does the process end?
 + 16
-- 10
-- 255
-- 100
+- 10 :: No limit is reached there.
+- 15 :: 15 is still considered reachable.
+- 255 :: The counting stops far earlier.
 = Infinity in RIP.
 ? Which measure would have prevented the very first wrong step?
 + Split horizon: B would not have announced N to C
-- A larger maximum hop count
-- A faster link
-- More routers
+- A larger maximum hop count: the counting would end later :: This only prolongs the trouble.
+- A faster link between B and C: updates would arrive earlier :: The false update as well.
+- RIPv2 instead of RIPv1: the mask would be included :: The mask is right in this case.
 = B learned N from C.
 ? With triggered updates, but without split horizon: is it safe?
-+ No, a regular update from B can still arrive before the news of the failure
-- Yes, always
-- Yes, if there are three routers
-- Yes, with RIPv1
++ No, a regular update may overtake the news
+- Yes, the news of a failure always arrives first :: Nobody guarantees the order.
+- Yes, as long as there are only three routers :: Two are enough for the circle.
+- No, triggered updates are only sent every 30 seconds :: They are sent immediately.
 = It becomes less likely, but not impossible.
 
 %% eigrp | EIGRP | Distance vector with a memory.
@@ -351,19 +365,19 @@ If X fails, R switches to Y **immediately**, without asking anyone. This takes m
 A branch has three paths. In the test, switching from path 1 to path 2 takes 0 pings, but from 2 to 3 takes 4 seconds. `show ip eigrp topology` shows path 2 as a feasible successor; path 3 only appears in `all-links`. Its RD is higher than the FD. The administrator raises the delay on the router’s own interface to path 1 and resets the neighbours once in the maintenance window. The second step matters: EIGRP keeps the *lowest* distance since the last recalculation as its FD. Now the FD is higher, the condition is met, and path 3 is a reserve too.
 @check
 ? When is a neighbour a feasible successor?
-+ If its reported distance is smaller than one’s own feasible distance
-- If its total is the second best
-- If it is connected by cable
-- If it has the same bandwidth
++ If its reported distance is below one’s own FD
+- If its total metric is the second smallest in the table :: The total says nothing about loops.
+- If it is connected with the same bandwidth as the successor :: Bandwidth is not the condition.
+- If its reported distance equals one’s own FD :: It must be smaller.
 = The condition guarantees freedom from loops.
 ?input Smallest bandwidth 10 Mbit/s, delays totalling 1000 µs. What is the EIGRP metric?
 + 281600
 = 256 × (1000 + 100).
 ? The successor fails, and there is a feasible successor. What happens?
 + Immediate switchover without asking
-- Query to all neighbours
-- 180 seconds wait
-- Recalculation of the map
+- A query to all neighbours about a new path :: Only without a feasible successor.
+- A wait of 180 seconds until the route is released :: EIGRP has no such hold-down.
+- A recalculation of the complete map :: EIGRP has no map.
 = The reserve is already in the topology table.
 
 == dual-and-queries | DUAL and the range of queries | 11
@@ -400,22 +414,22 @@ Cisco published it as an informational RFC (7868) in 2016. Hardly any other manu
 At a retailer, neighbour relationships between the centre and branches break off for minutes several times a week, always in different places. The trigger is always the same: a flapping link in a warehouse. The query goes to all 280 branches, and one of them, over a poor satellite link, does not reply in time. After configuring the branches as stubs, the number of queries falls from 280 to 6, and the disruptions end.
 @check
 ? What does “active” mean for a route in EIGRP?
-+ A path is being sought, the route is currently unusable
-- It is being used successfully
-- It is the default route
-- It is particularly fast
++ A new path is being sought
+- It is working and carries traffic at the moment :: This state is called passive.
+- It is preferred over all other routes :: This is the successor.
+- It was entered by hand and is never deleted :: This would be a static route.
 = Passive is the normal state.
 ? Why are branches configured as stubs?
-+ They are not asked, so queries stay small
-- They get more bandwidth
-- They then need no routes
-- To hide them from the Internet
++ So that nobody sends them queries
+- So that they get more bandwidth for updates :: Stub changes nothing there.
+- So that they no longer need any routes :: They still need at least a default route.
+- So that they are hidden from the Internet :: That is the job of a firewall.
 = A branch with one exit knows no detour anyway.
 ? What speaks against EIGRP in a new network with several manufacturers?
-+ Hardly any manufacturer besides Cisco supports it
-- It is slower than RIP
-- It cannot do IPv6
-- It needs areas
++ Few others besides Cisco support it
+- It converges more slowly than RIP in any topology :: It is one of the fastest.
+- It can only carry IPv4 and no IPv6 :: It can do both.
+- It needs a backbone area in the centre :: That is OSPF.
 = OSPF and IS-IS are open standards.
 
 == challenge | Challenge: instant or recalculate? | 11
@@ -440,20 +454,20 @@ Topology table on router R (RD = reported distance, total = metric over this nei
 ? Which neighbour is the feasible successor for N3?
 + C
 - A :: Its RD of 1,700 is not smaller than the FD of 1,700.
-- B
-- Both A and C
+- B :: B is the successor itself.
+- Both A and C :: A does not satisfy “smaller”.
 = The condition requires “smaller”, not “equal”.
 ? What can be done so that C becomes a feasible successor for N2?
-+ Increase R’s own metric via A slightly, so that the FD exceeds 4,000
-- Restart C
-- Delete N2
-- Reduce the bandwidth of C
++ Raise R’s own metric via A until the FD exceeds 4,000
+- Restart C, so that it reports its distance to N2 once more to all neighbours :: It would report the same 4,000.
+- Lower the bandwidth of C, so that A remains the best path :: This makes the RD even larger.
+- Delete N2 from the table, so that it is learned again :: The numbers stay the same.
 = With an FD of e.g. 4,100, RD 4,000 is smaller, and A (4,100) stays the best path. The higher FD applies after the next recalculation of the route.
 ? N4 is in a branch with a single line. What is the sensible reaction to the query?
-+ Accept it: without a second path there is no switchover; limit the query by stub and summary
-- Configure a static route to B
-- Set the metric to 0
-- Switch EIGRP off
++ Accept it, and limit its range by stub and summary
+- Enter a static route to N4 through B as a reserve :: B has no way to N4 either.
+- Set the metric of N4 to 0, so that it is always the successor :: There is still only one line.
+- Switch off queries on all routers of the network :: Then nobody would find a new path any more.
 = Redundancy requires a second path.
 
 %% ospf-neighbours | OSPF: Hello and Neighbours | From the first greeting to the same map.
@@ -864,7 +878,7 @@ Calculate each step on paper before you move on. All links carry their cost.
 @lab ospf-build
 
 %% ospf-networks | OSPF: Kinds of Links | Two routers on a cable, ten in a VLAN.
-== network-types | Network types and passive interfaces | 12
+== network-types | Network types and passive interfaces | 30
 @goals
 - Choose the network type that fits a link
 - Predict from the type whether there will be a DR
@@ -923,14 +937,16 @@ In a university laboratory a student starts a routing program on a laptop, for a
 = Only the hellos are missing.
 ? One end is broadcast, the other non-broadcast. What do you see?
 + No neighbour: the timers differ
-- Full, but routes are missing :: This is the picture of broadcast against point-to-point.
-- ExStart on both sides :: This would suggest different MTUs.
+- FULL, but the routes behind it are missing :: This happens if the timers match, for example broadcast and point-to-point.
+- EXSTART on both sides, again and again :: That is the picture of an MTU mismatch.
+- A normal neighbour, as the type is only a local label :: The type brings its own timers with it.
 = 10 / 40 on one side, 30 / 120 on the other.
 ? Why is `passive-interface default` better than a list of passive interfaces?
 + An interface added later is protected without anyone having to remember it
 - It makes the calculation of the shortest paths faster on every router :: The calculation stays the same.
 - It is the only way in which user networks get into the map :: They also get there without being passive.
 = The safe state is the one that needs no action.
+@lab ospf-silent-lan
 
 == dr-election | Designated router: who speaks for the segment | 13
 @goals
@@ -1059,7 +1075,7 @@ In addition there are two dark fibres, K1–K2 and K2–A1, with OSPF at default
 = Announced, but without hellos.
 
 %% ospf-configuration | OSPF: From Plan to Running Network | A single area, built and proven step by step.
-== single-area | A single area from zero | 14
+== single-area | A single area from zero | 26
 @goals
 - Write a plan that fits on one page before typing
 - Configure OSPF in both common styles
@@ -1161,6 +1177,7 @@ Three routers in a triangle; the direct link R1–R3 has cost 10, the others 1. 
 ?input And what is the metric of R1’s route to the same network?
 + 3
 = Through R2: 1 + 1 + 1. The direct link would cost 11.
+@lab ospf-first-pair
 
 == authentication | Authentication: who may join | 12
 @goals
@@ -1494,7 +1511,7 @@ After replacing a switch, an adjacency remains in ExStart. Ping works, area and 
 - Both routers have the priority 0 on this shared segment :: Then they would stay in 2-Way.
 = Check the direction from here to there.
 
-== dr-and-segments | DR effects and strange paths | 11
+== dr-and-segments | DR effects and strange paths | 27
 @goals
 - Explain unexpected paths on shared segments
 - Choose the right network type
@@ -1544,6 +1561,7 @@ A new branch router is a copy of an existing one; host name and addresses have b
 - The DR is chosen by the highest address on the segment :: Priority first, then router ID.
 - A higher value means a lower priority in this election :: 255 is the strongest.
 = There is no pre-emption.
+@lab ospf-one-way-cost
 
 == challenge | Challenge: five adjacencies, five mismatches | 26
 @lab ospf-neighbours
@@ -1595,16 +1613,16 @@ You take over a provider network and find `net 49.0020.0102.5500.0012.00`. From 
 + 1921.6800.1001
 = The six bytes before the selector.
 ? Why can IS-IS not be attacked from the Internet?
-+ Its packets are not IP packets and are not forwarded by routers
-- It is encrypted
-- It uses secret ports
-- It is unknown
++ Its packets are not IP packets and are not routed
+- Its messages are always encrypted between the routers :: They are not. Authentication is possible, encryption is not part of it.
+- It uses a secret port that changes with every restart :: It has no ports at all.
+- Firewalls block its TCP port by default :: It uses neither TCP nor IP.
 = It exists only on the directly connected link.
 ? What corresponds to an ABR in IS-IS?
 + A level 1-2 router
-- A level 1 router
-- The DR
-- The selector
+- A level 1 router :: It only knows its own area.
+- The DIS of a segment :: It corresponds to the DR.
+- The router with selector 00 :: The selector is 00 on every router.
 = It knows its area and the backbone.
 
 == compare-and-fabric | Compared with OSPF, and in fabrics | 11
@@ -1643,21 +1661,21 @@ A regional provider with 45 routers is planning IPv6. Its OSPF only carries IPv4
 @check
 ? Why can IS-IS be extended easily?
 + Unknown TLVs are skipped and passed on
-- It has no message format
-- It is updated every year
-- It uses HTTP
+- Every router downloads new message formats by itself :: There is no such mechanism.
+- Its messages have no fixed format at all :: They have: type, length, value.
+- Each extension gets a new level above level 2 :: There are only two levels.
 = Old and new routers can coexist.
 ? Which advantage does IS-IS have for dual stack?
 + One protocol carries IPv4 and IPv6
-- It translates between the two
-- It makes IPv4 unnecessary
-- It needs no addresses for PCs
+- It translates IPv4 packets into IPv6 on the way :: Routing protocols do not touch packets.
+- It makes IPv4 addresses on links unnecessary for all traffic :: The traffic itself still needs routes of both kinds.
+- It assigns addresses of both kinds to the PCs :: That is done by DHCP and SLAAC.
 = OSPF needs v3 for this, or two instances.
 ? A medium-sized company with mixed devices and an OSPF-trained team plans a new network. Recommendation?
 + OSPF
-- IS-IS because of the TLVs
-- RIP
-- Neither
+- IS-IS, because it is easier to extend :: An advantage nobody here needs, and not every device supports it.
+- EIGRP, because it switches over fastest :: Mixed devices speak against it.
+- RIP, because every device supports it :: Supported, but slow and limited.
 = Devices and knowledge decide.
 
 == challenge | Challenge: translate an OSPF design | 10
@@ -1681,21 +1699,21 @@ Translate into IS-IS with areas 49.0000, 49.0001 and 49.0002.
 = Border routers do both.
 ? Which area does B1 belong to?
 + 49.0001 only
-- 49.0000 and 49.0001
-- 49.0000 only
-- None
+- 49.0000 and 49.0001 :: This would be OSPF thinking: there the boundary runs through the router.
+- 49.0000 only :: Then S11 and S12 would have no exit in their area.
+- None, border routers stand between the areas :: Every NET contains an area.
 = A router has one area; the boundary runs on the link to C1.
 ? What do you have to configure so that S11 only receives a default route?
-+ Nothing, that is the default behaviour of level 1
-- area 1 stub no-summary
-- A static route
-- An NSSA
++ Nothing, level 1 behaves like this by default
+- `area 1 stub no-summary` on S11 and on B1 :: This is the OSPF command.
+- A static default route from S11 to B1 :: It works, but it is superfluous and does not react to failures.
+- A filter on B1 that removes all level-2 routes :: They are not passed into level 1 anyway.
 = Level-1 routers use the nearest level-1-2 router for everything unknown.
 ? Which statement on area 0 is right?
-+ IS-IS does not need it; the connected chain of level-2 routers is the backbone
-- It must be called 49.0000
-- It must contain all routers
-- It is created automatically with number 0
++ The chain of level-2 routers takes its place
+- It must be called 49.0000, otherwise there is no backbone :: The number is free.
+- It must contain all border routers of the company :: Border routers lie in their own area.
+- It arises automatically with the number 0 on every router :: Nothing like this happens.
 = The number of the area does not matter for the backbone.
 
 %% bgp-sessions | BGP: Partners and Sessions | Who talks to whom, and how the conversation begins.
@@ -2550,7 +2568,7 @@ A ROA exists: 203.0.112.0/23, max length /23, AS 64500.
 = And whether 1 Gbit/s is sufficient for the whole load.
 
 %% redistribution | Redistribution and Protocol Choice | When worlds meet.
-== one-way-and-mutual | One-way and mutual redistribution | 12
+== one-way-and-mutual | One-way and mutual redistribution | 32
 @goals
 - Explain why redistribution is needed
 - Recognise the danger of feedback
@@ -2587,23 +2605,24 @@ The cause is that distances only compare trustworthiness and know nothing of ori
 After connecting two networks at two points, packets between two offices in Hamburg take the route via New York. The second border router preferred the OSPF route to its own neighbour building, which came from the first border router in New York. Everything “worked”, only 90 ms slower. Nobody searched for a fault because nothing was broken.
 @check
 ? What happens to routes redistributed into EIGRP without a metric?
-+ They are not imported (exception: connected and static)
-- They receive the metric 0
-- They receive the hop count
-- They become default routes
-= The seed metric is mandatory there.
++ They are not imported
+- They receive the metric 0 and always win :: EIGRP does not invent a value.
+- They keep the metric of the old protocol :: The scales do not fit together.
+- They all become default routes :: The prefix never changes.
+= The seed metric is mandatory there. Connected and static routes are an exception.
 ? Which variant should you examine first when connecting a small network?
-+ Import in one direction, default route in the other
-- Mutual redistribution at three points
-- No connection
-- A static route per host
++ Import one way, a default route the other
+- Mutual redistribution at two border routers for more reliability :: This is where feedback can arise.
+- A static route for each host on both sides of the border :: Nobody keeps that up to date.
+- Complete redistribution in both directions without filters :: Every mistake then reaches both networks.
 = No feedback is possible.
 ? Why is mutual redistribution at two points dangerous?
-+ A route can return to its origin through the second router
-- Two routers have the same MAC address
-- It doubles the bandwidth
-- OSPF permits only one ASBR
++ A route can return to its origin
+- OSPF permits only one border router per network :: It permits any number.
+- The two border routers would get the same router ID :: They keep their own.
+- Every packet would be sent through both routers :: Each packet takes one path.
 = Administrative distance knows no origin.
+@lab ospf-two-exits
 
 == tagging-and-choice | Filtering, tags and the choice of protocol | 12
 @goals
@@ -2656,22 +2675,22 @@ Often you can do without redistribution: run the new protocol **in parallel** on
 A company changes from EIGRP to OSPF without redistribution. For three weeks, OSPF runs alongside with distance 200, invisible. A script compares both results daily and finds two forgotten networks. On the evening in question, EIGRP’s distance is raised to 210 on all routers. The routes change their letter, no ping is lost. Two weeks later, EIGRP is removed.
 @check
 ? What does a route tag do in mutual redistribution?
-+ It marks the origin, so that the route is not returned
-- It increases the bandwidth
-- It encrypts the route
-- It shortens the AS path
++ It marks where a route came from
+- It gives the route a better metric at the other border :: A tag does not change the choice.
+- It protects the route against changes on the way :: A tag is no signature.
+- It deletes the route after a fixed time :: Tags know no time.
 = The second border refuses tagged routes.
 ? How can a migration avoid redistribution?
-+ Run both protocols in parallel with different distances and then swap
-- Switch everything off and on again
-- Only static routes
-- Two routers per PC
++ Run both protocols in parallel, then swap the distances
+- Switch off the old protocol everywhere and then enter the new one router by router :: The network would be down for that long.
+- Replace all dynamic routes by static ones for a year :: Nobody can maintain this.
+- Give both protocols the same distance from the start :: Then it is open which one is used.
 = The new protocol is checked before it is used.
 ? Which test most often reveals feedback?
 + Failure and recovery of a border router
-- A ping within one subnet
-- The colour of the LEDs
-- A restart of the PCs
+- A ping between two hosts in the same subnet :: It never reaches a router.
+- A look at the routing table right after the configuration :: The fault often only appears after a change.
+- A bandwidth test across the border :: It says nothing about origins.
 = On recovery, the order in which routes are learned changes.
 
 == challenge | Challenge: merge without loops | 12
@@ -2687,21 +2706,21 @@ O E2 10.41.7.0/24 [110/20] via 10.60.0.1   (towards X)
 @quiz
 ? Why does Y send packets for 10.41.7.0/24 into network O?
 + OSPF has 110, the external EIGRP route 170
-- EIGRP is switched off
-- The metric 20 is smaller
-- The prefix is longer
+- The metric 20 is smaller than any metric of EIGRP :: Metrics of different protocols are never compared.
+- The prefix in OSPF is longer than the one in EIGRP :: Both are /24.
+- EIGRP has been switched off on Y by the import :: Both keep running.
 = The lower distance wins, although the origin lies in E.
 ? Would 10.41.8.0/24, an internal EIGRP route, also be affected?
-+ No, internal EIGRP has 90 and beats OSPF
-- Yes, all routes
-- Yes, but only at X
-- Only with IPv6
++ No, internal EIGRP has 90
+- Yes, every route of network E takes the detour :: Only those with a distance above 110.
+- Yes, but only on X and not on Y :: Both have the same distances.
+- No, because 10.41.8.0/24 is not announced into O :: Without filters it is.
 = Hence only some destinations take the detour.
 ? What can happen if Y announces the route back into EIGRP?
-+ Routers in E can regard Y as the way to 10.41.7.0/24, and a loop forms
-- Nothing
-- The route becomes faster
-- Y becomes the DR
++ Routers in E take Y for the way there: a loop
+- The route reaches its destination faster than before :: Nothing gets shorter.
+- X and Y lose their neighbourship in both protocols :: Neighbours do not depend on routes.
+- Nothing, as EIGRP recognises its own routes :: Without a tag it does not.
 = The feedback is complete.
 ?order Put the measures in a sensible order.
 + Set tags on import at both border routers
@@ -2711,97 +2730,613 @@ O E2 10.41.7.0/24 [110/20] via 10.60.0.1   (towards X)
 + Plan the end of the redistribution
 = First prevent the circle, then prove it, then dismantle the bridge.
 ? What do you additionally filter?
-+ From O to E only 10.60.0.0/14, from E to O only 10.40.0.0/14
-- All routes
-- Only the default route in both directions
-- Nothing
++ Each direction passes only the address block of its own network
+- Only the default route, in both directions, as it covers all other networks anyway :: The specific wrong routes would still pass.
+- All routes with a metric above 100 :: The metric says nothing about the origin.
+- Nothing, the tags are sufficient in every case :: They do not help against a wrongly entered prefix.
 = A wrong prefix then does not cross the boundary at all.
+
+%% fast-convergence | Fast Recovery | From forty seconds to a fraction of a second.
+== bfd-and-timers | Noticing it in time: BFD and timers | 13
+@goals
+- Calculate how long an interruption lasts
+- Use BFD where the interface does not go down
+- Choose values that do not raise false alarms
+@terms
+- BFD: Bidirectional Forwarding Detection, small control packets at short intervals
+- Multiplier: number of missing packets after which the neighbour counts as lost
+- False alarm: a working link is reported as failed
+@theory
+### Where the seconds go
+You know the four phases: detect, announce, calculate, install. Put in numbers and you see at once which of them is worth the effort.
+
+::outage detect=hello dead=40 | Change how the failure is noticed, and look at the bar.
+
+| What the router sees | Time to detect |
+|---|---|
+| Its own interface goes down | about 20 ms |
+| Nothing but missing hellos, OSPF default | 40 s |
+| The same with BGP, hold time 180 s | up to 180 s |
+| BFD with 50 ms × 3 | 150 ms |
+
+So first of all: connect routers **directly** wherever possible. A switch or a media converter in between hides the failure from the other side.
+### One watchman for all
+Why not simply set OSPF hellos to one second? You can, and then the dead interval is 4 seconds. But hellos are handled by the main processor. With 200 neighbours and several protocols, it is mainly busy with greetings, and when it is overloaded it loses healthy neighbours.
+
+**BFD** is made for exactly this purpose: tiny packets (UDP port 3784), on good devices answered by the interface hardware itself. OSPF, BGP and static routes all subscribe to one BFD session and are informed immediately.
+
+```
+interface g0/1
+ bfd interval 50 min_rx 50 multiplier 3
+router ospf 1
+ bfd all-interfaces
+router bgp 64500
+ neighbor 198.51.100.1 fall-over bfd
+```
+
+Detection time = interval × multiplier. Both sides negotiate: the slower one sets the pace.
+### Fast, but not nervous
+A detection time of 150 ms means: every disturbance of 150 ms is a failure. On a radio link or a busy Internet tunnel this happens daily. Each false alarm moves the whole traffic twice.
+
+| Link | Sensible start |
+|---|---|
+| Fibre in the building or city | 50–100 ms × 3 |
+| Provider line | 300 ms × 3 |
+| Radio, tunnel over the Internet | 1 s × 3 to 5 |
+
+Routers also protect themselves: after the first change they calculate at once, after further ones they wait longer and longer (*SPF throttling*). This keeps a flapping link from paralysing the network. Report quickly that something has **failed**, and take your time to believe that it is **back**.
+@example 50 ms on a radio link
+After a course, an administrator sets BFD to 50 ms × 3 everywhere. In the building it is perfect. The radio link to the harbour, however, now “fails” eleven times a day, always for two seconds, mostly when it rains. Before, nobody had noticed these short gaps. With 500 ms × 4, the link is declared dead after two seconds of silence: twenty times faster than before, and quiet on rainy days.
+@check
+?input BFD interval 300 ms, multiplier 3. After how many milliseconds is the failure detected?
++ 900
+= 300 × 3.
+? Two routers are connected through a provider switch. The line behind the switch is cut. What does the near router see?
++ Its interface stays up, only messages are missing
+- Its interface goes down after a few milliseconds :: Its own cable to the switch is intact.
+- An ICMP message reports the cut line :: A switch sends nothing of the kind.
+- The switch withdraws the OSPF route :: It does not speak OSPF.
+= This is exactly the case for BFD.
+? Why BFD rather than OSPF hellos every 50 ms?
++ One light session serves all protocols and can run in hardware
+- BFD finds a new path by itself, without waiting for OSPF :: It only reports. OSPF looks for the path.
+- OSPF hellos may not be sent more often than once in 10 seconds :: 10 seconds is only the default.
+- BFD needs no configuration on the other side :: Both ends have to take part.
+= Detecting is a task of its own.
+? A radio link has gaps of 200 ms several times a day. Which setting fits?
++ 500 ms × 3
+- 50 ms × 3 :: 150 ms is shorter than the gaps: several false alarms a day.
+- 10 ms × 3 :: This would be even more nervous.
+- No BFD at all :: Then you would be back at 40 seconds.
+= Clearly longer than the normal gaps, and still far below 40 seconds.
+@practice Shorten the interruption | outage detect=hello dead=40 prefixes=500
+The tool starts with the OSPF defaults. Change only what the question names.
+?input Switch to BFD with 50 ms and 3 missing packets. How many milliseconds does the interruption last?
++ 350
+= 150 to detect, and 200 for the other three phases.
+? Now “The interface goes down” and 100,000 prefixes. Which phase is the longest?
++ Install
+- Detect :: At 20 ms it is now the shortest.
+- Calculate :: It depends on the map, not on the prefixes.
+- Announce
+= 20 seconds only for writing. With full Internet tables, this is the real brake.
+? Tick “A spare path is calculated in advance” in this state. What is left?
++ 30 ms
+- 120 ms :: Announcing and calculating are no longer needed before switching.
+- 10 s :: The number of prefixes no longer plays a role.
+= The next lesson is about how this works.
+
+== spare-paths | The spare path in the drawer | 31
+@goals
+- Check with one inequality whether a neighbour is a safe detour
+- Explain where such a neighbour is missing
+- Separate graceful restart from a real failure
+@terms
+- LFA: loop-free alternate, neighbour that leads to the destination without coming back
+- FRR: fast reroute, switching to a prepared path without waiting for the protocol
+- TI-LFA: LFA that builds a detour with segment routing where no neighbour fits
+- Graceful restart: neighbours keep forwarding while the control software restarts
+@theory
+### Equal paths are the best reserve
+If there are two paths with the same cost, both are already in the forwarding table. If one fails, the other simply carries on. There is nothing to announce or to calculate first. So when you design a network, prefer **two equal lines** to one fast and one slow line.
+### Which neighbour does not send it back?
+With unequal paths, R could send packets to another neighbour N at once. But N has not heard of the failure yet. If N’s best path leads through R, the packet comes straight back: a loop.
+
+R has the map, so it can calculate for its neighbours as well. N is safe if:
+
+```
+distance(N → destination)  <  distance(N → R) + distance(R → destination)
+```
+
+In words: N’s own way is shorter than the detour through R. This is the idea of the feasible successor in EIGRP, but calculated from the map.
+
+Example with the five routers: A reaches D with cost 8 through C. Is B a safe spare? B → D costs 5. B → A → D would cost 3 + 8 = 11. 5 < 11: yes. If C fails, A sends to B immediately.
+
+```
+router ospf 1
+ fast-reroute per-prefix enable prefix-priority low
+```
+### When no neighbour fits
+In a ring of four equal links R–N–X–D–R, the link R–D fails. N → D costs 2. N → R → D also costs 2. 2 is *not* smaller than 2: N may send the packet back. Rings are the classic gap.
+
+**TI-LFA** closes it. R gives the packet a short list of stations to take along: “first to X, then on”. N follows the list and does not decide itself. This requires segment routing in the network.
+### When only the software restarts
+A router consists of two parts: the control software that calculates, and the hardware that forwards. During an update only the first one is away for a minute. The hardware could continue, but the neighbours notice missing hellos and route around it.
+
+With **graceful restart** the router announces: “I am restarting, please keep my routes for 120 seconds.” The neighbours help and keep quiet. If it does not return in time, they calculate as usual.
+
+| Situation | What you want |
+|---|---|---|
+| Link or device broken | switch over as fast as possible: BFD, LFA |
+| Planned software update | do *not* switch over: graceful restart |
+
+The two contradict each other if BFD runs in the restarting software itself: it falls silent and raises the alarm. So check that BFD runs in the hardware.
+@example The ring that had no reserve
+A city network consists of a ring of six routers. BFD detects failures in 150 ms, LFA is switched on, and yet the test shows gaps of 800 ms for half of the destinations. The command `show ip ospf fast-reroute` explains it: no spare path for exactly these prefixes. They lie on the far side of the ring. Two additional links across the ring give every router a safe neighbour, and the gap falls below 200 ms everywhere.
+@check
+? R reaches D with cost 10. Neighbour N reaches D with cost 7, and R with cost 2. Is N a safe spare?
++ Yes, 7 is smaller than 2 + 10
+- No, 7 is larger than 2 :: Compare with the whole way through R.
+- No, 2 + 7 is smaller than 10 :: This would mean that N is even the better path. It does not make it unsafe.
+- Only if N runs BFD as well :: BFD is for detecting, not for choosing.
+= N’s own way is shorter than the one through R.
+? Why does a ring of equal links often have no LFA?
++ The neighbour’s best way may lead back through the router
+- There is only one path in a ring to each destination :: There are two, one in each direction.
+- OSPF does not permit rings in an area :: Rings are quite normal.
+- Equal links have no cost :: They have the same cost.
+= The inequality requires “smaller”, not “equal”.
+?sort What helps in which situation?
++ Broken link: BFD; loop-free alternate; two equal lines
++ Planned software update: graceful restart
+= Switch quickly in one case, stay calm in the other.
+? What is the advantage of two lines with equal cost?
++ Both are in use, and the second one is ready at once
+- The failure of one of them goes undetected :: It must still be detected, but nothing has to be calculated.
+- OSPF needs no hellos on the second one :: Every link has its own neighbour.
+- Each packet is sent over both :: Traffic is divided, not doubled.
+= No other reserve is simpler.
+@lab ospf-backup-line
+
+== challenge | Challenge: one second for the hospital | 11
+@text
+A hospital requires that no failure of a line interrupts phone calls for more than **one second**. The network runs OSPF with default timers, 800 prefixes, 4 routers in a row at most. Your measurements: passing on 10 ms per router, calculating 60 ms, writing 0.2 ms per prefix.
+
+| Line | Properties |
+|---|---|
+| L1 | fibre in the building, router to router |
+| L2 | fibre through a provider switch, steady |
+| L3 | radio to the ambulance station, gaps up to 250 ms |
+@quiz
+?input How many milliseconds do announcing, calculating and installing take together?
++ 260
+= 4 × 10 + 60 + 800 × 0.2.
+? Which lines fail the requirement with the present settings?
++ L2 and L3
+- L1, L2 and L3 :: On L1 the interface goes down at once.
+- L3 only :: On L2 the switch hides the failure.
+- L1 only :: There detection takes only milliseconds.
+= Without a falling interface, 40 seconds pass.
+?input What is the longest detection time in milliseconds that L2 may have?
++ 740
+= 1000 − 260.
+? Which BFD setting do you choose for L3?
++ 200 ms × 3
+- 50 ms × 3 :: 150 ms is shorter than the normal gaps.
+- 300 ms × 3 :: 900 + 260 exceeds the second.
+- 80 ms × 3 :: 240 ms is still shorter than gaps of 250 ms.
+= 600 ms is longer than the gaps, and 600 + 260 stays below a second.
+? The software of a core router is to be updated during operation. What do you check beforehand?
++ Whether the neighbours support graceful restart
+- Whether the hello interval is set to one second :: This would make the neighbours react even sooner.
+- Whether BFD runs in the software of the router :: Then it would raise a false alarm.
+- Whether all its routes are static :: This is not necessary.
+= They have to keep the routes while it is away.
+
+%% multicast-routing | Multicast Routing | One stream, many receivers, many routers.
+== from-igmp-to-trees | From the group to the tree | 13
+@goals
+- Explain why multicast routing turns the usual question round
+- Count the copies on each link
+- Distinguish shared and shortest-path trees
+@terms
+- Group: address from 224.0.0.0/4 that stands for all interested receivers
+- IGMP: hosts tell their router which groups they want
+- PIM: Protocol Independent Multicast, routers tell each other where a stream is wanted
+- (S,G): stream from one source S to the group G; `(*,G)`: from any source
+@theory
+### 400 televisions, one film
+A camera sends 8 Mbit/s. With unicast, 400 receivers need 400 streams: 3.2 Gbit/s leave the source, although it is the same picture each time. With **multicast** the source sends *once*, to a group address such as 239.1.1.5. The **routers** make copies, as late as possible, only where the ways part.
+
+You already know the first and the last metre: a host joins with **IGMP**, and the switch notes the port. What is missing is the part between the routers.
+### The question is turned round
+| | Unicast routing | Multicast routing |
+|---|---|---|
+| The address says | where the packet should go | which programme it is |
+| The router asks | Where is the destination? | Where does the source lie, and who wants it? |
+| Direction in which the path is built | from source to destination | from the receivers back to the source |
+| Table entry | prefix → one next hop | group → one entrance, several exits |
+
+If someone wants a group, their router asks the next one towards the source: “Please send it to me.” This one asks the next. From all the requests together a **tree** grows. If nobody is interested any more, the branch is cut off.
+
+The protocol for this is **PIM**. “Protocol independent” means: it does not look for paths itself, but uses the existing routing table, no matter whether it comes from OSPF, IS-IS or static routes.
+### Two trees
+How does a receiver’s router know where the source is, if it only knows the group? There are two answers:
+
+- **Shared tree** `(*,G)`: everyone agrees on a meeting point, the **rendezvous point** (RP). Sources send there, receivers fetch it there. Simple, but often a detour.
+- **Shortest-path tree (S,G)**: the receiver’s router knows the source and builds the tree directly towards it. Short, but an entry of its own for each source.
+
+::mtree tree=shared receivers=R4,R5 | Compare the three kinds of delivery, and add the receiver R6.
+@example The Monday address
+Every Monday a managing director speaks live to 1,200 employees at 30 sites. With 4 Mbit/s each, the line of headquarters (1 Gbit/s) is full after 250 viewers; the picture freezes, and so does the order system. After introducing multicast within the company network, headquarters sends 4 Mbit/s once. Every site receives one copy, no matter whether three or ninety people are watching.
+@check
+? Who duplicates the packets in multicast?
++ The routers where the ways part
+- The source, one copy per receiver :: This would be unicast.
+- The rendezvous point, one copy per receiver :: It only sends one copy per branch of the tree.
+- The first switch, to all ports of the network :: This would be a broadcast.
+= As late as possible, so that each link carries one copy.
+?match Who talks to whom?
++ IGMP -> host and router
++ PIM -> router and router
++ OSPF -> delivers the paths that PIM uses
+= Each has its own section of the way.
+? In which direction is the tree built?
++ From the receivers towards the source
+- From the source to all routers :: Then everyone would get it, whether they want it or not.
+- From the router with the highest ID outwards :: The ID does not matter here.
+- In both directions at the same time :: The requests go one way, the stream the other.
+= A branch only arises where someone has asked.
+? What does `(*,G)` mean?
++ The group G, whatever the source
+- All groups of a source :: The group is fixed, the source is open.
+- The group G at all routers :: Only routers on the tree have the entry.
+- An entry with an error :: It is quite normal.
+= The star stands for “any source”.
+@practice Count the copies | mtree tree=unicast receivers=R4,R5,R6
+Receivers sit behind R4, R5 and R6. Compare the three kinds of delivery.
+?input How many copies travel over all links together with unicast?
++ 7
+= 2 + 2 + 3: each receiver pays for its whole way.
+? Which kind of delivery needs the fewest copies here?
++ The shared tree with 4
+- The shortest-path tree with 5 :: It has the shorter ways, but uses one more link.
+- Both trees need the same number :: Switch between them and compare.
+= Fewer copies, but longer ways: R4 lies 3 links away instead of 2.
+? Remove the receiver behind R5. Which tree needs fewer copies now?
++ The shortest-path tree, 3 against 4
+- The shared tree, 3 against 4 :: It still has to go through the RP.
+- Both need 4 :: Look at the shortest-path tree once more.
+= The detour through the RP no longer pays off.
+
+== pim-sparse-mode | PIM sparse mode step by step | 14
+@goals
+- Follow a stream from the first packet to the shortest path
+- Explain what the rendezvous point does and what happens if it fails
+- Decide when source-specific multicast is the simpler choice
+@terms
+- Rendezvous point (RP): router at which sources and receivers find each other
+- Join / prune: request for a stream, and its cancellation
+- Register: unicast packet in which the first router reports a source to the RP
+- SSM: source-specific multicast, the receiver names the source itself
+@theory
+### Nobody gets what they have not ordered
+*Sparse* mode assumes that only a few want the stream. So nothing flows until someone asks.
+
+::seq id=pim | Play the sequence to the end, then switch the RP off.
+
+| Step | What happens |
+|---|---|
+| 1 | A television joins 239.1.1.5 with IGMP |
+| 2 | Its router sends **join** `(*,G)` towards the RP, hop by hop |
+| 3 | A source begins. Its router packs the packets into **register** messages to the RP |
+| 4 | The RP sends the stream down the shared tree, and joins (S,G) towards the source |
+| 5 | When the stream arrives there directly, the RP answers with **register-stop** |
+| 6 | The receiver’s router now knows S, joins (S,G) directly and leaves the detour |
+
+Step 6 is called *switchover to the shortest-path tree*. Many routers do it after the very first packet. So the RP is mainly a **dating agency**: once the two know each other, they no longer need it.
+### Everyone must know the same RP
+| Method | Idea | Suitable for |
+|---|---|---|
+| Static | `ip pim rp-address 10.255.0.3` on every router | small networks, clear |
+| BSR | candidates introduce themselves, and an elected router distributes the list | larger networks |
+| Anycast RP | two routers with the *same* RP address, kept in step | when the RP must not fail |
+
+If the RP fails, existing streams on the shortest path usually continue. But **new** pairs no longer find each other. This makes the fault treacherous: some see the picture and others do not.
+
+If one router knows another RP address than the rest, its receivers wait at the wrong meeting point.
+### Without an agency: SSM
+With television and cameras the receiver usually knows the source from the start, for example from a programme list. Then **IGMPv3** can order it directly: “239.1.1.5, but only from 10.1.0.10.” The router sends join (S,G) straight away. There is no RP, no register and no switchover, and no stranger can send into the group. The range 232.0.0.0/8 is reserved for this.
+
+For *one source, many receivers*, choose SSM if the devices support it. You need the RP for groups in which anybody may send.
+@example Monday fine, Tuesday dark
+In a congress centre, 60 screens show the programme. On Monday evening the RP router is restarted because of an update and comes up without its RP address on the loopback. All 60 screens carry on, and nobody notices. On Tuesday morning the cleaning staff switch on the screens of hall 4: they stay black, while hall 3 next door works. The technician compares `show ip mroute`: hall 3 has an old (S,G) entry, hall 4 only a `(*,G)` without an incoming interface. The loopback is configured, and ten seconds later the picture is there.
+@check
+?order Put the steps in order.
++ The receiver joins with IGMP
++ Its router joins `(*,G)` towards the RP
++ The source’s router registers the source with the RP
++ The stream arrives through the RP
++ The receiver’s router joins (S,G) directly
+= First get to know each other, then take the short way.
+? The RP has failed. What do you observe?
++ Running streams continue, new receivers get nothing
+- All streams stop at the same moment :: After the switchover they no longer pass through the RP.
+- Nothing, the next router takes over by itself :: Only if you have planned this, for example with anycast RP.
+- Unicast traffic stops as well :: It has nothing to do with the RP.
+= This is why the fault is often noticed only hours later.
+? Why does the first router send register messages by unicast?
++ There is no tree from the source to the RP yet
+- Multicast packets may not be larger than 512 bytes :: There is no such limit.
+- The RP does not understand multicast :: It is the centre of the shared tree.
+- The receivers have asked for it :: They know nothing of the source.
+= As soon as the tree stands, a register-stop follows.
+? A company has 20 cameras and a fixed control room. All devices support IGMPv3. What is the simplest design?
++ SSM without a rendezvous point
+- Sparse mode with two RPs kept in step :: It works, but solves a problem you do not have.
+- One unicast stream per camera and screen :: With many screens the load multiplies.
+- Broadcast in a VLAN across all sites :: Then every device would receive all 20 streams.
+= The sources are known, so nobody has to introduce them.
+@practice Follow the two paths | seq id=pim
+Play both settings completely.
+? With a working RP: which message ends the detour for the television’s router?
++ Join (S,G) directly towards the source
+- Register-stop from the RP :: It ends the packing at the source’s router.
+- The membership report of the television :: This starts the whole thing.
+= After that, a prune cancels the copy from the RP.
+? With the RP switched off: where does the chain break first?
++ The join towards the RP is not answered
+- The television can no longer send IGMP :: The LAN is not affected.
+- The source stops sending :: It does not know whether anyone is listening.
+= Source and receiver are both there, but nobody introduces them.
+
+== rpf-and-faults | Reverse path check and faults | 13
+@goals
+- Apply the reverse path check to an incoming packet
+- Read an entry of the multicast routing table
+- Find the broken link of the chain from the receiver to the source
+@terms
+- RPF: reverse path forwarding, accept a stream only from the direction in which its source lies
+- Incoming interface: the one entrance of a stream
+- Outgoing interface list: all exits to which copies are sent
+@theory
+### Is the sender in the right direction?
+A looping unicast packet dies after its TTL. A looping multicast packet would be *multiplied* in every round. So routers are strict: for each packet they look up the **source** address in the routing table.
+
+| Packet from 10.1.0.10 arrives on | Route to 10.1.0.0/24 points to | Result |
+|---|---|---|
+| g0/1 | g0/1 | accept, copy to all exits |
+| g0/2 | g0/1 | **discard**: RPF failure |
+
+So multicast depends on unicast routing. If you change an OSPF cost, the tree moves as well. And where the way there and the way back differ, streams fail although every ping works.
+
+Typical cause: a link runs OSPF, but PIM was forgotten on it. Unicast takes this link, so the RPF check points to it, but no stream ever arrives there.
+### One entry, read from top to bottom
+```
+R4# show ip mroute 239.1.1.5
+(10.1.0.10, 239.1.1.5), 00:12:41/00:02:48, flags: T
+  Incoming interface: g0/1, RPF nbr 10.0.24.1
+  Outgoing interface list:
+    vlan30, Forward, 00:12:41/stopped
+```
+
+| Line | Question |
+|---|---|
+| (S, G) | Is the source right? Does it exist at all? |
+| flags: T | The stream is really flowing on the shortest path |
+| Incoming interface | `Null` and RPF neighbour 0.0.0.0 = no way to the source or RP |
+| Outgoing interface list | `Null` = nobody here has asked for it |
+### From the receiver to the source
+The tree grows from the receiver, and so you also search in this direction:
+
+1. **Receiver and its router**: `show ip igmp groups`. Is the group listed on the right VLAN?
+2. **Neighbours**: `show ip pim neighbor`. Is there a neighbour on *every* link towards the source?
+3. **Direction**: `show ip rpf 10.1.0.10`. Does it point to a link with PIM?
+4. **Meeting point**: `show ip pim rp mapping`. The same RP everywhere?
+5. **Source**: Does it send? With which TTL? Many programs use **TTL 1** by default: the stream works in its own subnet and dies at the first router.
+@example The camera that only its neighbours could see
+A new camera is visible from PCs in the same VLAN, but not from the control room three routers away. The technician checks the chain from the control room: IGMP is right, PIM neighbours are complete, RPF points in the right direction, and the RP is the same. At the camera’s router `show ip mroute` has no entry for this source. A capture at the camera shows the reason: TTL 1. The setting is called “network range” in the camera’s menu, and was set to “local”. With 16, the picture appears.
+@check
+? A stream from 10.1.0.10 arrives on g0/2. The route to 10.1.0.0/24 points to g0/1. What does the router do?
++ It discards the packets
+- It forwards them and corrects the route :: Streams never change the routing table.
+- It sends them back out of g0/1 :: This would be the beginning of a loop.
+- It accepts them, as the group has been ordered :: The direction is checked first.
+= The entrance does not fit the direction of the source.
+? The outgoing interface list says `Null`. What does this mean?
++ No receiver has asked for the group here
+- The router does not know the source :: Then there would be no (S,G) entry.
+- The RP has failed :: This would be seen at the incoming interface of a `(*,G)`.
+- The RPF check has failed :: This concerns the entrance.
+= Look at IGMP, or at the join from the next router.
+? A stream works in the source’s subnet but not beyond it. All routers are fine. What do you suspect?
++ The source sends with TTL 1
+- The group address is already used by a PC :: Groups are not assigned to PCs.
+- The source has no default gateway :: It sends to a group, not to a remote host.
+- IGMP snooping is active on the switch :: Then the subnet itself would be affected first.
+= The first router lowers the TTL to 0 and discards the packet.
+?order In which order do you search for the fault?
++ Is the group listed at the receiver’s router?
++ Are there PIM neighbours on every link?
++ Does RPF point to one of these links?
++ Do all know the same RP?
++ Does the source send with a sufficient TTL?
+= Along the tree, from the leaves to the root.
+
+== challenge | Challenge: dark screens in hall 4 | 12
+@text
+A trade fair shows a stream from 10.1.0.10 in group 239.1.1.5 (6 Mbit/s). The source is at R1. R1–R2–R4 and R1–R3–R4 are the two ways to hall 4, whose screens are in VLAN 40 at R4. The RP is R3 (10.255.0.3). Hall 3 at R3 has a picture, hall 4 has none. Ping from hall 4 to 10.1.0.10 works.
+
+```
+R4# show ip igmp groups
+239.1.1.5   Vlan40   00:08:10   last reporter 10.4.0.21
+R4# show ip pim neighbor
+10.0.34.1   g0/3     (R3)
+R4# show ip rpf 10.1.0.10
+RPF interface: g0/2   RPF neighbor: 10.0.24.1 (R2)
+R4# show ip mroute 239.1.1.5
+(10.1.0.10, 239.1.1.5)  Incoming interface: g0/2   Outgoing: Vlan40
+```
+@quiz
+? What can you rule out after the first output?
++ That the screens have not ordered the group
+- That the source is switched off :: The report comes from the receiver and says nothing about the source.
+- That a PIM neighbour is missing :: The next output is about this.
+- That the RP is wrong :: It is not mentioned here.
+= IGMP is right: the first link of the chain holds.
+? What is the cause?
++ RPF points to R2, but there is no PIM neighbour there
+- R3 is not permitted to be RP and transit router at once :: This is quite common.
+- The source is too far away for the TTL of the stream :: Nothing in the output points to this.
+- VLAN 40 is missing in the outgoing list :: It is listed.
+= OSPF uses the link R4–R2, but PIM was forgotten on it.
+? What is the best correction?
++ Enable PIM on both ends of the link R2–R4
+- Raise the OSPF cost so that all traffic uses R3 :: It works, but leaves the trap for the next failure.
+- Make R4 the rendezvous point of the group :: The RPF check towards the source would still fail.
+- Switch off the RPF check on R4 for this group :: It protects the network from multiplying loops.
+= Rule: PIM on every link on which the IGP runs.
+?input Hall 4 has 50 screens. How many Mbit/s does the link to R4 carry after the correction?
++ 6
+= One copy, however many screens there are.
+? Next year, all screens and the source will support IGMPv3. What could you drop?
++ The rendezvous point, by using SSM
+- PIM between the routers, by using IGMP only :: IGMP ends at the first router.
+- OSPF, as the sources are known :: PIM needs the unicast routes.
+- IGMP snooping on the switches :: Then each stream would flood the whole VLAN.
+= The screens then name the source themselves.
 
 %% exam | Routing Protocols: final assessment
 ? Which protocol gives every router a complete map of its area?
 + OSPF
-- RIP
-- BGP
-- EIGRP
+- RIP :: It only knows distances.
+- BGP :: It knows the list of AS, not the map.
+- EIGRP :: It knows what its neighbours report.
 = Link state.
 ? What limits RIP to 15 hops?
 + The metric 16 means unreachable
-- The TTL
-- UDP
-- The number of interfaces
+- The TTL of its packets starts at 15 :: Updates only go to the direct neighbour.
+- UDP does not permit more than 15 stations :: UDP knows no stations.
+- A router has at most 15 interfaces :: The number of interfaces is not limited by RIP.
 = A small infinity shortens the counting.
 ? EIGRP: FD 5,000. Neighbour Y reports 4,900, total 9,000. Is Y a feasible successor?
 + Yes, 4,900 < 5,000
-- No, because 9,000 is too high
-- No, only the successor may report less
-- Only if Y is a stub
+- No, its total of 9,000 is larger than the FD :: The total does not count here.
+- No, only the successor may report less than the FD :: Every neighbour may do so.
+- Yes, but only if Y is configured as a stub :: Stub limits queries.
 = The reported distance counts.
 ? Which phase of convergence does BFD shorten?
 + Detection
-- Calculation
-- Flooding
-- Installation
+- Calculation :: SPF takes the same time.
+- Flooding :: The LSAs travel as before.
+- Installation :: This depends on the number of prefixes.
 = Often the longest one.
 ? Which parameter does not have to match for OSPF neighbours?
 + Process number
-- Area
-- Hello interval
-- Subnet mask
+- Area number :: Otherwise the hello is discarded.
+- Hello interval :: It is compared in the hello.
+- Subnet mask :: It must match on Ethernet.
 = It is only of local significance.
 ?input Reference bandwidth 100,000 Mbit/s, link 10 Gbit/s. OSPF cost?
 + 10
 = 100,000 / 10,000.
 ? Links: A–B 10, B–D 10, A–C 5, C–D 20. Which cost does A have to D?
 + 20
-- 25
-- 15
-- 30
+- 25 :: This is the path via C.
+- 15 :: No path has this sum.
+- 10 :: This is only the distance to B.
 = Via B: 10 + 10; via C: 25.
 ? A neighbour hangs in ExStart. Most probable cause?
 + Different MTU
-- Different area
-- Wrong password
-- Passive interface
+- Different area number :: Then no neighbour would appear at all.
+- Wrong password :: Then the hellos would already be discarded.
+- Passive interface :: Then no hello would be sent.
 = Hellos pass, the tables of contents do not.
 ? Which area type accepts neither type 3 nor type 5?
 + Totally stubby
-- Stub
-- NSSA
-- Backbone
+- Stub :: It still receives type 3.
+- NSSA :: It receives type 3 and creates type 7.
+- Backbone :: It accepts both.
 = Only a default route.
 ? Which LSA type announces networks from another area?
 + 3
-- 1
-- 5
-- 7
+- 1 :: Each router describes its own links with it.
+- 5 :: For networks from outside OSPF.
+- 7 :: For external networks inside an NSSA.
 = Created by the ABR.
 ? What is special about IS-IS?
-+ It runs directly on layer 2 and carries IPv4 and IPv6
-- It uses TCP 179
-- It only knows hop counts
-- It works only with Cisco
++ It runs directly on layer 2
+- It opens a TCP session on port 179 :: That is BGP.
+- It uses the hop count as its metric :: That is RIP.
+- It works only between devices of one manufacturer :: It is an open standard.
 = Therefore it cannot be reached via IP.
 ? In BGP, path A has local pref 300 and 6 AS in the path; path B local pref 100 and 1 AS. Which is chosen?
 + A
-- B
-- Both
-- The path with the lower MED
+- B :: The path length only counts if the local preference is equal.
+- Both, divided equally :: BGP chooses one best path.
+- The path with the lower MED :: MED comes much later.
 = Local preference is compared first.
 ? show bgp summary shows “Idle”. What does it mean?
 + No session is established
-- The neighbour is waiting for traffic
-- All prefixes were received
-- The neighbour is a backup
+- The session is up, but there is no traffic :: BGP does not watch the traffic.
+- All prefixes were received, nothing is pending :: Then a number would stand there.
+- The neighbour is kept as a backup :: There is no such state.
 = Only a number means an established session.
 ? A ROA permits AS 64500 for 203.0.112.0/23, max length /23. AS 64500 announces 203.0.113.0/24. Result?
 + Invalid
-- Valid
-- NotFound
-- Accepted since the AS matches
+- Valid :: The AS fits, but the length does not.
+- NotFound :: There is a ROA that covers the prefix.
+- Valid at the neighbour, Invalid elsewhere :: The result is the same everywhere.
 = The prefix is longer than permitted.
 ? How do you prevent route feedback between two protocols?
-+ Tag routes on import and refuse them at the other border
-- Increase the TTL
-- Use the same metric
-- Restart both routers
++ Tag on import, refuse tagged routes at the other border
+- Give the imported routes the same metric on both border routers :: The circle remains.
+- Increase the TTL of all packets that cross the border :: This only lets them circle longer.
+- Restart both border routers one after the other :: Feedback often arises exactly then.
 = Each route crosses the boundary only once.
+
+? Two routers with a /30 between them use the network type broadcast. What do you gain with point-to-point?
++ No DR election and no type 2 LSA
+- Twice the bandwidth between the two routers :: The link stays the same.
+- The dead interval falls from 40 to 4 seconds :: Both types use 10 and 40 seconds.
+- Different MTU values no longer matter :: They are still compared.
+= Two routers need no spokesman.
+? A BGP neighbour switches between Connect and Active. What do you check first?
++ Whether TCP port 179 gets through
+- Whether the prefix list is too strict :: It only acts in an established session.
+- Whether the local preference is the same on both sides :: It is never sent to another AS.
+- Whether the neighbour has too many routes :: They only come after the session is up.
+= Active means: still trying to open the connection.
+? An inner router knows a route by iBGP but does not use it. The next hop is the address of the provider. What helps?
++ `next-hop-self` on the border router
+- A higher local preference on the inner router :: An unreachable next hop rules the path out before.
+- A longer hold time for the iBGP session :: The session is fine.
+- A second route reflector next to the first one :: It would pass on the same next hop.
+= Otherwise the inner routers have no way to this address.
+? A company with two providers suddenly carries foreign traffic. What was missing?
++ An export filter for its own prefixes
+- A maximum number of prefixes at the entrance :: It limits what you receive.
+- A ROA for its own address block :: It protects your prefixes, not those of others.
+- A password for both BGP sessions :: The sessions were genuine.
+= It had announced the routes of one provider to the other: a route leak.
+?input BFD runs with 100 ms and multiplier 4. After how many milliseconds is a silent neighbour reported?
++ 400
+= 100 × 4.
+? R reaches D with cost 6. Neighbour N reaches D with cost 9 and R with cost 3. Is N a loop-free alternate?
++ No, 9 is not smaller than 3 + 6
+- Yes, 9 is equal to 3 + 6, and that is sufficient :: The condition requires “smaller”.
+- Yes, because N has its own way to D :: The way may lead through R.
+- No, because 9 is larger than 6 :: This alone would not be a reason.
+= N might send the packet straight back.
+? What is the rendezvous point for?
++ Sources and receivers find each other there
+- It makes one copy for each receiver in the network :: Copies arise where the ways part.
+- It assigns group addresses to the sources :: Groups are chosen by the administrator.
+- It replaces IGMP in the receivers’ LAN :: Hosts still join with IGMP.
+= After that, the stream usually takes the shortest path.
+? Ping to the source works, but the multicast stream is discarded with an RPF failure. What is a typical cause?
++ PIM is missing on a link that OSPF uses
+- The group address lies in the wrong subnet :: Groups do not belong to a subnet.
+- The source has sent with a TTL of 255 :: A large TTL does no harm here.
+- IGMP snooping is active on the last switch :: The router discards it, not the switch.
+= The stream arrives from another direction than the route to the source points to.
