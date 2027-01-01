@@ -3,6 +3,8 @@ import { fmtIp, maskOf, parseIp } from '../ip.ts'
 import { isHost, isRouter } from './build.ts'
 import { ospfNeighbors } from './control.ts'
 import type { Net } from './engine.ts'
+import { parse6, short6 } from '../ip6.ts'
+import { isV6 } from './six.ts'
 import type { Device, OpResult } from './types.ts'
 
 export interface TermResult { out: string[]; op?: OpResult; clear?: boolean }
@@ -15,16 +17,22 @@ const SW = ['show mac address-table', 'show vlan brief', 'show interfaces status
 export const promptOf = (d: Device) => (!isHost(d) ? `${d.name}#` : d.os === 'windows' ? 'C:\\>' : `student@${d.name.toLowerCase()}:~$`)
 export const commandsOf = (d: Device) => (d.type === 'switch' || d.type === 'ap' ? SW : isRouter(d) ? IOS : d.os === 'windows' ? WIN : LIN)
 
+const V6WIN = ['netsh interface ipv6 show neighbors'], V6LIN = ['ip -6 addr', 'ip -6 route', 'ip -6 neigh'], V6IOS = ['show ipv6 route', 'show ipv6 interface brief', 'show ipv6 neighbors']
+const v6Commands = (net: Net, d: Device) => (!net.six.active || d.type === 'switch' || d.type === 'ap' ? [] : isRouter(d) ? V6IOS : d.os === 'windows' ? V6WIN : V6LIN)
+const zone = (net: Net, d: Device) => d.ifaces.flatMap((i) => net.six.addrs(d, i).map((a) => ({ i, a, ip: short6(a.ip), ll: (a.ip[0] & 0xffc0) === 0xfe80 })))
+const neighbours = (net: Net, d: Device) => [...net.six.neigh.get(d.id) ?? []]
+
 export function exec(net: Net, devId: string, line: string): TermResult {
   const d = net.device(devId)!, argv = line.trim().split(/\s+/), cmd = argv[0]?.toLowerCase() ?? '', a = argv.slice(1), win = d.os === 'windows'
   if (!cmd) return { out: [] }
-  const known = commandsOf(d)
+  const known = [...commandsOf(d), ...v6Commands(net, d)]
   const unknown = { out: [win ? `'${argv[0]}' is not recognized as an internal or external command.` : isHost(d) ? `${argv[0]}: command not found` : '% Invalid input detected.', 'Type "help" to list the commands this simulator supports.'] }
   if (cmd === 'clear' || cmd === 'cls') return { out: [], clear: true }
   if (cmd === 'help' || cmd === '?') return { out: ['Commands supported by this simulator:', ...known.map((k) => `  ${k}`)] }
   if (cmd === 'show') return show(net, d, a.join(' ').toLowerCase()) ?? unknown
   if (!known.some((k) => k.split(' ')[0] === cmd)) return unknown
   switch (cmd) {
+    case 'netsh': return /^interface\s+ipv6\s+show\s+nei/i.test(a.join(' ')) ? { out: ['Internet Address                              Physical Address   Type', ...neighbours(net, d).map(([i, m]) => `${col(i, 46)}${col(m.toLowerCase().replaceAll(':', '-'), 19)}Reachable`)] } : { out: ['Supported: netsh interface ipv6 show neighbors'] }
     case 'hostname': return { out: [d.name] }
     case 'ping': return ping(net, d, a)
     case 'tracert': case 'traceroute': return trace(net, d, a)
@@ -48,7 +56,7 @@ export function exec(net: Net, devId: string, line: string): TermResult {
     }
     case 'curl': {
       if (!a[0]) return { out: ['Usage: curl http://name-or-address[:port]'] }
-      const m = /^(?:http:\/\/)?([^/:]+)(?::(\d+))?/.exec(a[0])
+      const b = /^(?:http:\/\/)?\[([^\]]+)\](?::(\d+))?/.exec(a[0]), m = b && isV6(b[1]) ? [b[0], short6(parse6(b[1])!), b[2]] : /^(?:http:\/\/)?([^/:]+)(?::(\d+))?/.exec(a[0])
       if (!m) return { out: ['curl: (3) malformed URL'] }
       const r = net.tcp(d.id, m[1], m[2] ? +m[2] : 80)
       return { out: [r.ok ? (r.answer ? r.answer.replace(/^200 OK /, 'HTTP/1.1 200 OK\n\n') : r.reason) : r.code.startsWith('dns') ? `curl: (6) Could not resolve host: ${m[1]}` : r.code === 'refused' ? `curl: (7) Failed to connect to ${m[1]}: Connection refused` : `curl: (28) Failed to connect to ${m[1]}: Connection timed out`].flatMap((x) => x.split('\n')), op: r }
@@ -63,6 +71,7 @@ export function exec(net: Net, devId: string, line: string): TermResult {
 
 function target(net: Net, d: Device, t: string): { ip?: string; err?: string } {
   if (parseIp(t) !== null) return { ip: t }
+  if (isV6(t)) { const [x, z] = t.split('%'); return { ip: short6(parse6(x)!) + (z ? `%${z}` : '') } }
   if (t === 'localhost') return { ip: '127.0.0.1' }
   const r = net.resolve(d.id, t)
   return r.ok ? { ip: r.answer } : { err: d.os === 'windows' ? `Ping request could not find host ${t}. Please check the name and try again.` : `${t}: Name or service not known` }
@@ -70,7 +79,8 @@ function target(net: Net, d: Device, t: string): { ip?: string; err?: string } {
 function ping(net: Net, d: Device, a: string[]): TermResult {
   let count = d.os === 'windows' ? 4 : 3, ttl: number | undefined, host = '', size: number | undefined, df = false
   for (let i = 0; i < a.length; i++) {
-    if (a[i] === '-l' || a[i] === '-s') size = 28 + Math.max(0, Math.min(9188, +a[++i] || 0))
+    if (a[i] === '-l' || a[i] === '-s') size = (a.some(isV6) ? 48 : 28) + Math.max(0, Math.min(9188, +a[++i] || 0))
+    else if (a[i] === '-6' || a[i] === '-4') continue
     else if (a[i] === '-f') df = true
     else if (a[i] === '-M') { df = a[++i] === 'do' }
     else if (a[i] === '-n' || a[i] === '-c') count = Math.max(1, Math.min(10, +a[++i] || 1))
@@ -80,13 +90,16 @@ function ping(net: Net, d: Device, a: string[]): TermResult {
   if (!host) return { out: ['Usage: ping address'] }
   const t = target(net, d, host)
   if (!t.ip) return { out: [t.err!] }
-  const win = d.os === 'windows', out = [win ? `Pinging ${host === t.ip ? t.ip : `${host} [${t.ip}]`} with ${size ? size - 28 : 32} bytes of data:` : `PING ${host} (${t.ip}) ${size ? `${size - 28}(${size})` : '56(84)'} bytes of data.`]
+  const six = t.ip.includes(':'), head = six ? 48 : 28
+  const win = d.os === 'windows', out = [win ? `Pinging ${host === t.ip ? t.ip : `${host} [${t.ip}]`} with ${size ? size - head : 32} bytes of data:` : `PING ${host} (${t.ip}) ${size ? `${size - head}(${size})` : '56(84)'} bytes of data.`]
   let ok = 0, first: OpResult | undefined
   for (let i = 0; i < count; i++) {
     const r = net.ping(d.id, t.ip, ttl, size, df)
     first ??= r
     if (r.ok) ok++
-    out.push(r.ok ? (win ? `Reply from ${r.from}: bytes=${size ? size - 28 : 32} TTL=${r.ttl}` : `${size ? size - 20 : 64} bytes from ${r.from}: icmp_seq=${i + 1} ttl=${r.ttl}`)
+    if (r.ok && (r.answers?.length ?? 0) > 1) { out.push(...r.answers!.map((x, k) => win ? `Reply from ${x}: time<1ms` : `64 bytes from ${x}: icmp_seq=${i + 1} ttl=64${k ? ' (DUP!)' : ''}`)); continue }
+    out.push(r.ok ? (win ? six ? `Reply from ${r.from}: time<1ms` : `Reply from ${r.from}: bytes=${size ? size - head : 32} TTL=${r.ttl}` : `${size ? size - head + 8 : 64} bytes from ${r.from}: icmp_seq=${i + 1} ttl=${r.ttl}`)
+      : r.code === 'frag' && six ? (win ? 'Packet too big.' : `From ${r.from ?? 'local'} icmp_seq=${i + 1} Packet too big`)
       : r.code === 'frag' ? (win ? 'Packet needs to be fragmented but DF set.' : `From ${r.from ?? 'local'} icmp_seq=${i + 1} Frag needed and DF set`)
       : r.code === 'ttl' ? (win ? `Reply from ${r.from}: TTL expired in transit.` : `From ${r.from} icmp_seq=${i + 1} Time to live exceeded`)
         : r.code === 'arp-timeout' || r.code.startsWith('unreach') ? (win ? `Reply from ${r.from}: Destination ${r.code === 'unreach-net' ? 'net' : 'host'} unreachable.` : `From ${r.from} icmp_seq=${i + 1} Destination ${r.code === 'unreach-net' ? 'Net' : 'Host'} Unreachable`)
@@ -118,7 +131,9 @@ function ipconfig(net: Net, d: Device, a: string[]): TermResult {
   if (all) out.push(row('Physical Address', i.mac.replaceAll(':', '-')), row('DHCP Enabled', d.dhcp ? 'Yes' : 'No'))
   if (ad) out.push(row('IPv4 Address', ad.ip), row('Subnet Mask', fmtIp(maskOf(ad.prefix))))
   else if (d.dhcp && s.up) { const apipa = `169.254.${parseInt(i.mac.slice(12, 14), 16)}.${parseInt(i.mac.slice(15, 17), 16) + 9}`; out.push(row('Autoconfiguration IPv4 Address', apipa), row('Subnet Mask', '255.255.0.0')) }
-  out.push(row('Default Gateway', net.gatewayOf(d) ?? ''))
+  for (const x of zone(net, d)) out.push(row(x.ll ? 'Link-local IPv6 Address' : 'IPv6 Address', x.ip + (x.ll ? '%1' : '')))
+  const g6 = net.six.active ? net.six.gateway(d) : undefined
+  out.push(row('Default Gateway', [g6, net.gatewayOf(d)].filter(Boolean).join(', ')))
   if (all) { const l = net.leases.get(d.id); if (l?.server) out.push(row('DHCP Server', l.server)); out.push(row('DNS Servers', net.dnsOf(d) ?? '')) }
   return { out }
 }
@@ -126,6 +141,13 @@ function ifconfig(net: Net, d: Device): string[] {
   return d.ifaces.flatMap((i) => { const a = net.addr(d, i), up = net.linkState(d, i).up; return [`${i.id}: flags=<${i.up ? 'UP,' : ''}BROADCAST${up ? ',RUNNING' : ''},MULTICAST>  mtu 1500`, ...(a ? [`        inet ${a.ip}  netmask ${fmtIp(maskOf(a.prefix))}`] : []), `        ether ${i.mac.toLowerCase()}`, ''] })
 }
 function ip(net: Net, d: Device, a: string[]): TermResult | null {
+  if (a[0] === '-6') {
+    const s = a[1] ?? '', is = (w: string) => !!s && w.startsWith(s)
+    if (is('address')) return { out: d.ifaces.flatMap((i, n) => { const z = zone(net, d).filter((x) => x.i === i); return z.length ? [`${n + 2}: ${i.id}: mtu ${i.mtu ?? 1500} state ${net.linkState(d, i).up ? 'UP' : 'DOWN'}`, ...z.map((x) => `    inet6 ${x.ip}/${x.a.prefix} scope ${x.ll ? 'link' : `global${d.v6?.auto ? ' dynamic' : ''}`}`)] : [] }) }
+    if (is('route')) { const r = net.six.routes(d); return { out: [...r.map((x) => (x.nextHop ? `${x.prefix ? x.dest : 'default'} via ${x.nextHop} dev ${x.iface.id}${x.source === 'ND' ? ' proto ra' : ''}` : `${x.dest} dev ${x.iface.id} proto kernel`)), ...(zone(net, d).length ? [`fe80::/64 dev ${d.ifaces[0].id} proto kernel`] : ['(routing table is empty)'])] } }
+    if (is('neighbour')) { const e = neighbours(net, d); return { out: e.length ? e.map(([i, m]) => `${i} dev ${d.ifaces[0].id} lladdr ${m.toLowerCase()} REACHABLE`) : ['(neighbour table is empty)'] } }
+    return { out: ['Usage: ip -6 { addr | route | neigh }'] }
+  }
   const s = a[0] ?? ''
   if ('address'.startsWith(s) && s) return { out: d.ifaces.flatMap((i, n) => { const ad = net.addr(d, i), up = net.linkState(d, i).up; return [`${n + 2}: ${i.id}: <BROADCAST,MULTICAST${i.up ? ',UP' : ''}${up ? ',LOWER_UP' : ''}> mtu 1500 state ${up ? 'UP' : 'DOWN'}`, `    link/ether ${i.mac.toLowerCase()} brd ff:ff:ff:ff:ff:ff`, ...(ad ? [`    inet ${ad.ip}/${ad.prefix} scope global ${i.id}`] : [])] }) }
   if ('link'.startsWith(s) && s) return { out: d.ifaces.map((i, n) => `${n + 2}: ${i.id}: state ${net.linkState(d, i).up ? 'UP' : 'DOWN'} link/ether ${i.mac.toLowerCase()}`) }
@@ -137,6 +159,9 @@ function show(net: Net, d: Device, what: string): TermResult | null {
   if (isRouter(d)) {
     if (what === 'ip route') { const r = net.routes(d); return { out: ['Codes: C - connected, S - static, O - OSPF', '', ...(r.length ? r.map((x) => `${x.source}${x.prefix === 0 ? '*' : ' '}   ${col(x.dest, 20)}${x.source === 'C' ? 'is directly connected' : `[${x.source === 'O' ? `110/${x.metric}` : `${x.distance ?? 1}/0`}] via ${x.nextHop}`}, ${x.iface.id}`) : ['(no routes)'])] } }
     if (what === 'ip interface brief') return { out: [col('Interface', 12) + col('IP-Address', 18) + col('Status', 24) + 'Protocol', ...d.ifaces.map((i) => col(i.id, 12) + col(i.ip ?? 'unassigned', 18) + col(i.up ? 'up' : 'administratively down', 24) + (net.linkState(d, i).up ? 'up' : 'down'))] }
+    if (what === 'ipv6 route') { const r = net.six.routes(d); return { out: ['Codes: C - connected, S - static', '', ...(r.length ? r.map((x) => `${x.source}   ${col(x.dest, 28)}${x.nextHop ? `via ${x.nextHop}, ${x.iface.id}` : `is directly connected, ${x.iface.id}`}`) : ['(no routes)'])] } }
+    if (what === 'ipv6 interface brief') return { out: d.ifaces.flatMap((i) => [`${col(i.id, 12)}[${i.up ? 'up' : 'administratively down'}/${net.linkState(d, i).up ? 'up' : 'down'}]${i.ra && i.ip6 ? '  advertises itself as a router' : ''}`, ...(zone(net, d).filter((x) => x.i === i).map((x) => `    ${x.ip}${x.ll ? '' : `/${x.a.prefix}`}`))]) }
+    if (what.startsWith('ipv6 nei')) { const e = neighbours(net, d); return { out: e.length ? e.map(([i, m]) => `${col(i, 40)}${m.toLowerCase()}  REACH`) : ['(neighbour table is empty)'] } }
     if (what === 'vrrp') { const v = d.ifaces.filter((i) => i.vrrp); return { out: v.length ? [col('Interface', 12) + col('Priority', 10) + col('State', 10) + 'Virtual address', ...v.map((i) => col(i.id, 12) + col(net.vrrpPriority(d, i), 10) + col(net.vrrpActive(d, i) ? 'Master' : net.linkState(d, i).up ? 'Backup' : 'Init', 10) + i.vrrp!.ip)] : ['% VRRP is not configured on this router.'] } }
     if (what === 'ip ospf neighbor') { const n = ospfNeighbors(net, d); return { out: !d.ospf ? ['% OSPF is not enabled on this router.'] : [col('Neighbor', 14) + col('State', 10) + col('Address', 18) + 'Interface', ...n.map((x) => col(x.peer.name, 14) + col('FULL', 10) + col(x.ip, 18) + x.iface.id), ...(n.length ? [] : ['(no neighbors)'])] } }
     if (what === 'ip nat translations') { const e = net.nat.filter((x) => x.dev === d.id), p = (ip: string, n?: number) => (n ? `${ip}:${n}` : ip); return { out: !d.nat ? ['% NAT is not configured on this router.'] : [col('Pro', 6) + col('Inside global', 24) + col('Inside local', 24) + 'Outside', ...d.nat.statics.map((x) => col('---', 6) + col(p(x.ext, x.extPort), 24) + col(p(x.int, x.intPort ?? x.extPort), 24) + '(static)'), ...e.map((x) => col(x.proto.toLowerCase(), 6) + col(p(x.global, x.gport), 24) + col(p(x.inside, x.port), 24) + x.remote)] } }

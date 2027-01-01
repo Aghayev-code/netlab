@@ -84,6 +84,10 @@ say why they are wrong. Azerbaijani uses one word for one thing; the same file h
 | `alarms` | `events`, `attacks`, `noise` |
 | `vulnrank` | `by` = score, risk |
 | `access` | – |
+| `raflags` | `flags` = a, m, o joined with `+`; `dns` = ra; `device` = android |
+| `srcselect` | `have` = ll, ula, gua, tmp, old joined with `+`; `to` = 0–3 |
+| `eyeballs` | `v6`, `v4` = ms or broken; `he` = off; `servers` = 1, 4, 8 |
+| `lifetimes` | `pref`, `valid` = 300, 1800, 14400, 86400, 604800, 2592000 |
 | `cloudpath` | `route` = igw, nat, none; `acl` = out; `service` = all, local, off |
 | `restapi` | `method`, `path` |
 | `kubepath` | `label`, `target` |

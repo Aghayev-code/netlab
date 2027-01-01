@@ -24,6 +24,7 @@ const TYPED: Record<string, Read[]> = {
   'ethernet-mix': [['lldp', 'lldp.port.id'], ['frame.number == 4', 'eth.dst']],
   fragments: [['ip.flags.mf == 1 or ip.frag_offset > 0', 'ip.src', (l) => l.filter((x) => x === l[0]).length], ['ip.frag_offset > 0', 'ip.frag_offset', (l) => +l[0] * 8], ['ip.ttl < 60', 'ip.ttl', (l) => 64 - +l[0]], ['ip.dsfield.dscp > 0', 'ip.dsfield.dscp', uniq]],
   'ipv6-join': [['frame.number == 1', 'ipv6.src'], ['icmpv6.type == 134', 'icmpv6.opt.prefix', (l) => `${l[0]}/64`], ['icmpv6.type >= 133 and icmpv6.type <= 136', 'ipv6.hlim', uniq], ['icmpv6.type == 134', 'icmpv6.opt.mtu']],
+  dhcpv6: [['dhcpv6.msgtype == 7', 'dhcpv6.iaaddr.ip'], ['dhcpv6.msgtype == 7', 'dhcpv6.dns_server'], ['dhcpv6.msgtype == 1', 'ipv6.dst']],
   'poll-and-log': [['snmp.value.counter', 'snmp.value.counter', (l) => ((+l[1] - +l[0]) * 8) / 60 / 1e6], ['syslog contains "LINK-3"', 'syslog.msg', (l) => uniq(l.map((x) => x.match(/Gi[\d/]+\d/)![0]))], ['syslog contains "CONFIG_I"', 'syslog.msg', (l) => l[0].match(/by (\w+) on/)![1]]],
   'inside-outside': [['tcp.flags.syn == 1 and tcp.flags.ack == 0 and ip.src == 203.0.113.0/24', 'ip.src', uniq], ['tcp.flags.syn == 1 and tcp.flags.ack == 0 and ip.src == 203.0.113.5', 'tcp.srcport', (l) => l.find((x) => +x > 60000)!]],
   'hub-or-switch': [['frame.time_relative >= 60 and eth.addr != 02:00:5e:00:00:0d and eth.dst != ff:ff:ff:ff:ff:ff', 'frame.number', (l) => l[0]]],
@@ -82,6 +83,6 @@ describe('plain words', () => {
       expect(sec.plain, `${s.id}: ${sec.title}`).toBeDefined(); expect(sec.plain!.simple.length, `${s.id}: ${sec.title}`).toBeGreaterThan(24); expect(sec.plain!.example.length, `${s.id}: ${sec.title}`).toBeGreaterThan(24)
       expect(seen.has(sec.plain!.example), `repeated: ${sec.plain!.example}`).toBe(false); seen.add(sec.plain!.example); n++
     }
-    expect(n).toBe(1604)
+    expect(n).toBe(1628)
   })
 })

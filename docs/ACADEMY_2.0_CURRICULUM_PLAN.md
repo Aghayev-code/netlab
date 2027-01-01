@@ -1,6 +1,6 @@
 # Academy 2.0: curriculum plan
 
-Status: audit and target structure for all 21 modules. Modules 4, 12, 18 and 21 are built to this plan. The other 17 modules are unchanged and follow one by one.
+Status: audit and target structure for all 21 modules. Modules 4, 8, 12, 18 and 21 are built to this plan. The other 16 modules are unchanged and follow one by one.
 
 The numbers of submodules and lessons below are targets that follow from the topics. They are not quotas. If a topic turns out to need less, it gets less.
 
@@ -292,7 +292,9 @@ Actions: **keep** = structure stays, wording and examples are reviewed; **expand
 
 ### Module 8: IPv6 Addressing
 
-13 submodules, 28 lessons. Priority 1. Prerequisites: modules 6, 7.
+Built. 13 submodules, 28 lessons, 7 in-lesson practices, 3 simulator labs. Prerequisites: modules 6, 7.
+
+**Done.** 13 submodules, 28 lessons. The simulator now speaks IPv6 (neighbour discovery, router advertisements, SLAAC, static routes, RA Guard) with three labs; four new figures; a DHCPv6 capture; final assessment extended. Not simulated: DHCPv6, privacy addresses, dynamic routing for IPv6.
 
 | # | Submodule | Action | Lessons | What changes |
 |---|---|---|---|---|

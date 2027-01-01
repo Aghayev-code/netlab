@@ -120,12 +120,15 @@ Divide and summarise address space quickly and without mistakes. *Intermediate, 
 2. **Writing IPv6 Addresses**: Hextets and the double colon · One address, one spelling · Challenge: twenty spellings, how many hosts?
 3. **Address Types and Scopes**: Global, unique local and link-local · Multicast instead of broadcast, and anycast · Challenge: label a host’s addresses
 4. **The IPv6 Header**: Eight fields in 40 bytes · Extension headers and packet size · Challenge: find the payload
-5. **Neighbor Discovery**: Finding neighbours and checking addresses · Router advertisements · Challenge: the rogue router
-6. **SLAAC and DHCPv6**: Stateless autoconfiguration and privacy · Stateless and stateful DHCPv6 · Challenge: three subnets, three methods
-7. **Subnetting IPv6**: /64 for every LAN, /48 for every site · Prefix delegation · Challenge: a university with a /48
-8. **Routing IPv6**: Static routes and dynamic protocols · When the gateway fails · Challenge: connect three sites
-9. **Coexistence and Transition**: Dual stack and Happy Eyeballs · NAT64, DNS64 and tunnels · Challenge: choose a strategy
-10. **Operating IPv6 Safely**: Firewalling ICMPv6 and first-hop security · Troubleshooting dual-stack faults · Challenge: slow only over IPv6
+5. **ICMPv6 Messages**: One protocol, three jobs · Reading error messages · Challenge: five outputs, five causes
+6. **Neighbor Discovery**: Finding neighbours and checking addresses · Router advertisements · Challenge: the rogue router
+7. **SLAAC and DHCPv6**: Stateless autoconfiguration and privacy · Stateless and stateful DHCPv6 · DNS, lifetimes and a change of prefix · Challenge: three subnets, three methods
+8. **IPv6 on the Host**: Several addresses, one choice · Reading and setting IPv6 on Windows and Linux · Challenge: explain every address
+9. **Subnetting IPv6**: /64 for every LAN, /48 for every site · Prefix delegation · Challenge: a university with a /48
+10. **Routing IPv6**: Static routes and dynamic protocols · When the gateway fails · Challenge: connect three sites
+11. **Coexistence and Transition**: Dual stack and Happy Eyeballs · NAT64, DNS64 and tunnels · Challenge: choose a strategy
+12. **Introducing IPv6**: The right order · Pilot, switch-on and the way back · Challenge: the switch-on plan
+13. **Security and Troubleshooting**: Firewall rules for IPv6 · Protecting the local link · Troubleshooting dual-stack faults · Challenge: slow only over IPv6
 
 ## 9. Switching
 

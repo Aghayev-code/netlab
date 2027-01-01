@@ -29,6 +29,18 @@
 = 3
 ! Open *Internet Protocol Version 6* and count the fields. There is no checksum and no fragment field. *Next Header* 58 means ICMPv6.
 
+== icmpv6/three-jobs 2 | wireshark:ipv6-join | Error or information?
+> icmpv6.type < 128
+= 0
+> icmpv6.type >= 133 and icmpv6.type <= 136
+= 6
+! Not a single error, and six messages that are needed before the first ping can run.
+
+== icmpv6/error-messages 3 | powershell | No way out, or nobody there?
+> Get-NetRoute -AddressFamily IPv6 -DestinationPrefix ::/0
+> ping -6 2001:db8::1
+! If the first command finds no route, Windows does not send the ping at all: *transmit failed. General failure.* With a route, you get a timeout or the answer of a router, since 2001:db8::/32 exists only in textbooks.
+
 == neighbor-discovery/ns-na-dad 2 | wireshark:ipv6-join | Checking before using
 > ipv6.src == ::
 = 2
@@ -51,6 +63,22 @@
 > icmpv6.nd.ra.flag.m == 0 and icmpv6.nd.ra.flag.o == 0
 = 1
 ! Both flags are off, and the prefix has the *Autonomous* flag: pure SLAAC. With *Managed* set, the PC would ask a DHCPv6 server.
+
+== slaac-dhcpv6/dns-and-lifetimes 2 | powershell | How long do your addresses live?
+> Get-NetIPAddress -AddressFamily IPv6 | Format-Table IPAddress, AddressState, PreferredLifetime, ValidLifetime
+! Run the command twice with a minute in between. If the time jumps back up, an advertisement has arrived meanwhile.
+
+== ipv6-hosts/many-addresses 2 | powershell | Which address does your PC choose?
+> Test-NetConnection -ComputerName 2620:fe::9 -Port 443 | Select-Object SourceAddress
+> Get-NetIPAddress -AddressFamily IPv6 | Format-Table IPAddress, SuffixOrigin, AddressState
+! Find the source address in the second list. If *Random* stands beside it, your PC goes out with a temporary address.
+
+== ipv6-hosts/windows-and-linux 1 | powershell | The complete state in four lines
+> Get-NetIPAddress -AddressFamily IPv6 | Format-Table IPAddress, PrefixOrigin, SuffixOrigin, AddressState
+> Get-NetRoute -DestinationPrefix ::/0 | Format-Table NextHop, InterfaceAlias
+> Get-NetNeighbor -AddressFamily IPv6 -State Reachable, Stale
+> Get-DnsClientServerAddress -AddressFamily IPv6 | Format-Table InterfaceAlias, ServerAddresses
+! Save the output now, while everything works. On the day of the fault you will want to compare.
 
 == ipv6-subnetting/why-64-and-48 2 | powershell | Count the subnets
 > [math]::Pow(2, 64 - 48)
@@ -75,6 +103,21 @@
 == ipv6-security-ops/firewalling-icmpv6 2 | powershell | These rules must stay
 > Get-NetFirewallRule -Enabled True -Direction Inbound | Get-NetFirewallPortFilter | Where-Object Protocol -in "ICMPv6", "58" | Format-Table InstanceID, IcmpType
 ! Protocol 58 is ICMPv6. Without types 133 to 136, no neighbour is found, and without type 2, large packets disappear.
+
+== ipv6-security-ops/first-hop-security 2 | powershell | How many routers does your PC believe?
+> Get-NetRoute -DestinationPrefix ::/0 | Format-Table NextHop, InterfaceAlias, RouteMetric
+> Get-NetNeighbor -AddressFamily IPv6 | Where-Object IPAddress -like fe80* | Format-Table IPAddress, LinkLayerAddress
+! One router per interface is normal. If a second one appears, look up its MAC address in the second list.
+
+== ipv6-deployment/order-of-steps 1 | powershell | Is the switch already on?
+> Get-NetIPAddress -AddressFamily IPv6 | Where-Object PrefixOrigin -eq RouterAdvertisement
+> Get-NetRoute -DestinationPrefix ::/0
+! If both commands show something, your PC prefers IPv6 from now on. If both are empty, IPv6 is not yet serious here.
+
+== ipv6-deployment/pilot-and-way-back 2 | powershell | Does a name already invite over IPv6?
+> Resolve-DnsName -Name example.com -Type AAAA | Format-Table Name, TTL, IPAddress
+> curl.exe -6 -I https://example.com
+! Only when the first command finds an address does anybody come over IPv6. TTL is the time for which others remember the answer.
 
 == ipv6-security-ops/dual-stack-faults 1 | powershell | Separate the two worlds
 > ping -4 google.com

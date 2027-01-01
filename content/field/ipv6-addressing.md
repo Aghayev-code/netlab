@@ -23,6 +23,39 @@ Nobody configured anything, and after two seconds the PC has a global address. F
 + 1492
 = A typical value for DSL with PPPoE.
 
+%% dhcpv6-office | Wireshark: an office network with DHCPv6 | 25 | wireshark | dhcpv6
+Another network, another rule: here the router sends its hosts to a server. Find out who supplies what.
+@steps
+1. Open the file and go to packet 3, the router advertisement. Open *Flags* and note *Managed* and *Other*.
+2. In the same packet open *ICMPv6 Option (Prefix information)*. Is the *Autonomous* flag set?
+3. Filter for `dhcpv6`. Four messages remain. Write down their names in order.
+4. In packet 4 read the destination address and the UDP ports.
+5. Open packet 7 down to *IA Address* and to *DNS recursive name server*. Look for a gateway. There is none.
+6. Remove the filter. What does the PC do in packet 8 before it uses the address?
+@plain The router only says where addresses are to be had. The address itself comes from the server. || The porter at the entrance does not hand out staff cards. They send you to the second floor, and how you get out of the building you learn from them as well.
+@quiz
+?input Which address does the server assign to the PC?
++ 2001:db8:60:1::1a7
+= In the option “IA Address” of the reply.
+?input Which DNS server does the reply name?
++ 2001:db8:60:1::53
+= Option 23, “DNS recursive name server”.
+?input To which group address does the PC send its first DHCPv6 message?
++ ff02::1:2
+= All DHCPv6 servers and relays on the link.
+? From where does this PC learn its default router?
+- From packet 7, the DHCPv6 reply :: It contains an address and DNS, but no gateway.
++ From packet 3, the router advertisement
+- From packet 10, the neighbour advertisement :: It names the MAC address of the DNS server.
+- It has none in this capture :: The router lifetime is 1800 seconds.
+= That is always so in IPv6.
+? What would change if the Autonomous flag were set as well?
+- The PC would no longer ask the DHCPv6 server :: The M flag still sends it there.
+- The server would assign two addresses :: The second one would not come from the server.
++ The PC would have a second, self-made address
+- The PC would take the router as its DNS server :: The flag says nothing about DNS.
+= M and A do not exclude each other.
+
 %% own-ipv6 | Command line: do you have IPv6? | 15 | terminal, browser
 @steps
 1. Show your addresses: `ipconfig` or `ip -6 addr` or `ifconfig`.

@@ -4,13 +4,13 @@ A networking course with a simulator in every lesson. Learn a concept, prove you
 
 | | |
 |---|---|
-| Curriculum | 21 modules, 238 submodules, every lesson with a stated outcome |
-| Content | 482 lessons, 238 challenges, 21 final assessments, over 3,000 questions, about 160 hours |
+| Curriculum | 21 modules, 241 submodules, every lesson with a stated outcome |
+| Content | 490 lessons, 241 challenges, 21 final assessments, over 3,100 questions, about 165 hours |
 | Real tools | 67 labs with Wireshark, the command line, Packet Tracer, Nmap, iperf3, Docker, Python and the browser; at least one ready capture file per module |
 | Network visualiser | OSI, TCP/IP, DNS, DHCP and TCP as step-by-step animations with 13 outcomes, among them a damaged frame, a lost packet and a missing server |
-| Exercises inside the lessons | 486 short exercises under single theory sections: 159 with Wireshark, 327 with PowerShell, at least one in every submodule |
+| Exercises inside the lessons | 494 short exercises under single theory sections: 160 with Wireshark, 334 with PowerShell, at least one in every submodule |
 | Plain words | A simple explanation and an everyday example under each of the 1,422 theory sections |
-| Practice | 59 graded labs in the network simulator, 51 tools, ten packet captures and an analyser for your own `.pcap` files |
+| Practice | 62 graded labs in the network simulator, 55 tools, ten packet captures and an analyser for your own `.pcap` files |
 
 ## Run it
 
@@ -46,7 +46,7 @@ English and Azerbaijani, with a switch on every page. The interface, all tools a
 
 ## Known limits
 
-- The simulator is a teaching model. It computes the settled state of a network and does not run device software. Timing, convergence, IPv6 forwarding, link aggregation, layer 3 switches, BGP and VPN tunnels are not simulated; the lessons cover them with other tools and with step-by-step sequences.
+- The simulator is a teaching model. It computes the settled state of a network and does not run device software. Timing, convergence, DHCPv6, link aggregation, layer 3 switches, BGP and VPN tunnels are not simulated; the lessons cover them with other tools and with step-by-step sequences.
 - PowerShell exercises that calculate are run by the tests and their output is compared. Commands that exist only on Windows (Get-NetAdapter and others) are only checked for syntax and name.
 - The capture analyser reads up to 5,000 packets and 30 MB, supports the common protocols and a documented subset of Wireshark’s display filters.
 - The texts were checked by automated tests and by calculation, not yet by an independent networking expert. Plan such a review before selling the course.

@@ -10,6 +10,7 @@ import { Bits, Signal, Split, Subnet, Transfer, Vlsm } from './numbers.tsx'
 import { Visualizer } from './visualizer.tsx'
 import { BestPath, DrElection, Mtree, OutageFig, Rip, Rpki, Spf } from './routing.tsx'
 import { AccessFig, Alarms, CertCheckFig, CryptoFig, Flood, PortScan, TunnelMtu, VulnRank, ZoneMap } from './security.tsx'
+import { Eyeballs, Lifetimes, RaFlags, SrcSelect } from './six.tsx'
 import { Availability, CloudPath, KubePath, RestApi } from './advanced2.tsx'
 import { Inline } from '../ui/Markdown.tsx'
 
@@ -19,6 +20,7 @@ export const FIGURES: Record<string, { title: string; C: ComponentType<{ opts: R
   flow: { title: 'Packet flow', C: Flow, sim: true }, terminal: { title: 'Terminal', C: TerminalFig, sim: true }, seq: { title: 'Protocol sequence', C: Seq }, capture: { title: 'Packet analysis', C: CaptureFig }, import: { title: 'Capture file analyser', C: ImportFig }, qos: { title: 'Queue simulator', C: Qos, sim: true }, fabric: { title: 'Fabric calculator', C: Fabric }, flowtable: { title: 'Flow table editor', C: FlowTable, sim: true }, load: { title: 'Averages and bursts', C: Load }, counter: { title: 'Counter calculator', C: Counter },
   spf: { title: 'Map and shortest paths', C: Spf, sim: true }, rip: { title: 'RIP round by round', C: Rip, sim: true }, dr: { title: 'Designated router', C: DrElection, sim: true }, bestpath: { title: 'BGP path selection', C: BestPath, sim: true }, rpki: { title: 'Origin validation', C: Rpki }, outage: { title: 'Length of an interruption', C: OutageFig }, mtree: { title: 'Multicast trees', C: Mtree, sim: true },
   portscan: { title: 'Port scan from three places', C: PortScan, sim: true }, flood: { title: 'Overload', C: Flood, sim: true }, zonemap: { title: 'Zone matrix', C: ZoneMap, sim: true }, certcheck: { title: 'Certificate check', C: CertCheckFig, sim: true }, crypto: { title: 'Hash and key exchange', C: CryptoFig }, tunnel: { title: 'Packet size in the tunnel', C: TunnelMtu }, alarms: { title: 'Genuine and false alarms', C: Alarms }, vulnrank: { title: 'What is patched first?', C: VulnRank, sim: true }, access: { title: 'Decision for one access', C: AccessFig, sim: true },
+  raflags: { title: 'Flags in a router advertisement', C: RaFlags }, srcselect: { title: 'Which source address?', C: SrcSelect }, eyeballs: { title: 'Race between IPv6 and IPv4', C: Eyeballs, sim: true }, lifetimes: { title: 'Life of an IPv6 address', C: Lifetimes },
   cloudpath: { title: 'Path to a cloud instance', C: CloudPath, sim: true }, restapi: { title: 'REST interface of a switch', C: RestApi, sim: true }, kubepath: { title: 'Path to a Kubernetes service', C: KubePath, sim: true }, availability: { title: 'Availability of a chain', C: Availability },
   sliding: { title: 'Sliding window', C: Sliding, sim: true }, cwnd: { title: 'Congestion window', C: Cwnd, sim: true }, bytes: { title: 'Byte explorer', C: ByteMap },
   subnet: { title: 'Subnet visualiser', C: Subnet }, bits: { title: 'Binary switchboard', C: Bits }, transfer: { title: 'Transfer time calculator', C: Transfer }, signal: { title: 'Signals', C: Signal },

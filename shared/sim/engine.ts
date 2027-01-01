@@ -4,12 +4,13 @@
  * It models link state, hubs, VLAN-aware learning switches, access points, ARP, IPv4 forwarding with longest-prefix
  * match, TTL, MTU, ICMP errors, DHCP with relay, DNS, a one-shot TCP exchange, a stateful firewall, NAT/PAT, router
  * sub-interfaces, and the converged result of Spanning Tree and OSPF. It is NOT an emulator: there is no timing, no
- * protocol convergence, no IPv6 and no real operating system behind it. The same code runs in the browser
+ * protocol convergence and no real operating system behind it. The same code runs in the browser
  * (what the learner sees) and on the server (what a lab submission is graded against).
  */
 import { fmtIp, networkOf, parseCidr, parseIp, sameSubnet } from '../ip.ts'
 import { isBridge, isHost, isRouter, inVlanList } from './build.ts'
 import { ospfRoutes, stpTree, type StpTree } from './control.ts'
+import { isV6, Six } from './six.ts'
 import type { AppData, Device, Frame, Iface, IpPacket, OpResult, Topology, TraceStep } from './types.ts'
 
 export const BROADCAST = 'FF:FF:FF:FF:FF:FF'
@@ -33,7 +34,8 @@ export class Net {
   private queue: QueueItem[] = []
   private pending: Pending[] = []
   private seen = new Map<string, number>()
-  private inbox: { dev: string; pkt: IpPacket; t: number }[] = []
+  /** What reached an application or the ICMP layer; shared with the IPv6 part. */
+  inbox: { dev: string; pkt: IpPacket; t: number }[] = []
   private trace: TraceStep[] = []
   private uid = 1
   private now = 0
@@ -41,6 +43,7 @@ export class Net {
   private events = 0
   loopDetected = false
   nat: NatEntry[] = []
+  readonly six = new Six(this)
   readonly stp: StpTree
   private ospf?: Map<string, RouteEntry[]>
 
@@ -49,6 +52,7 @@ export class Net {
     for (const d of topo.devices) { this.byId.set(d.id, d); this.mac.set(d.id, new Map()); this.arp.set(d.id, new Map()) }
     this.stp = stpTree(this)
     for (const d of topo.devices) if (isHost(d) && d.dhcp) this.dhcp(d.id)
+    for (const d of topo.devices) if (isHost(d) && d.v6?.auto) { this.begin(); this.six.solicit(d); this.drain() }
     this.trace = []
   }
 
@@ -63,7 +67,7 @@ export class Net {
   }
   gatewayOf(d: Device) { return d.dhcp ? this.leases.get(d.id)?.gateway : d.gateway }
   dnsOf(d: Device) { return d.dhcp ? this.leases.get(d.id)?.dns : d.dns }
-  owns(d: Device, ip: string) { return d.ifaces.some((i) => this.addr(d, i)?.ip === ip || this.vrrpActive(d, i) === ip) }
+  owns(d: Device, ip: string): boolean { return ip.includes(':') ? this.six.owns(d, ip) : d.ifaces.some((i) => this.addr(d, i)?.ip === ip || this.vrrpActive(d, i) === ip) }
   vrrpPriority(d: Device, i: Iface) { const tr = i.vrrp?.track && d.ifaces.find((x) => x.id === i.vrrp!.track); return (i.vrrp?.priority ?? 0) - (tr && !this.linkState(d, tr).up ? 30 : 0) }
   /** The virtual address this interface currently answers for. The router with the highest priority wins, then the higher address. */
   vrrpActive(d: Device, i: Iface): string | undefined {
@@ -116,15 +120,16 @@ export class Net {
 
   // ---------------------------------------------------------------- tracing
 
-  private log(t: number, dev: Device, layer: TraceStep['layer'], kind: TraceStep['kind'], text: string, extra: Partial<TraceStep> = {}) {
+  log(t: number, dev: Device, layer: TraceStep['layer'], kind: TraceStep['kind'], text: string, extra: Partial<TraceStep> = {}) {
     this.now = Math.max(this.now, t)
     if (this.trace.length < MAX_EVENTS) this.trace.push({ t, dev: dev.id, layer, kind, text, ...extra })
   }
-  private begin() { this.trace = []; this.queue = []; this.pending = []; this.inbox = []; this.seen.clear(); this.now = 0; this.events = 0 }
+  nextId() { return this.uid++ }
+  private begin() { this.six.reset(); this.trace = []; this.queue = []; this.pending = []; this.inbox = []; this.seen.clear(); this.now = 0; this.events = 0 }
 
   // ---------------------------------------------------------------- layer 1 and 2
 
-  private transmit(d: Device, i: Iface, frame: Frame, t: number) {
+  transmit(d: Device, i: Iface, frame: Frame, t: number) {
     const s = this.linkState(d, i)
     if (!s.up) { this.log(t, d, 1, 'drop', `${d.name} cannot send on ${i.id}: ${s.why}.`, { frame }); return }
     const f = structuredClone(frame)
@@ -144,6 +149,7 @@ export class Net {
     }
     else if (frame.vlan !== undefined && frame.vlan !== portVlan) { this.log(t, dev, 2, 'drop', `${dev.name} drops a frame tagged VLAN ${frame.vlan} arriving on access port ${iface.id} (VLAN ${portVlan}).`, { frame }); return }
     if (dev.snooping && !iface.trusted && frame.ip?.data && 'dhcp' in frame.ip.data && (frame.ip.data.dhcp.op === 'OFFER' || frame.ip.data.dhcp.op === 'ACK')) { this.log(t, dev, 2, 'drop', `${dev.name} discards a DHCP ${frame.ip.data.dhcp.op}: port ${iface.id} is not trusted (DHCP snooping).`, { frame }); return }
+    if (dev.v6?.raGuard && !iface.trusted && frame.ip?.nd?.op === 'RA') { this.log(t, dev, 2, 'drop', `${dev.name} discards a router advertisement: port ${iface.id} is not trusted (RA Guard).`, { frame }); return }
     const table = this.mac.get(dev.id)!, key = `${vlan}|${frame.src}`
     if (table.get(key)?.iface !== iface.id) this.log(t, dev, 2, 'learn', `${dev.name} learns ${frame.src} on port ${iface.id}${dev.type === 'switch' ? ` (VLAN ${vlan})` : ''}.`, { frame })
     table.set(key, { iface: iface.id, vlan, mac: frame.src })
@@ -154,7 +160,8 @@ export class Net {
       this.log(t, dev, 2, 'drop', `${dev.name} sees the same frame again: the switches form a loop. Without Spanning Tree this would become a broadcast storm; the simulator stops it here.`, { frame })
       return
     }
-    const hit = frame.dst === BROADCAST ? undefined : table.get(`${vlan}|${frame.dst}`)
+    const group = frame.dst.startsWith('33:33')
+    const hit = frame.dst === BROADCAST || group ? undefined : table.get(`${vlan}|${frame.dst}`)
     const carries = (p: Iface) => (p.mode === 'trunk' ? inVlanList(p.allowed, vlan) : (p.vlan ?? 1) === vlan) && !(iface.isolated && p.isolated)
     const send = (p: Iface) => this.transmit(dev, p, { ...frame, vlan: p.mode === 'trunk' && vlan !== (p.native ?? 1) ? vlan : undefined }, t)
     if (hit) {
@@ -165,7 +172,7 @@ export class Net {
       return
     }
     const outs = dev.ifaces.filter((p) => p.id !== iface.id && carries(p) && this.linkState(dev, p).up && !this.stp.blocked.has(`${dev.id}|${p.id}`))
-    this.log(t, dev, 2, 'flood', frame.dst === BROADCAST
+    this.log(t, dev, 2, 'flood', group ? `${dev.name} passes the multicast frame on to every other active port${dev.type === 'switch' ? ` in VLAN ${vlan}` : ''} (${outs.length}).` : frame.dst === BROADCAST
       ? `${dev.name} floods the broadcast to every other active port${dev.type === 'switch' ? ` in VLAN ${vlan}` : ''} (${outs.length}).`
       : `${dev.name} does not know ${frame.dst} yet (unknown unicast) and floods to ${outs.length} port(s).`, { frame })
     outs.forEach(send)
@@ -186,8 +193,9 @@ export class Net {
     if (sub) { this.log(t, dev, 2, 'info', `${dev.name} reads VLAN tag ${frame.vlan} and hands the frame to sub-interface ${sub.id}.`, { frame }); iface = sub }
     else if (frame.vlan !== undefined) { this.log(t, dev, 2, 'drop', `${dev.name} does not expect a VLAN tag on this port and discards the frame.`, { frame }); return }
     const vip = this.vrrpActive(dev, iface)
-    if (frame.dst !== iface.mac && frame.dst !== BROADCAST && !(vip && frame.dst === vmac(vip))) { this.log(t, dev, 2, 'ignore', `${dev.name} ignores the frame: destination MAC is not its own.`, { frame }); return }
+    if (frame.dst !== iface.mac && frame.dst !== BROADCAST && !(vip && frame.dst === vmac(vip)) && !this.six.accepts(dev, iface, frame.dst)) { this.log(t, dev, 2, 'ignore', `${dev.name} ignores the frame: destination MAC is not its own.`, { frame }); return }
     if (frame.arp) return this.onArp(dev, iface, frame, t)
+    if (frame.ip?.dst.includes(':')) return this.six.receive(dev, iface, frame, t)
     if (frame.ip) return this.onIp(dev, iface, frame.ip, t)
   }
 
@@ -211,6 +219,7 @@ export class Net {
 
   /** Send an IP packet from a device. Returns a failure reason when it cannot even leave. */
   private sendIp(d: Device, pkt: IpPacket, t: number, quiet = false): { code: string; reason: string } | null {
+    if (pkt.dst.includes(':')) return this.six.send(d, pkt, t, quiet)
     const r = this.lookup(d, pkt.dst)
     if (!r) {
       const has = d.ifaces.some((i) => this.addr(d, i))
@@ -312,13 +321,13 @@ export class Net {
     return false
   }
 
-  private deliver(d: Device, i: Iface, p: IpPacket, t: number) {
+  deliver(d: Device, i: Iface, p: IpPacket, t: number) {
     this.log(t, d, p.proto === 'ICMP' ? 3 : 4, 'deliver', `${d.name} accepts the packet: ${describeIp(p)}.`)
     if (p.icmp) {
-      if (p.icmp.type === 'echo-request') { this.sendIp(d, { src: p.dst, dst: p.src, ttl: d.os === 'windows' ? 128 : 64, proto: 'ICMP', size: p.size, df: p.df, icmp: { type: 'echo-reply', seq: p.icmp.seq } }, t); return }
+      if (p.icmp.type === 'echo-request') { this.sendIp(d, { src: p.dst.startsWith('ff') ? this.six.source(d, p.src) : p.dst, dst: p.src.startsWith('fe80') ? `${p.src}%${i.id}` : p.src, ttl: d.os === 'windows' ? 128 : 64, proto: 'ICMP', size: p.size, df: p.df, icmp: { type: 'echo-reply', seq: p.icmp.seq } }, t); return }
       this.inbox.push({ dev: d.id, pkt: p, t }); return
     }
-    const reply = (extra: Partial<IpPacket>) => this.sendIp(d, { src: p.dst, dst: p.src, ttl: 64, proto: p.proto, sport: p.dport, dport: p.sport, ...extra }, t)
+    const reply = (extra: Partial<IpPacket>) => this.sendIp(d, { src: p.dst, dst: p.src.startsWith('fe80') ? `${p.src}%${i.id}` : p.src, ttl: 64, proto: p.proto, sport: p.dport, dport: p.sport, ...extra }, t)
     if (p.proto === 'UDP') {
       if (p.data && 'dns' in p.data && p.dport === 53) {
         const zone = d.services?.dns
@@ -386,6 +395,7 @@ export class Net {
         if (++this.events > MAX_EVENTS) { this.queue = []; this.pending = []; return }
         this.receive(this.queue.shift()!)
       }
+      if (this.six.giveUp(this.now + 1)) continue
       if (!this.pending.length) return
       const lost = this.pending; this.pending = []
       const told = new Set<string>()
@@ -407,8 +417,8 @@ export class Net {
     const e = this.take(dev, (p) => p.icmp?.type === 'unreachable' || p.icmp?.type === 'time-exceeded')?.pkt
     if (!e) return this.result(false, 'timeout', `No reply from ${dst}: the request or the reply was lost on the way.`)
     if (e.icmp!.type === 'time-exceeded') return this.result(false, 'ttl', `TTL expired in transit at ${e.src}.`, { from: e.src })
-    if (e.icmp!.seq === -1) return this.result(false, 'arp-timeout', `No ARP answer on the local network while trying to reach ${dst}.`, { from: this.addr(this.byId.get(dev)!)?.ip })
-    if (e.icmp!.code === 'frag') return this.result(false, 'frag', `${e.src} reports: fragmentation needed, but “don’t fragment” is set.`, { from: e.src })
+    if (e.icmp!.seq === -1) return this.result(false, 'arp-timeout', dst.includes(':') ? `No neighbour answered on the local network while trying to reach ${dst}.` : `No ARP answer on the local network while trying to reach ${dst}.`, { from: dst.includes(':') ? e.src : this.addr(this.byId.get(dev)!)?.ip })
+    if (e.icmp!.code === 'frag') return this.result(false, 'frag', dst.includes(':') ? `${e.src} reports: packet too big.` : `${e.src} reports: fragmentation needed, but “don’t fragment” is set.`, { from: e.src })
     return this.result(false, `unreach-${e.icmp!.code}`, `${e.src} reports: destination ${e.icmp!.code} unreachable.`, { from: e.src })
   }
 
@@ -417,17 +427,18 @@ export class Net {
   ping(from: string, dst: string, ttl?: number, size?: number, df?: boolean): OpResult {
     this.begin()
     const d = this.byId.get(from)!
-    if (parseIp(dst) === null) return this.result(false, 'bad-address', `${dst} is not a valid IPv4 address.`)
-    if (dst.startsWith('127.') || this.owns(d, dst)) return this.result(true, 'ok', 'Loopback: the packet never leaves the device.', { from: dst, ttl: 128, hops: 0 })
+    if (parseIp(dst) === null && !isV6(dst)) return this.result(false, 'bad-address', `${dst} is not a valid IP address.`)
+    if (dst.startsWith('127.') || dst === '::1' || this.owns(d, dst)) return this.result(true, 'ok', 'Loopback: the packet never leaves the device.', { from: dst, ttl: 128, hops: 0 })
     const src = this.sourceFor(d, dst), seq = this.seq++
     const err = this.sendIp(d, { src, dst, ttl: ttl ?? (d.os === 'windows' ? 128 : 64), proto: 'ICMP', size, df, icmp: { type: 'echo-request', seq } }, 0)
     if (err) return this.result(false, err.code, err.reason)
     this.drain()
-    const r = this.take(from, (p) => p.icmp?.type === 'echo-reply' && p.icmp.seq === seq)?.pkt
-    if (r) { const start = r.ttl > 64 ? 128 : 64; return this.result(true, 'ok', `Reply from ${r.src}.`, { from: r.src, ttl: r.ttl, hops: start - r.ttl }) }
+    const all = this.inbox.filter((x) => x.dev === from && x.pkt.icmp?.type === 'echo-reply' && x.pkt.icmp.seq === seq).map((x) => x.pkt), r = all[0]
+    if (r) { const start = r.ttl > 64 ? 128 : 64; return this.result(true, 'ok', `Reply from ${r.src}.`, { from: r.src, ttl: r.ttl, hops: start - r.ttl, answers: [...new Set(all.map((x) => x.src))] }) }
     return this.failure(from, dst)
   }
   private sourceFor(d: Device, dst: string): string {
+    if (dst.includes(':')) return this.six.source(d, dst)
     const r = this.lookup(d, dst)
     return (r && this.addr(d, r.iface)?.ip) ?? d.ifaces.map((i) => this.addr(d, i)?.ip).find(Boolean) ?? '0.0.0.0'
   }
@@ -485,7 +496,7 @@ export class Net {
   /** TCP connect and, for port 80, fetch a page. Accepts a name or an address. */
   tcp(from: string, target: string, port = 80): OpResult {
     let dst = target, pre: TraceStep[] = [], base = 0
-    if (parseIp(target) === null) {
+    if (parseIp(target) === null && !isV6(target)) {
       const r = this.resolve(from, target)
       if (!r.ok) return { ...r, code: r.code === 'ok' ? 'dns' : `dns-${r.code}`, reason: `Could not resolve ${target}: ${r.reason}` }
       dst = r.answer!; pre = r.trace; base = this.now + 1
@@ -508,12 +519,16 @@ export class Net {
   }
 }
 
+const ND = { RS: 'router solicitation', RA: 'router advertisement', NS: 'neighbour solicitation', NA: 'neighbour advertisement' }
 export function describeIp(p: IpPacket): string {
+  if (p.nd) return p.nd.op === 'NS' ? `ICMPv6 ${ND.NS}: who has ${p.nd.target}?` : p.nd.op === 'NA' ? `ICMPv6 ${ND.NA}: ${p.nd.target} is at ${p.nd.mac}` : `ICMPv6 ${ND[p.nd.op]} from ${p.src}`
+  if (p.icmp && p.dst.includes(':')) return `ICMPv6 ${p.icmp.code === 'frag' ? 'packet too big' : p.icmp.type.replace('-', ' ')} ${p.src} → ${p.dst}`
   if (p.icmp) return `ICMP ${p.icmp.type.replace('-', ' ')}${p.icmp.code ? ` (${p.icmp.code})` : ''} ${p.src} → ${p.dst}`
   if (p.data && 'dhcp' in p.data) return `DHCP ${p.data.dhcp.op}`
   if (p.data && 'dns' in p.data) return p.data.dns.rcode ? `DNS answer ${p.data.dns.answer ?? 'NXDOMAIN'}` : `DNS query ${p.data.dns.name}`
   if (p.data && 'http' in p.data) return `HTTP ${p.data.http.startsWith('GET') ? 'GET /' : '200 OK'}`
-  return `${p.proto} ${p.flags ? `[${p.flags}] ` : ''}${p.src}:${p.sport} → ${p.dst}:${p.dport}`
+  const at = (a: string, n?: number) => (a.includes(':') ? `[${a}]:${n}` : `${a}:${n}`)
+  return `${p.proto} ${p.flags ? `[${p.flags}] ` : ''}${at(p.src, p.sport)} → ${at(p.dst, p.dport)}`
 }
 export function describe(f: Frame): string {
   if (f.arp) return f.arp.op === 'request' ? `ARP: who has ${f.arp.tip}? Tell ${f.arp.sip}` : `ARP: ${f.arp.sip} is at ${f.arp.smac}`

@@ -117,6 +117,24 @@ function ipv6Join() {
   for (let i = 1; i < 4; i++) x.icmp6(M, R, gl, srv, cat([128, 0, 0, 0], w(1), w(i), fill(32)), i === 1 ? 0.2 : 1000, 64).icmp6(R, M, srv, gl, cat([129, 0, 0, 0], w(1), w(i), fill(32)), 18, 57)
   return x
 }
+/** A network whose router sends its hosts to a DHCPv6 server: M and O set, A off. */
+function dhcp6() {
+  const x = new Field(), M = '02:00:5E:00:00:21', R = '02:00:5E:00:00:01', S = '02:00:5E:00:00:53', z = new Array(16).fill(0), g = (...t: number[]) => [0x20, 1, 0x0d, 0xb8, 0, 0x60, 0, 1, 0, 0, 0, 0, 0, 0, ...t], all = (...t: number[]) => [0xff, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ...t], ll = (...t: number[]) => [0xfe, 0x80, 0, 0, 0, 0, 0, 0, ...t]
+  const me = ll(0x8c, 1, 0x77, 0xff, 0xfe, 2, 0x5a, 0x90), rl = ll(0, 0, 0, 0, 0, 0, 0, 1), sl = ll(0, 0, 0, 0, 0, 0, 0, 0x53), addr = g(1, 0xa7), dns = g(0, 0x53), TID = [0x5a, 0x17, 0xc4]
+  const opt = (code: number, ...v: (Uint8Array | number[])[]) => { const b = cat(...v); return cat(w(code), w(b.length), b) }, duid = (m: string) => cat([0, 3, 0, 1], mac(m)), ia = (a?: number[]) => opt(3, d(0x1a02005e), d(a ? 43200 : 0), d(a ? 69120 : 0), a ? opt(5, a, d(86400), d(172800)) : [])
+  const send = (type: number, up: boolean, opts: Uint8Array[], ms: number) => {
+    const [sm, dm, src, dst] = up ? [M, '33:33:00:01:00:02', me, all(0, 1, 0, 2)] : [S, M, sl, me], u = cat(w(up ? 546 : 547), w(up ? 547 : 546), [0, 0, 0, 0], [type], TID, ...opts); u.set(w(u.length), 4); u.set(w(sum(cat(src, dst, d(u.length), [0, 0, 0, 17], u))), 6)
+    x.raw(cat(mac(dm), mac(sm), [0x86, 0xdd, 0x60, 0, 0, 0], w(u.length), [17, up ? 1 : 64], src, dst, u), ms)
+  }
+  const ask = opt(6, w(23), w(24)), el = (n: number) => opt(8, w(n)), cid = opt(1, duid(M)), sid = opt(2, duid(S)), ns = opt(23, dns)
+  x.icmp6(M, '33:33:FF:02:5A:90', z, all(0xff, 2, 0x5a, 0x90).map((v, i) => (i === 11 ? 1 : v)), cat([135, 0, 0, 0, 0, 0, 0, 0], me), 0).icmp6(M, '33:33:00:00:00:02', me, all(0, 0, 0, 2), cat([133, 0, 0, 0, 0, 0, 0, 0, 1, 1], mac(M)), 1000)
+  x.icmp6(R, '33:33:00:00:00:01', rl, all(0, 0, 0, 1), cat([134, 0, 0, 0, 64, 0xc0], w(1800), d(0), d(0), [1, 1], mac(R), [3, 4, 64, 0x80], d(86400), d(14400), d(0), g(0, 0)), 4)
+  send(1, true, [cid, ia(), ask, el(0)], 30); send(2, false, [cid, sid, ia(addr), ns], 3); send(3, true, [cid, sid, ia(addr), ask, el(104)], 1040); send(7, false, [cid, sid, ia(addr), ns], 4)
+  x.icmp6(M, '33:33:FF:00:01:A7', z, all(0xff, 0, 1, 0xa7).map((v, i) => (i === 11 ? 1 : v)), cat([135, 0, 0, 0, 0, 0, 0, 0], addr), 5)
+  x.icmp6(M, '33:33:FF:00:00:53', addr, all(0xff, 0, 0, 0x53).map((v, i) => (i === 11 ? 1 : v)), cat([135, 0, 0, 0, 0, 0, 0, 0], dns, [1, 1], mac(M)), 1100).icmp6(S, M, dns, addr, cat([136, 0, 0, 0, 0x60, 0, 0, 0], dns, [2, 1], mac(S)), 0.4)
+  for (let i = 1; i < 3; i++) x.icmp6(M, S, addr, dns, cat([128, 0, 0, 0], w(7), w(i), fill(32)), i === 1 ? 0.2 : 1000, 64).icmp6(S, M, dns, addr, cat([129, 0, 0, 0], w(7), w(i), fill(32)), 0.5, 64)
+  return x
+}
 function rootChange() {
   const x = new Field(), id = (prio: number, m: string) => cat(w(prio), mac(m)), OLD = '02:00:5E:00:03:01', NEW = '02:00:5E:00:03:99', ME = '02:00:5E:00:03:02'
   const bpdu = (root: Uint8Array, cost: number, br: Uint8Array, fl: number, age: number, port: number, ms: number) => x.raw(cat(mac('01:80:C2:00:00:00'), mac(ME), w(38), [0x42, 0x42, 3, 0, 0, 0, 0, fl], root, d(cost), br, w(port), w(age * 256), w(20 * 256), w(2 * 256), w(15 * 256)), ms)
@@ -220,7 +238,7 @@ function overlay() {
 }
 export const FIELD_CAPTURES: Record<string, { module: string; make: () => Field }> = {
   'first-look': { module: 'networking-fundamentals', make: firstLook }, 'hub-or-switch': { module: 'network-devices', make: hubSwitch }, 'five-stacks': { module: 'osi-model', make: stacks }, 'three-answers': { module: 'tcp-ip-model', make: handshake }, 'tcp-stories': { module: 'tcp-ip-model', make: tcpStories },
-  'ethernet-mix': { module: 'ethernet-mac', make: ethernetMix }, 'fragments': { module: 'ipv4-addressing', make: fragments }, 'wrong-mask': { module: 'subnetting', make: wrongMask }, 'ipv6-join': { module: 'ipv6-addressing', make: ipv6Join },
+  'ethernet-mix': { module: 'ethernet-mac', make: ethernetMix }, 'fragments': { module: 'ipv4-addressing', make: fragments }, 'wrong-mask': { module: 'subnetting', make: wrongMask }, 'ipv6-join': { module: 'ipv6-addressing', make: ipv6Join }, 'dhcpv6': { module: 'ipv6-addressing', make: dhcp6 },
   'root-change': { module: 'switching', make: rootChange }, 'trunk': { module: 'vlans-trunking', make: trunk }, 'two-networks': { module: 'routing-fundamentals', make: twoNetworks }, 'ospf-hello': { module: 'routing-protocols', make: ospf },
   'two-servers': { module: 'dhcp', make: twoServers }, 'dns-mix': { module: 'dns', make: dnsMix }, 'inside-outside': { module: 'nat-pat', make: insideOutside }, 'mail': { module: 'network-services', make: mail }, 'wifi': { module: 'wireless-networking', make: wifi },
   'scan': { module: 'network-security', make: scan }, 'stuck-upload': { module: 'troubleshooting', make: stuckUpload }, 'poll-and-log': { module: 'monitoring-analysis', make: pollLog }, 'overlay': { module: 'advanced-networking', make: overlay },

@@ -10,6 +10,8 @@ export interface Iface {
   mtu?: number // IP MTU, default 1500
   helper?: string // DHCP relay target
   vrrp?: { ip: string; priority: number; track?: string } // shared gateway address; `track`: priority falls by 30 while that interface is down
+  ip6?: string // IPv6 address with prefix, e.g. 2001:db8:1::1/64; fe80::1/64 sets the link-local address alone
+  ra?: 'on' | 'high' // router: send router advertisements, with normal or high preference
   cost?: number; area?: number; passive?: boolean // OSPF; `cost` is also the Spanning Tree path cost of a switch port
 }
 export interface Route { dest: string; nextHop: string; distance?: number } // dest in CIDR; nextHop may be "null0"; distance default 1
@@ -26,6 +28,7 @@ export interface Device {
   services?: { http?: boolean; ssh?: boolean; dns?: Record<string, string>; dhcp?: DhcpPool; pools?: DhcpPool[]; reserved?: Record<string, string> } // pools: further subnets served through a relay; reserved: MAC → address
   wifi?: { ssid: string; key: string }
   nat?: Nat
+  v6?: { auto?: boolean; gateway?: string; routes?: { dest: string; nextHop: string }[]; raGuard?: boolean } // present = the device uses IPv6; auto: configure from router advertisements; raGuard: switch, advertisements only from trusted ports
   ospf?: { originate?: boolean }
   stp?: number // bridge priority; undefined = Spanning Tree switched off
 }
@@ -40,6 +43,7 @@ export interface IpPacket {
   src: string; dst: string; ttl: number; proto: 'ICMP' | 'TCP' | 'UDP'
   icmp?: { type: 'echo-request' | 'echo-reply' | 'time-exceeded' | 'unreachable'; code?: 'net' | 'host' | 'port' | 'admin' | 'frag'; seq: number }
   size?: number; df?: boolean
+  nd?: { op: 'RS' | 'RA' | 'NS' | 'NA'; target?: string; mac?: string; prefix?: string; high?: boolean } // IPv6 neighbour discovery
   sport?: number; dport?: number; flags?: string; data?: AppData
 }
 export interface Arp { op: 'request' | 'reply'; sip: string; smac: string; tip: string; tmac?: string }
@@ -51,4 +55,4 @@ export interface TraceStep {
   kind: 'hop' | 'learn' | 'forward' | 'flood' | 'ignore' | 'drop' | 'route' | 'arp' | 'deliver' | 'info'
   text: string; link?: string; to?: string; frame?: Frame
 }
-export interface OpResult { ok: boolean; reason: string; code: string; from?: string; ttl?: number; hops?: number; answer?: string; trace: TraceStep[] }
+export interface OpResult { ok: boolean; reason: string; code: string; from?: string; ttl?: number; hops?: number; answer?: string; answers?: string[]; trace: TraceStep[] }

@@ -2,7 +2,9 @@ import { Plus, Trash2 } from 'lucide-react'
 import { useEffect, useId, useState, type ReactNode } from 'react'
 import { parseCidr, parseIp } from '../../../shared/ip.ts'
 import { DEVICE_LABEL, isHost, isRouter, subIface, validVlanList } from '../../../shared/sim/build.ts'
+import { parse6, short6 } from '../../../shared/ip6.ts'
 import type { Net } from '../../../shared/sim/engine.ts'
+import { cidr6 } from '../../../shared/sim/six.ts'
 import type { AclRule, Device, DhcpPool, Iface, NatStatic } from '../../../shared/sim/types.ts'
 
 export const isIp = (s: string) => parseIp(s) !== null, isNet = (s: string) => s === 'any' || isIp(s) || !!parseCidr(s)
@@ -21,6 +23,7 @@ export function Field({ label, value, onCommit, valid = () => true, error = 'Not
 }
 const Check = ({ label, on, set }: { label: string; on: boolean; set: (v: boolean) => void }) => <label className="check"><input type="checkbox" checked={on} onChange={(e) => set(e.target.checked)} /> {label}</label>
 const Group = ({ title, children }: { title: string; children: ReactNode }) => <fieldset className="group"><legend>{title}</legend>{children}</fieldset>
+const isNext6 = (v: string) => { const [a, z, x] = v.split('%'), g = parse6(a); return !!g && x === undefined && (z === undefined || /^[\w/.]{1,20}$/.test(z)) }, tidy6 = (v: string) => { const c = cidr6(v); return c ? `${short6(c.ip)}/${c.prefix}` : v }
 const IP_ERR = 'Four numbers from 0 to 255, separated by dots'
 
 export function Settings({ d, net, locked, names, onChange, onRemove }: { d: Device; net: Net; locked: boolean; names: string[]; onChange: (d: Device) => void; onRemove?: () => void }) {
@@ -50,17 +53,28 @@ export function Settings({ d, net, locked, names, onChange, onRemove }: { d: Dev
           </>}
           <p className="muted small mono">MAC {d.ifaces[0].mac}</p>
         </Group>}
+        {isHost(d) && d.v6 && <Group title="IPv6">
+          <Check label="Configure automatically from router advertisements" on={!!d.v6.auto} set={(auto) => set({ v6: { ...d.v6, auto: auto || undefined } })} />
+          {!d.v6.auto && <><Field label="IPv6 address with prefix" value={d.ifaces[0].ip6 ?? ''} valid={(v) => !!cidr6(v)} error="For example 2001:db8:1::10/64" placeholder="2001:db8:1::10/64" max={43} onCommit={(v) => iface(d.ifaces[0].id, { ip6: v ? tidy6(v) : undefined })} />
+            <Field label="Default gateway (IPv6)" value={d.v6.gateway ?? ''} valid={(v) => !!parse6(v)} error="An IPv6 address without prefix" placeholder="none" max={39} onCommit={(v) => set({ v6: { ...d.v6, gateway: v || undefined } })} /></>}
+          {nd && <ul className="small mono addr-list">{net.six.addrs(nd).map((a) => <li key={short6(a.ip)}>{short6(a.ip)}/{a.prefix}</li>)}{net.six.gateway(nd) && <li>→ {net.six.gateway(nd)}</li>}</ul>}
+        </Group>}
         {(d.type === 'laptop' || d.type === 'ap') && <Group title="Wi-Fi network">
           <Field label="Network name (SSID)" mono={false} value={d.wifi?.ssid ?? ''} max={32} onCommit={(ssid) => set({ wifi: { ssid, key: d.wifi?.key ?? '' } })} />
           <Field label="Passphrase" value={d.wifi?.key ?? ''} max={63} onCommit={(key) => set({ wifi: { ssid: d.wifi?.ssid ?? '', key } })} />
         </Group>}
-        {isRouter(d) && <Group title="Interfaces">{d.ifaces.map((i) => <div className="iface" key={i.id}><div className="iface-head"><b className="mono">{i.id}</b><span className="muted small">{peer(i)}</span><Check label="Enabled" on={i.up} set={(up) => iface(i.id, { up })} /></div>{i.parent && <p className="muted small">Sub-interface for VLAN {i.vlan}. <button type="button" className="link-btn small" onClick={() => set({ ifaces: d.ifaces.filter((x) => x.id !== i.id) })}>Remove</button></p>}{addrFields(i)}<IfaceMore d={d} i={i} iface={iface} set={set} /></div>)}</Group>}
+        {isRouter(d) && <Group title="Interfaces">{d.ifaces.map((i) => <div className="iface" key={i.id}><div className="iface-head"><b className="mono">{i.id}</b><span className="muted small">{peer(i)}</span><Check label="Enabled" on={i.up} set={(up) => iface(i.id, { up })} /></div>{i.parent && <p className="muted small">Sub-interface for VLAN {i.vlan}. <button type="button" className="link-btn small" onClick={() => set({ ifaces: d.ifaces.filter((x) => x.id !== i.id) })}>Remove</button></p>}{addrFields(i)}{d.v6 && <div className="row2"><Field label="IPv6 address with prefix" value={i.ip6 ?? ''} valid={(v) => !!cidr6(v)} error="For example 2001:db8:1::1/64" placeholder="2001:db8:1::1/64" max={43} onCommit={(v) => iface(i.id, { ip6: v ? tidy6(v) : undefined })} /><label className="field">Router advertisements<select value={i.ra ?? ''} onChange={(e) => iface(i.id, { ra: (e.target.value || undefined) as Iface['ra'] })}><option value="">off</option><option value="on">on</option><option value="high">on, high preference</option></select></label></div>}<IfaceMore d={d} i={i} iface={iface} set={set} /></div>)}</Group>}
         {isRouter(d) && <Group title="OSPF"><Check label="Run OSPF on all interfaces" on={!!d.ospf} set={(on) => set({ ospf: on ? {} : undefined })} />{d.ospf && <Check label="Advertise the default route to other routers" on={!!d.ospf.originate} set={(originate) => set({ ospf: { originate } })} />}</Group>}
         {isRouter(d) && <Nat d={d} set={set} />}
         {isRouter(d) && <Group title="Static routes">
           {(d.routes ?? []).map((r, n) => { const upd = (p: object) => set({ routes: d.routes!.map((x, k) => (k === n ? { ...x, ...p } : x)) }); return (
             <div className="rule" key={n}><Field label="Destination" value={r.dest} valid={(v) => !!parseCidr(v)} error="Network with prefix, for example 10.0.2.0/24" placeholder="10.0.2.0/24" max={18} onCommit={(dest) => upd({ dest })} /><Field label="Next hop" value={r.nextHop} valid={(v) => isIp(v) || v === 'null0'} error="An IP address, or null0 to discard" placeholder="10.0.0.2" max={15} onCommit={(nextHop) => upd({ nextHop })} /><Field label="Distance" value={String(r.distance ?? 1)} valid={(v) => /^\d+$/.test(v) && +v >= 1 && +v <= 254} error="1–254" max={3} onCommit={(v) => upd({ distance: +v > 1 ? +v : undefined })} /><button type="button" className="icon-btn" aria-label={`Remove route ${n + 1}`} onClick={() => set({ routes: d.routes!.filter((_, k) => k !== n) })}><Trash2 /></button></div>) })}
           <button type="button" className="btn small" disabled={(d.routes?.length ?? 0) >= 20} onClick={() => set({ routes: [...(d.routes ?? []), { dest: '', nextHop: '' }] })}><Plus /> Add route</button>
+        </Group>}
+        {isRouter(d) && d.v6 && <Group title="Static routes, IPv6">
+          {(d.v6.routes ?? []).map((r, n) => { const upd = (p: object) => set({ v6: { ...d.v6, routes: d.v6!.routes!.map((x, k) => (k === n ? { ...x, ...p } : x)) } }); return (
+            <div className="rule" key={n}><Field label="Destination" value={r.dest} valid={(v) => !!cidr6(v)} error="Network with prefix, for example 2001:db8:2::/64" placeholder="2001:db8:2::/64" max={43} onCommit={(v) => upd({ dest: tidy6(v) })} /><Field label="Next hop" value={r.nextHop} valid={isNext6} error="An IPv6 address; link-local ones with the interface, for example fe80::1%g0/1" placeholder="2001:db8:ff::2" max={50} onCommit={(nextHop) => upd({ nextHop })} /><button type="button" className="icon-btn" aria-label={`Remove route ${n + 1}`} onClick={() => set({ v6: { ...d.v6, routes: d.v6!.routes!.filter((_, k) => k !== n) } })}><Trash2 /></button></div>) })}
+          <button type="button" className="btn small" disabled={(d.v6.routes?.length ?? 0) >= 20} onClick={() => set({ v6: { ...d.v6, routes: [...(d.v6!.routes ?? []), { dest: '', nextHop: '' }] } })}><Plus /> Add route</button>
         </Group>}
         {d.type === 'firewall' && <Group title="Rules, first match wins">
           {(d.acl ?? []).map((r, n) => { const upd = (p: Partial<AclRule>) => set({ acl: d.acl!.map((x, k) => (k === n ? { ...x, ...p } : x)) }), swap = () => { const a = [...d.acl!]; [a[n - 1], a[n]] = [a[n], a[n - 1]]; set({ acl: a }) }; return (
@@ -77,11 +91,11 @@ export function Settings({ d, net, locked, names, onChange, onRemove }: { d: Dev
         </Group>}
         {d.type === 'switch' && <Group title="Spanning Tree"><Check label="Enabled" on={d.stp !== undefined} set={(on) => set({ stp: on ? 32768 : undefined })} />{d.stp !== undefined && <label className="field">Bridge priority<select value={d.stp} onChange={(e) => set({ stp: +e.target.value })}>{Array.from({ length: 16 }, (_, n) => <option key={n}>{n * 4096}</option>)}</select></label>}</Group>}
         {d.type === 'switch' && <Group title="Ports">
-          <div className="table-wrap"><table className="data ports"><thead><tr><th>Port</th><th>Connected to</th><th>On</th><th>Mode</th><th>VLAN</th><th>MTU</th><th>Isolated</th>{d.snooping && <th>Trusted</th>}</tr></thead><tbody>
+          <div className="table-wrap"><table className="data ports"><thead><tr><th>Port</th><th>Connected to</th><th>On</th><th>Mode</th><th>VLAN</th><th>MTU</th><th>Isolated</th>{(d.snooping || d.v6?.raGuard) && <th>Trusted</th>}</tr></thead><tbody>
             {d.ifaces.map((i) => <tr key={i.id}><td className="mono">{i.id}</td><td>{peer(i)}</td><td><input type="checkbox" aria-label={`${i.id} enabled`} checked={i.up} onChange={(e) => iface(i.id, { up: e.target.checked })} /></td>
               <td><select aria-label={`${i.id} mode`} value={i.mode ?? 'access'} onChange={(e) => iface(i.id, { mode: e.target.value as Iface['mode'] })}><option>access</option><option>trunk</option></select></td>
-              <td>{i.mode === 'trunk' ? <div className="trunk"><Field label="Allowed" value={i.allowed ?? ''} placeholder="all" valid={validVlanList} error="e.g. 10,20-30" max={60} onCommit={(v) => iface(i.id, { allowed: v || undefined })} /><Field label="Native" value={String(i.native ?? 1)} valid={(v) => /^\d+$/.test(v) && +v >= 1 && +v <= 4094} error="1–4094" max={4} onCommit={(v) => iface(i.id, { native: +v || 1 })} /></div> : <Field hideLabel label={`${i.id} VLAN`} value={String(i.vlan ?? 1)} valid={(v) => /^\d+$/.test(v) && +v >= 1 && +v <= 4094} error="1–4094" max={4} onCommit={(v) => iface(i.id, { vlan: +v || 1 })} />}</td><td><Mtu i={i} iface={iface} /></td><td><input type="checkbox" aria-label={`${i.id} isolated`} checked={!!i.isolated} onChange={(e) => iface(i.id, { isolated: e.target.checked || undefined })} /></td>{d.snooping && <td><input type="checkbox" aria-label={`${i.id} trusted`} checked={!!i.trusted} onChange={(e) => iface(i.id, { trusted: e.target.checked || undefined })} /></td>}</tr>)}
-          </tbody></table></div><Check label="DHCP snooping: server answers only from trusted ports" on={!!d.snooping} set={(on) => set({ snooping: on || undefined })} />
+              <td>{i.mode === 'trunk' ? <div className="trunk"><Field label="Allowed" value={i.allowed ?? ''} placeholder="all" valid={validVlanList} error="e.g. 10,20-30" max={60} onCommit={(v) => iface(i.id, { allowed: v || undefined })} /><Field label="Native" value={String(i.native ?? 1)} valid={(v) => /^\d+$/.test(v) && +v >= 1 && +v <= 4094} error="1–4094" max={4} onCommit={(v) => iface(i.id, { native: +v || 1 })} /></div> : <Field hideLabel label={`${i.id} VLAN`} value={String(i.vlan ?? 1)} valid={(v) => /^\d+$/.test(v) && +v >= 1 && +v <= 4094} error="1–4094" max={4} onCommit={(v) => iface(i.id, { vlan: +v || 1 })} />}</td><td><Mtu i={i} iface={iface} /></td><td><input type="checkbox" aria-label={`${i.id} isolated`} checked={!!i.isolated} onChange={(e) => iface(i.id, { isolated: e.target.checked || undefined })} /></td>{(d.snooping || d.v6?.raGuard) && <td><input type="checkbox" aria-label={`${i.id} trusted`} checked={!!i.trusted} onChange={(e) => iface(i.id, { trusted: e.target.checked || undefined })} /></td>}</tr>)}
+          </tbody></table></div><Check label="DHCP snooping: server answers only from trusted ports" on={!!d.snooping} set={(on) => set({ snooping: on || undefined })} />{d.v6 && <Check label="RA Guard: router advertisements only from trusted ports" on={!!d.v6.raGuard} set={(on) => set({ v6: { ...d.v6, raGuard: on || undefined } })} />}
         </Group>}
         {d.type === 'hub' && <p className="muted">A hub has no settings. It repeats every signal on all other ports.</p>}
         {d.type === 'server' && <Services d={d} svc={svc} />}

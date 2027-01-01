@@ -58,9 +58,11 @@ export function TraceLog({ p }: { p: Player }) {
 
 export function FrameView({ f, close }: { f: Frame; close?: () => void }) {
   const p = f.ip, d = p?.data
-  const rows: [string, [string, string][]][] = [['Ethernet', [['Destination', f.dst], ['Source', f.src], ...(f.vlan ? [['VLAN tag', String(f.vlan)] as [string, string]] : []), ['Type', f.arp ? '0x0806 (ARP)' : '0x0800 (IPv4)']]]]
+  const rows: [string, [string, string][]][] = [['Ethernet', [['Destination', f.dst], ['Source', f.src], ...(f.vlan ? [['VLAN tag', String(f.vlan)] as [string, string]] : []), ['Type', f.arp ? '0x0806 (ARP)' : p?.dst.includes(':') ? '0x86DD (IPv6)' : '0x0800 (IPv4)']]]]
   if (f.arp) rows.push(['ARP', [['Operation', f.arp.op], ['Sender', `${f.arp.sip} (${f.arp.smac})`], ['Target', `${f.arp.tip} (${f.arp.tmac ?? 'unknown'})`]]])
-  if (p) rows.push(['IPv4', [['Source', p.src], ['Destination', p.dst], ['TTL', String(p.ttl)], ['Protocol', p.proto]]])
+  if (p?.dst.includes(':')) rows.push(['IPv6', [['Source', p.src], ['Destination', p.dst], ['Hop limit', String(p.ttl)], ['Next header', p.proto === 'ICMP' ? '58 (ICMPv6)' : p.proto]]])
+  else if (p) rows.push(['IPv4', [['Source', p.src], ['Destination', p.dst], ['TTL', String(p.ttl)], ['Protocol', p.proto]]])
+  if (p?.nd) rows.push(['ICMPv6', [['Type', { RS: '133, router solicitation', RA: '134, router advertisement', NS: '135, neighbour solicitation', NA: '136, neighbour advertisement' }[p.nd.op]], ...Object.entries({ Target: p.nd.target, 'Link-layer address': p.nd.mac, Prefix: p.nd.prefix, Preference: p.nd.op === 'RA' ? (p.nd.high ? 'high' : 'medium') : undefined }).filter((x): x is [string, string] => !!x[1])]])
   if (p?.icmp) rows.push(['ICMP', [['Type', p.icmp.type.replace('-', ' ')], ...(p.icmp.code ? [['Code', p.icmp.code] as [string, string]] : []), ['Sequence', String(p.icmp.seq)]]])
   if (p?.sport !== undefined) rows.push([p.proto, [['Source port', String(p.sport)], ['Destination port', String(p.dport)], ...(p.flags ? [['Flags', p.flags] as [string, string]] : [])]])
   if (d && 'dns' in d) rows.push(['DNS', [['Name', d.dns.name], ['Answer', d.dns.answer ?? d.dns.rcode ?? '(query)']]])

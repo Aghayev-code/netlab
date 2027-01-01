@@ -1,13 +1,14 @@
 import { BrickWall, HardDrive, Laptop, Monitor, Move, Network, Server, Wifi } from 'lucide-react'
 import { useRef, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { DEVICE_LABEL } from '../../../shared/sim/build.ts'
+import { network6, short6 } from '../../../shared/ip6.ts'
 import { Net } from '../../../shared/sim/engine.ts'
 import type { Device, DeviceType, Frame, Topology, TraceStep } from '../../../shared/sim/types.ts'
 
 export const ICON: Record<DeviceType, typeof Monitor> = { pc: Monitor, laptop: Laptop, server: Server, switch: Network, hub: HardDrive, router: Move, firewall: BrickWall, ap: Wifi }
 export const W = 800, H = 470
-export const frameKind = (f?: Frame) => (!f ? 'data' : f.arp ? 'arp' : f.ip?.icmp ? (f.ip.icmp.type === 'echo-request' || f.ip.icmp.type === 'echo-reply' ? 'icmp' : 'error') : f.ip?.proto === 'TCP' ? 'tcp' : 'udp')
-export const frameTag = (f?: Frame): string => { if (!f) return ''; if (f.arp) return 'ARP'; const p = f.ip!; if (p.icmp) return 'ICMP'; if (p.data) return 'dns' in p.data ? 'DNS' : 'dhcp' in p.data ? 'DHCP' : 'HTTP'; return p.flags?.split(',')[0] ?? p.proto }
+export const frameKind = (f?: Frame) => (!f ? 'data' : f.arp || f.ip?.nd ? 'arp' : f.ip?.icmp ? (f.ip.icmp.type === 'echo-request' || f.ip.icmp.type === 'echo-reply' ? 'icmp' : 'error') : f.ip?.proto === 'TCP' ? 'tcp' : 'udp')
+export const frameTag = (f?: Frame): string => { if (!f) return ''; if (f.arp) return 'ARP'; const p = f.ip!; if (p.nd) return p.nd.op; if (p.icmp) return 'ICMP'; if (p.data) return 'dns' in p.data ? 'DNS' : 'dhcp' in p.data ? 'DHCP' : 'HTTP'; return p.flags?.split(',')[0] ?? p.proto }
 
 interface Props {
   net: Net; topo?: Topology; now?: TraceStep[]; label: string; selected?: string; selectedLink?: string; pending?: string
@@ -49,14 +50,14 @@ export function TopologyView({ net, topo = net.topo, now = [], label, selected, 
           )
         })}
         {topo.devices.map((d) => {
-          const I = ICON[d.type], nd = net.device(d.id) ?? d, ips = d.ifaces.map((i) => net.addr(nd, nd.ifaces.find((x) => x.id === i.id) ?? i)).filter((x) => !!x), act = !!onDevice
+          const I = ICON[d.type], nd = net.device(d.id) ?? d, ips = d.ifaces.map((i) => net.addr(nd, nd.ifaces.find((x) => x.id === i.id) ?? i)).filter((x) => !!x).map((x) => `${x.ip}/${x.prefix}`).concat(net.six.active ? nd.ifaces.flatMap((i) => net.six.addrs(nd, i).slice(1, 2).map((a) => (d.v6?.auto ? `${short6(network6(a.ip, a.prefix))}/${a.prefix} auto` : `${short6(a.ip)}/${a.prefix}`))) : []), act = !!onDevice
           return (
             <g key={d.id} data-dev={d.id} transform={`translate(${d.x} ${d.y})`} className={`topo-dev t-${d.type} ${selected === d.id ? 'selected' : ''} ${pending === d.id ? 'pending' : ''} ${busy.has(d.id) ? 'busy' : ''} ${dropped.has(d.id) ? 'dropped' : ''} ${act ? 'act' : ''}`}
-              {...(act ? { role: 'button', tabIndex: 0, 'aria-label': `${d.name}, ${DEVICE_LABEL[d.type]}${ips.length ? `, ${ips.map((x) => `${x!.ip}/${x!.prefix}`).join(' and ')}` : ''}`, 'aria-pressed': selected === d.id, onKeyDown: key(d), onClick: () => { if (!drag.current?.moved) onDevice!(d.id) } } : {})} onPointerDown={down(d)}>
+              {...(act ? { role: 'button', tabIndex: 0, 'aria-label': `${d.name}, ${DEVICE_LABEL[d.type]}${ips.length ? `, ${ips.join(' and ')}` : ''}`, 'aria-pressed': selected === d.id, onKeyDown: key(d), onClick: () => { if (!drag.current?.moved) onDevice!(d.id) } } : {})} onPointerDown={down(d)}>
               <rect x={-29} y={-23} width={58} height={46} rx={7} />
               <I x={-13} y={-13} width={26} height={26} strokeWidth={1.6} />
               <text className="topo-name" y={39} textAnchor="middle">{d.name}</text>
-              {ips.slice(0, 2).map((x, i) => <text key={i} className="topo-ip" y={54 + i * 13} textAnchor="middle">{x!.ip}/{x!.prefix}</text>)}
+              {ips.slice(0, 3).map((x, i) => <text key={i} className="topo-ip" y={54 + i * 13} textAnchor="middle">{x}</text>)}
             </g>
           )
         })}

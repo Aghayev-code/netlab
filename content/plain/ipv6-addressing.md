@@ -33,6 +33,15 @@ The flow label shows which packets belong together, even if the content is hidde
 Extra information stands in additional headers. Each says which one comes next. || A treasure hunt: each note tells you where the next one is hidden.
 Routers do not cut packets any more. They report “too big”, and the sender makes them smaller. || The post office no longer repacks. It sends the parcel back with a note: “maximum 60 cm.”
 Every IPv6 link must carry at least 1280 bytes. So this size always works. || Hand luggage of this size is allowed on every airline. You need not ask.
+== icmpv6/three-jobs
+ICMPv6 not only reports errors. It also finds the router and the neighbours, so IPv6 does not run without it. || The caretaker not only repairs things. They also open the door in the morning. If they are ill, nobody gets in.
+From the number of the message you can see whether something went wrong or whether someone is only asking. || A red letter is a reminder, a white one is an invitation. You know it before you open it.
+The switch keeps a list of who listens to which group. If nobody refreshes the list, messages get lost. || The club deletes everyone from the mailing list who does not reply once a year. If nobody sends the question, in the end the list is empty.
+== icmpv6/error-messages
+The text of the error says what went wrong, and its sender says where. || A parcel comes back. The stamp says “recipient unknown”, and the postmark says in which town it turned round.
+“Too big” tells you the right size at once. “Time exceeded” counts routers and not seconds. || The sign in front of the tunnel says 3.80 metres. Now you know which lorry you need.
+No answer is also information: somebody swallows the packet or the way back is missing. || You write to an office and hear nothing. Either the letter is lying there, or the reply went to your old address.
+
 == neighbor-discovery/ns-na-dad
 IPv6 asks for a neighbour’s MAC address in a small group and not from everybody. || Instead of shouting through the whole office you ask only at the desk where the person probably sits.
 Before a device uses an address, it asks whether somebody already has it. Silence means free. || “Does anyone mind if I take this chair?” Nobody says anything, so you take it.
@@ -49,6 +58,19 @@ Without a list nobody knows later who had which address. You have to collect tha
 With a few switches the router says who gives the address and who gives the DNS server. || The sign at the hotel: “Keys at reception, towels at the pool.” You go where the sign sends you.
 DHCPv6 has similar steps to the old DHCP, but different names, ports and identifiers. || In another country breakfast works in almost the same way, only the words on the menu are different.
 Android does not take addresses from DHCPv6. So offer SLAAC, too. || If some guests eat no meat, you do not serve only steak.
+== slaac-dhcpv6/dns-and-lifetimes
+The DNS server can come from the router or from a DHCPv6 server. It is best to offer both with the same content. || The opening hours stand on the door and on the website. As long as both say the same, everybody gets along.
+An address is first checked, then used, then only kept for old connections, and finally deleted. || A bank card: new, in use, replaced but still valid for old orders, and at some point cut up.
+For a move, both prefixes are valid side by side for a while. So nobody is cut off in mid-sentence. || When you move house, you keep both keys for a week. Only when the old flat is empty do you hand one back.
+== ipv6-hosts/many-addresses
+Each IPv6 address of your PC has its own task. Many of them are not a fault. || In your bag there are a house key, a staff card and a library card. Nobody would say that two are too many.
+For each destination the computer picks the address that fits: near for near, global for far away, and preferably the one that changes. || At a neighbour’s door you say your first name, at an office your full name, and in an online forum a nickname.
+Whoever is named in rules must always come with the same address. So servers get no changing ones. || The security guard has a list with your car’s number plate. If you come in a different hire car every day, you stay outside.
+== ipv6-hosts/windows-and-linux
+Four questions show you the whole state: which addresses, which router, which neighbours, which DNS server. || The doctor always asks the same things first: temperature, pulse, blood pressure, pain. Only then do they begin to think.
+The system notes for each address where it comes from. So you know whom to ask when it is wrong. || On each jar in the pantry stands who made the jam. If it tastes strange, you know whom to ring.
+What you type into the running system is gone after the restart. What stands in the configuration stays. || A note on the whiteboard is wiped away in the evening. What stands in the contract still applies in a year.
+
 == ipv6-subnetting/why-64-and-48
 Every network gets a /64, whether it has three devices or three thousand. || All letter boxes in the house are the same size, for the single person and for the family.
 Between /48 and /64 you have four hex digits to number your networks as you like. || The town gives you a whole street. Which number goes on which house, you decide.
@@ -77,7 +99,20 @@ Best is real IPv6, then translating, and a tunnel only for a limited time. || A 
 == ipv6-security-ops/firewalling-icmpv6
 A firewall protects you, not NAT. It is needed with IPv6 just as before. || An unlisted number does not keep burglars out. The lock on the door does.
 ICMPv6 must not be blocked completely, because IPv6 needs it to work. || If you forbid all phone calls in the company to stop private ones, no customer can call any more either.
-On the local network anyone can claim anything. Protection belongs in the switch. || At a costume party anybody can say they are the host. Someone at the door has to know the real one.
+Every rule is needed for both protocols. Names instead of addresses help you not to forget one. || If the building has two entrances, the sign “No dogs” has to hang at both.
+== ipv6-security-ops/first-hop-security
+On the local link nobody has to prove who they are. So the switch must check who may say what. || In the swimming pool anyone can shout “Everybody out of the water!”. It is good if only the person in the red shirt has a whistle.
+Even where nobody uses IPv6, the computers listen for it. Whoever speaks first is believed. || In a village without a policeman, a man in a borrowed uniform has an easy life.
+First mark the port of the real router, then switch the protection on. The other way round, you lock out the right one. || Before you change the lock, you give your family the new keys. Not the next day.
+== ipv6-deployment/order-of-steps
+IPv6 is built beside the old network. Only when a PC has an address and a way out does it become serious. || The new bridge is built beside the old one. Nobody notices it until the road signs are turned round.
+First the way out and the lock, then the servers, and the users at the very end. || In a new restaurant, first the kitchen, the fire extinguisher and the till are tested. The guests come last.
+It is seldom the router that cannot do IPv6, but the small old program in the corner. || When moving house, the cupboard is not the problem but the piano that does not fit through the door.
+== ipv6-deployment/pilot-and-way-back
+Test IPv6 alone, otherwise IPv4 quietly helps out, and you notice nothing. || If you want to know whether the child can swim, you take off the water wings. Close to the edge, of course.
+As long as the address is not in DNS, nobody uses it. So you have time to test, and deleting the entry is the way back. || The shop is fully set up, but the sign is still covered. If something is missing, you just cover it again.
+The router can say goodbye properly. Then all devices change at once instead of waiting for nothing. || “The counter is closing, please go over there.” Without this sentence, people stand in front of an empty window.
+
 == ipv6-security-ops/dual-stack-faults
 First find out which of the two protocols has the fault. Test each by itself. || If the sound is bad, first unplug one loudspeaker, then the other.
 Then go upwards: address, gateway, outside, name, application. || First see whether there is power, then whether the plug fits, and only then read the manual.

@@ -61,7 +61,7 @@ An event-driven model of the network. Every operation returns a trace, which dri
 
 Spanning Tree, OSPF and VRRP live in `shared/sim/control.ts`. They are computed as results: there are no hello packets and no timers, so a change takes effect at once.
 
-Not modelled: timing and bandwidth, convergence, IPv6 forwarding, link aggregation, layer 3 switches, BGP, radio strength, VPN tunnels, logins on devices. The protocol sequences are separate scripted walk-throughs with selectable faults.
+Not modelled: timing and bandwidth, convergence, DHCPv6 and dynamic routing for IPv6, link aggregation, layer 3 switches, BGP, radio strength, VPN tunnels, logins on devices. The protocol sequences are separate scripted walk-throughs with selectable faults.
 
 ## Other engines
 

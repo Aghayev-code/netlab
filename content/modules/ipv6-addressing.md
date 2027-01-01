@@ -37,22 +37,22 @@ Two myths: IPv6 is **not automatically more secure** (encryption is possible in 
 A customer can no longer log on to a game: “Your IP address is banned.” They have done nothing. Behind the same CGNAT address there are 800 other connections, one of which was used for cheating. The support team can do nothing. Over IPv6 the customer has a prefix of their own, and the ban does not affect them. The game server has supported it for years; it was only switched off in the customer’s router.
 @check
 ? What is the disadvantage of CGNAT for customers?
-+ They share an address, cannot be reached from outside and suffer from blocks caused by others
-- They have no Internet access
-- Their data is transmitted unencrypted
-- They need two cables
+- They have no Internet access at all and only reach other customers :: Access works, but only outwards.
++ They share an address and the blocks caused by others
+- Their data is transmitted unencrypted, because the provider translates it :: Translation changes addresses, not the content.
+- They need a second line for each additional device :: The number of devices at home does not matter.
 = Sharing has consequences beyond the numbers.
 ? Which function no longer exists in IPv6?
+- Multicast :: It has become even more important.
 + Broadcast
-- Multicast
-- Routing
-- TCP
+- Routing :: It works as in IPv4.
+- TCP :: Layer 4 stays the same.
 = Multicast with suitable groups replaces it.
 ? Which statement is a myth?
-+ IPv6 is automatically encrypted and therefore secure
-- IPv6 interfaces have several addresses
-- Routers do not fragment in IPv6
-- The header has a fixed length
+- IPv6 interfaces have several addresses :: True: link-local, global and often more.
+- Routers do not fragment in IPv6 :: True: only the sender may.
+- The header has a fixed length :: True: always 40 bytes.
++ IPv6 is automatically encrypted
 = IPsec is available for both protocols and is mandatory in neither.
 
 == adoption | IPv6 today | 10
@@ -85,10 +85,10 @@ The two protocols cannot talk to each other. A host with only IPv6 does not reac
 In a security review of a company “without IPv6”, two laptops exchange files via their fe80 addresses, past the filter that blocks this over IPv4. Nobody had set anything up. Windows activates IPv6 from the start. The conclusion is not to switch it off, but to include it: rules, monitoring and address plan for both protocols.
 @check
 ? A PC only shows an address beginning with fe80. What does that mean?
-+ IPv6 works on the local link only; no router announces a prefix
-- The PC has full IPv6 Internet access
-- IPv6 is broken :: Link-local addresses are normal and always present.
-- The PC uses CGNAT
+- The PC has full IPv6 Internet access through this address :: Link-local addresses do not pass a router.
++ IPv6 works on this link only, no router announces a prefix
+- IPv6 is broken and has to be installed again :: Link-local addresses are normal and always present.
+- The PC is behind CGNAT of its provider :: This concerns IPv4.
 = A global address needs a prefix from a router.
 ? Which conditions must be met for you to open a page over IPv6? Choose all that apply.
 + Your provider carries IPv6
@@ -97,10 +97,10 @@ In a security review of a company “without IPv6”, two laptops exchange files
 - The page uses HTTPS
 = Device, path and destination must all support it.
 ? Your company does not use IPv6. What follows for security?
-+ It is active on the hosts anyway and must be covered by rules and monitoring
-- Nothing, as it does not exist
-- It must be blocked in DNS
-- Only the phones are affected
+- Nothing, since what nobody has set up does not exist :: Every system switches it on by itself.
+- It must be blocked in the DNS, then it is gone :: Link-local addresses work without DNS.
++ It is active anyway and needs rules and monitoring
+- Only the phones are affected, as PCs need a driver :: PCs have had it switched on for many years.
 = Unobserved is not the same as absent.
 
 == challenge | Challenge: audit a connection | 9
@@ -122,28 +122,28 @@ Router WAN IPv4: 100.90.4.7
 (2001:db8 stands for a real global prefix here.)
 @quiz
 ? Which protocol is probably used for video.example.net?
-+ IPv6, since both sides offer it and it is preferred
-- IPv4, because it is older
-- Both alternately per packet
-- Neither
-= Current systems prefer IPv6 if it works.
+- IPv4, because it is older and better tested :: Age plays no role in the choice.
++ IPv6
+- Both, alternately for each packet :: A connection stays with one protocol.
+- Neither, the name has no IPv4 address :: An AAAA record is enough.
+= Both sides offer it, and current systems prefer it.
 ? And for oldshop.example.org?
-+ IPv4, because there is no AAAA record
-- IPv6 via link-local
-- It cannot be reached :: IPv4 is available as well.
-- IPv6 by broadcast
+- IPv6, by way of the link-local address :: This only reaches the home network.
++ IPv4, since there is no AAAA record
+- None, the shop cannot be reached from here :: IPv4 is available as well.
+- IPv6, after a question to all hosts by broadcast :: There is no broadcast in IPv6.
 = Without an AAAA record the client only knows the IPv4 address.
 ? What does the WAN address 100.90.4.7 tell you?
+- The router has a public IPv4 address of its own :: 100.64.0.0/10 is not public.
+- The router is infected and sends its traffic elsewhere :: The address comes regularly from the provider.
 + The provider uses CGNAT for IPv4
-- The router has a public IPv4 address
-- The router is infected
-- The connection uses only IPv6
+- The connection uses only IPv6, this is a placeholder :: IPv4 is really used through it.
 = 100.64.0.0/10 is reserved for this.
 ? The family wants to reach a camera at home from outside. What is the most promising way?
-+ Over IPv6, with an explicit permission in the router’s firewall
-- Port forwarding for IPv4 on the home router :: Behind CGNAT requests never arrive there.
-- Give the camera the address 100.90.4.7
-- Switch off IPv6
+- By port forwarding for IPv4 on the home router :: Behind CGNAT requests never arrive there.
+- By giving the camera the address 100.90.4.7 :: It belongs to the router and is not public.
++ Over IPv6, with a firewall rule for it
+- By switching off IPv6, so that only one way is left :: This would remove the only possible way in.
 = With IPv6 there is an address of its own; the firewall must permit the access, and only from known senders if possible.
 
 %% ipv6-notation | Writing IPv6 Addresses | 128 bits, readable.
@@ -189,10 +189,10 @@ An administrator shortens `2001:db8:1000::5` to `2001:db8:1::5` and enters it on
 + 2001:db8::1
 = Leading zeros away, five zero groups become the double colon.
 ? Which notation is invalid?
+- fe80::1 :: One double colon, perfectly normal.
+- :: :: The address consisting only of zeros.
 + 2001:db8::25::1
-- fe80::1
-- ::
-- 2001:db8:0:0:1:0:0:1
+- 2001:db8:0:0:1:0:0:1 :: Not shortened, but correct.
 = The double colon may appear only once.
 ?input How many zero groups does the double colon in ff02::1:ff00:b replace?
 + 4
@@ -200,16 +200,16 @@ An administrator shortens `2001:db8:1000::5` to `2001:db8:1::5` and enters it on
 @practice Shorten and expand | ipv6 addr=2001:0db8:00a0:0000:0000:0000:0c00:0100 prefix=48
 Work with the address calculator.
 ? What is the shortest form of the preset address?
-+ 2001:db8:a0::c00:100
 - 2001:db8:a::c:1 :: Trailing zeros must not be removed.
-- 2001:db8:a0::c00::100
-- 2001:db8:a0:c00:100
++ 2001:db8:a0::c00:100
+- 2001:db8:a0::c00::100 :: Two double colons are not allowed.
+- 2001:db8:a0:c00:100 :: Here the place of the zeros is missing.
 = Only leading zeros are dropped.
 ? Which /48 prefix does it belong to?
+- 2001:db8::/48 :: The third group is a0 and not 0.
+- 2001:db8:a0:c00::/48 :: This names four groups, but a /48 has three.
+- 2001::/48 :: The second and third group are missing.
 + 2001:db8:a0::/48
-- 2001:db8::/48
-- 2001:db8:a0:c00::/48
-- 2001::/48
 = The first three groups.
 
 == canonical-form | One address, one spelling | 11
@@ -256,10 +256,10 @@ A provider receives an enquiry about `2001:DB8:0:7:0:0:0:0A`. The search in the 
 + fe80::2aa:0:0:1
 = The run of three zero groups is longer than the run of two.
 ? What does %eth0 in fe80::1%eth0 mean?
-+ The interface over which the link-local address is to be reached
-- The prefix length
-- 0 per cent packet loss
-- The port number
+- The prefix length of the link-local address :: This stands behind a slash.
+- The port number of the service on this host :: This stands behind a colon, outside square brackets.
++ The interface to be used
+- The share of packets lost on this link :: The percent sign only separates here.
 = Every link has the same prefix, so the system needs this statement.
 
 == challenge | Challenge: twenty spellings, how many hosts? | 11
@@ -280,28 +280,28 @@ An export from three systems contains these entries:
 @tool ipv6 addr=2001:db8:1::10 prefix=64
 @quiz
 ? Which entry is not a valid address?
+- 2 :: Capitals are allowed.
+- 3 :: One double colon, two groups behind it.
+- 8 :: A single zero may stand before the double colon.
 + 9
-- 2
-- 3
-- 8
 = Two double colons.
 ?input How many different valid addresses are in the list?
 + 3
 = …:1::10 (entries 1, 2, 4, 5, 8), …:1::1:0 (3, 6) and 2001:db8:10::1 (7).
 ? Which entry denotes the same address as number 3?
+- 2 :: Its last group is 10.
 + 6
-- 2
-- 5
-- 7
+- 5 :: 0010 is the same as 10.
+- 7 :: Its third group is 10.
 = 2001:db8:1::1:0 means the last two groups are 1 and 0.
 ?input Canonical form of entry 1?
 + 2001:db8:1::10
 = Leading zeros removed, longest run shortened.
 ? How should a script compare such addresses?
-+ Parse them and compare the 128-bit numbers
-- Compare the text in capitals
-- Compare the length of the text
-- Compare only the last group
+- Compare the text after changing it to capitals :: Zeros may still be written differently.
+- Compare the length of the text first :: Equal addresses may have different lengths as text.
+- Compare only the last group :: Entries 1 and 7 show how little this says.
++ As 128-bit numbers
 = Only then does the spelling play no role.
 
 %% ipv6-types | Address Types and Scopes | One interface, many addresses.
@@ -341,17 +341,17 @@ A trainee sees `Default Gateway: fe80::1` and wants to correct it to `2001:db8:5
 + ::1 -> Loopback
 = The first digits are sufficient.
 ? Why should the 40 bits of a ULA prefix be random?
-+ So that prefixes of different organisations do not collide
-- For encryption
-- Because the provider demands it
-- So that routers can process them faster
+- For encryption between two sites of the organisation :: An address encrypts nothing.
++ So that two organisations do not collide
+- Because the provider assigns them by drawing lots :: The provider has nothing to do with ULA.
+- So that routers can process the prefix faster :: To a router, all prefixes are equal.
 = The problem of overlapping private ranges shall not repeat itself.
 ? A PC has the gateway fe80::1. Assessment?
-+ Normal: gateways are announced with their link-local address
-- An error, the gateway must be global
-- The PC has no Internet
-- The router is in another subnet
-= It only has to be reachable on the link.
+- An error, the gateway must have a global address :: It only has to be reachable on the link.
+- The PC has no Internet access over IPv6 :: The gateway leads exactly there.
+- The router is in another subnet than the PC :: fe80 exists only on the same link.
++ Normal: this is how routers announce themselves
+= Routers announce themselves with their link-local address.
 
 == multicast-anycast | Multicast instead of broadcast, and anycast | 12
 @goals
@@ -396,16 +396,16 @@ In a conference Wi-Fi with IPv4, every ARP request wakes 2,000 phones. Batteries
 + ff02::1:ff12:3456
 = The last 24 bits: 12:3456.
 ? What does ff05::2 mean?
+- All routers on the link :: This is ff02::2.
 + All routers at the site
-- All routers on the link
-- All hosts worldwide
-- A link-local unicast address
+- All hosts worldwide :: The digit 5 limits the group to the site.
+- A link-local unicast address :: ff always means multicast.
 = 5 = site, 2 = routers.
 ? What replaced the ARP broadcast?
-+ A request to the solicited-node group of the target
-- A request to ff0e::1
-- A DNS query
-- Nothing; MAC addresses are no longer needed :: Ethernet still needs them.
+- A request to ff0e::1, which reaches all hosts :: Nobody asks the whole world for a neighbour.
+- A DNS query for the name of the neighbour :: DNS knows no MAC addresses.
++ A request to a small multicast group
+- Nothing, MAC addresses are no longer needed :: Ethernet still needs them.
 = Only hosts with matching last 24 bits have to look at it.
 
 == challenge | Challenge: label a host’s addresses | 9
@@ -430,22 +430,22 @@ $ ip -6 maddr show eth0
 + Multicast: ff02::1; ff02::1:ff00:25
 = 2 or 3, fd, fe80, ff.
 ? Why is there one solicited-node group for two addresses ending in ::25?
+- Because one of the two addresses is invalid :: Both are in order.
+- Because unique local addresses do not use groups :: Every unicast address has one.
 + Both have the same last 24 bits
-- Because one of the addresses is invalid
-- Because ULA does not use groups
-- Because of a configuration error
+- Because the host has joined the wrong group by mistake :: It calculates the group itself.
 = The group only depends on the last six digits.
 ? Which address will the host probably use as the source to open a web page?
+- The link-local address, since it was there first :: It does not pass the router.
+- The unique local address, because it is stable :: There is no way back to it on the Internet.
+- ff02::1, so that all neighbours can help :: A group is never a source.
 + The temporary global address
-- The link-local address
-- The ULA address
-- ff02::1
 = Outgoing connections prefer temporary addresses for privacy.
 ? Which address do you enter in the DNS for an internal service that must survive a change of provider?
-+ fd8b:2d91:c044:10::25
 - fe80::21a:2bff:fe3c:4d5e :: Not valid beyond the link.
-- The temporary address
-- ff02::1:ff00:25
++ fd8b:2d91:c044:10::25
+- The temporary address :: Tomorrow it will be another one.
+- ff02::1:ff00:25 :: A group is not the address of a service.
 = ULA belongs to the organisation, not to the provider.
 
 %% ipv6-header | The IPv6 Header | Simpler, fixed and extensible.
@@ -488,34 +488,34 @@ A colleague sends a hex dump and asks what it is:
 6 = version 6. Traffic class and flow label 0. Payload length 0x0040 = 64 bytes. Next header 0x3a = 58 = ICMPv6. Hop limit 0x40 = 64. Then the source address begins with 2001:db8. It is a ping, read in twenty seconds, because every field is always in the same place.
 @check
 ? Which IPv4 field has no counterpart in the fixed IPv6 header?
+- TTL :: It is now called hop limit.
+- Protocol :: It is now called next header.
 + Header checksum
-- TTL
-- Protocol
-- DSCP
+- DSCP :: It is in the traffic class.
 = It was dropped without replacement.
 ?input How many bytes does the IPv6 base header have?
 + 40
 = 8 bytes of fields and 2 × 16 bytes of addresses.
 ? What does “next header 58” mean?
-+ ICMPv6 follows
 - TCP follows :: That is 6.
-- The packet has 58 bytes
-- 58 hops remain
+- The packet has 58 bytes :: This would be the payload length.
+- 58 hops remain :: This would be the hop limit.
++ ICMPv6 follows
 = The numbers are the same as in the protocol field of IPv4.
 @practice Compare the headers | header name=ipv6
 Click through the fields.
 ? Which field contains the priority class?
+- Flow label :: It marks packets of one conversation.
 + Traffic class
-- Flow label
-- Hop limit
-- Version
+- Hop limit :: It counts routers.
+- Version :: It is always 6.
 = It contains DSCP and ECN.
 ? Which value does the payload length include?
-+ Everything after the 40-byte header, extension headers included
-- The entire packet with header :: This was the total length in IPv4.
-- Only the header
-- Only the addresses
-= The base header is always 40 bytes and is not counted.
+- The entire packet with its header :: This was the total length in IPv4.
+- Only the header with its eight fields :: It is always 40 bytes and needs no statement.
++ Everything after the 40-byte header
+- Only the data of the application without TCP :: Every header after the first one counts.
+= Extension headers count as well.
 
 == extension-and-pmtud | Extension headers and packet size | 13
 @goals
@@ -554,16 +554,16 @@ Every link that carries IPv6 must be able to transport at least **1280 bytes**. 
 A company introduces IPv6. The home page appears, the login page does not. Its certificate is large and fills several full packets. The path leads through a tunnel with 1480 bytes. The router reports Packet Too Big, but the firewall blocks ICMPv6 “for security reasons”. After permitting type 2, everything works.
 @check
 ? What does an IPv6 router do with a packet that is too large?
-+ It discards it and sends Packet Too Big to the sender
-- It divides it into fragments
-- It compresses it
-- It forwards it by another protocol
-= Only the sender may fragment.
+- It divides it into fragments of suitable size :: Only the sender may fragment.
++ It discards it and reports the size
+- It compresses it until it fits into the link :: Routers do not change the content.
+- It waits for a link with a larger MTU :: Routing does not know packet sizes.
+= Packet Too Big goes to the sender.
 ? What happens if a firewall blocks all ICMPv6?
-+ Large packets can vanish without an explanation, and even address resolution fails locally
-- Nothing, ICMPv6 is only for ping
-- IPv6 becomes faster
-- Only traceroute is affected
+- Nothing, because ICMPv6 is only used for ping :: It finds neighbours and routers.
+- IPv6 becomes faster, as there are fewer packets :: The blocked ones are needed.
+- Only traceroute is affected, all else continues :: Type 3 is just one of many.
++ Large packets vanish, neighbours are not found
 = In IPv6, ICMP is part of the basic function.
 ?input Which MTU must every IPv6 link support at least?
 + 1280
@@ -575,10 +575,10 @@ Open the capture and analyse packet 10. Use the filters `ipv6`, `icmpv6` and `ud
 @tool capture id=ipv6
 @quiz
 ? What does the next-header field of the IPv6 header contain in packet 10?
+- UDP (17) :: This comes at the end of the chain.
+- Fragment (44) :: This is the second link of the chain.
 + Hop-by-Hop (0)
-- UDP (17)
-- Fragment (44)
-- ICMPv6 (58)
+- ICMPv6 (58) :: This packet carries no ICMPv6.
 = The chain begins with the hop-by-hop options.
 ?order Put the headers of packet 10 in order.
 + IPv6
@@ -587,23 +587,187 @@ Open the capture and analyse packet 10. Use the filters `ipv6`, `icmpv6` and `ud
 + UDP
 = Each one names its successor.
 ? What is the content of this packet?
+- A ping reply of the DNS server :: This would be ICMPv6.
 + The first part of a DNS answer
-- A ping reply
-- A router advertisement
-- A web page
+- A router advertisement with options :: This comes from fe80::1 and is type 134.
+- A web page over an encrypted connection :: This would use TCP or port 443.
 = UDP with source port 53, offset 0, more fragments follow.
 ? Who divided this packet?
-+ The sender, the DNS server
-- The router fe80::1
-- The switch
-- The receiver
-= Routers do not fragment in IPv6.
+- The router fe80::1, because its link is narrower :: Routers do not do this in IPv6.
+- The switch between server and router :: A switch does not look at IPv6 headers.
+- The receiver, when it stored the packet :: It arrives divided already.
++ The DNS server
+= It is the sender, and routers do not fragment in IPv6.
 ? The second fragment does not arrive. What happens?
-+ The host cannot reassemble the answer and asks again after a timeout
-- The router sends it again
-- The host uses the first half
-- The TTL is increased
-= Without all fragments the entire packet is lost.
+- The router sends the missing half again :: It has not kept it.
+- The host uses the first half of the answer :: An incomplete packet is never handed on.
++ The whole answer is lost
+- The hop limit is increased and the packet returns :: A hop limit never increases.
+= Without all fragments the packet cannot be assembled. The host asks again after a timeout.
+
+%% icmpv6 | ICMPv6 Messages | IPv6 cannot do without them.
+== three-jobs | One protocol, three jobs | 12
+@goals
+- Sort ICMPv6 messages by their job
+- Name the IPv4 protocols whose work ICMPv6 has taken over
+- Judge what a network loses if ICMPv6 is missing
+@terms
+- Error message: ICMPv6 type 0–127, reports that a packet was lost and why
+- Informational message: type 128–255, asks or announces something
+- MLD: Multicast Listener Discovery, a host reports the groups it listens to
+@theory
+### More than ping
+In IPv4, ICMP is an assistant: useful for troubleshooting, but web pages load without it. In IPv6 it belongs to the foundation. **Without ICMPv6 no host finds its router, and none finds its neighbour.**
+
+| Job in IPv4 | Done there by | In IPv6 |
+|---|---|---|
+| Find the MAC address | ARP | ICMPv6 types 135 and 136 |
+| Learn the gateway | DHCP | ICMPv6 types 133 and 134 |
+| Join multicast groups | IGMP | ICMPv6 types 130–132 and 143 |
+| Report errors | ICMP | ICMPv6 types 1–4 |
+| Ping | ICMP | ICMPv6 types 128 and 129 |
+
+Four protocols have become one. That makes analysis easier: a single filter, `icmpv6`, shows everything that happens before the first useful byte.
+### The number tells you the kind
+The type field is one byte, and its first bit divides the messages into two halves:
+
+- **0–127: errors.** Something happened to a packet. The message contains the beginning of this packet, so that the sender knows which connection is meant.
+- **128–255: information.** Questions, answers, announcements: ping, neighbours, routers, groups.
+
+Two rules prevent an avalanche. An error message is never answered with another error message, and routers limit how many they send per second. So if only every third line answers in a traceroute, the path may still be fine.
+### Groups and the switch
+Every host reports the groups it listens to with **MLD**, type 143. Switches with **MLD snooping** read along and send multicast only to the ports that want it. This saves traffic, but it can go wrong: if no device in the network regularly asks for the groups (the *querier* is missing), the switch forgets its list after a few minutes.
+
+Then neighbour solicitations no longer arrive, because they go to a multicast group too. Symptom: IPv6 works after plugging in and dies after about five minutes.
+@example Five minutes of IPv6
+After replacing a switch, IPv6 works in the morning and not at ten. Unplugging and plugging in the cable helps, for five minutes. IPv4 runs without a fault. The new switch has MLD snooping switched on, but no router in this network asks for the groups. The administrator activates the querier on the router. Since then nobody has touched a cable.
+@check
+?sort Which job do these messages have?
++ Error: Packet Too Big; Time Exceeded; Destination Unreachable
++ Information: Echo Request; Router Advertisement; Neighbor Solicitation
+= Types up to 127 are errors, from 128 they are information.
+? Which IPv4 protocol did not move into ICMPv6?
+- ARP, which finds the MAC address of a neighbour :: Types 135 and 136 do this now.
+- IGMP, which reports multicast groups :: MLD does this, and MLD is part of ICMPv6.
++ DNS, which resolves names
+- ICMP, which reports errors on the way :: Types 1 to 4 have the same job.
+= Names are still resolved by DNS, over UDP and TCP.
+? IPv6 works for five minutes after plugging in and then dies. IPv4 is fine. What fits?
+- The cable has a loose contact that only affects long addresses :: A cable knows nothing about protocols.
++ MLD snooping without a querier
+- The global prefix has expired, as its lifetime is always five minutes :: The usual lifetimes are hours or days.
+- The DNS server no longer delivers AAAA records :: Then addresses would still answer.
+= The switch forgets the groups, and the neighbour solicitations no longer arrive.
+@practice Sort a capture | capture id=ipv6 filter=icmpv6
+Read the type of every message.
+?input In which packet does the host ask for a router? (number)
++ 1
+= Type 133, Router Solicitation, sent to ff02::2.
+? Which two packets do the work of ARP here?
+- 1 and 2 :: They search for and introduce the router.
++ 4 and 5
+- 6 and 7 :: This is the ping that becomes possible afterwards.
+- 8 and 9 :: A second router and an address check.
+= Solicitation to the group, advertisement back.
+? How many of the ICMPv6 messages report an error?
+- One
+- Two
++ None, they all belong to normal operation
+- All of them :: All types here are 128 or higher.
+= The whole traffic is normal operation. Whoever blocks it blocks the network.
+
+== error-messages | Reading error messages | 12
+@goals
+- Draw conclusions about the place of a fault from type and code
+- Distinguish silence from an answer
+- Use the sender of a message as a signpost
+@terms
+- Code: second number of an ICMPv6 message, makes the type more precise
+- Administratively prohibited: a filter has refused the packet and says so
+@theory
+### Five answers, five places
+Type 1, *Destination Unreachable*, has several codes. Each one points to a different device:
+
+| Output of ping on Linux | Code | Who says it | What to do |
+|---|---|---|---|
+| `No route` | 0 | a router | look at its routing table |
+| `Administratively prohibited` | 1 | a firewall | look at the rules |
+| `Address unreachable` | 3 | the last router | is the host on, is the address correct? |
+| `Port unreachable` | 4 | the destination itself | the service is not running |
+
+The sender of the message is at least as valuable as its text: the device that reports is the last one that the packet reached.
+### Too big and too far
+Two more error messages are used as tools:
+
+- **Type 2, Packet Too Big.** Contains the MTU of the next link. `From 2001:db8:f::2: Packet too big: mtu=1480` tells you the place *and* the remedy.
+- **Type 3, Time Exceeded.** The hop limit has reached zero. Traceroute provokes this on purpose, with 1, 2, 3 … and collects the senders.
+
+If you see *Time Exceeded* without having started traceroute, a packet is circling between routers: a routing loop.
+### And if nothing comes?
+Silence has only a few causes: a filter that discards without a word, a missing way back, or an answer that was itself filtered. In this case the message you need never reaches you, and you have to ask at the other end: does the packet arrive there?
+
+One message comes from your own computer: `ping: connect: Network is unreachable`. No packet was sent. You have no global address or no default route.
+@example Three colleagues, three texts
+“The server cannot be reached” is in three tickets. The technician asks for the exact text. First: `No route` from the company’s own router, so a route is missing since yesterday’s change. Second: `Address unreachable` from the last router, so the server is switched off. Third: nothing at all, so a filter is discarding. Three departments are responsible, and all three get the right ticket at the first attempt.
+@check
+?match Which message points to which cause?
++ No route -> A router does not know the destination network
++ Address unreachable -> The destination does not answer on its own link
++ Port unreachable -> The host is there, the service is not
++ Administratively prohibited -> A filter refuses and says so
+= Each code belongs to a different device on the path.
+? ping says “connect: Network is unreachable”. Who reports this?
+- The last router before the destination :: It would be named as the sender.
+- The firewall of the destination network :: No packet got that far.
++ Your own computer, before sending anything
+- The DNS server, because the name does not exist :: The text would speak of a name.
+= Without an address or default route, nothing is sent at all.
+? In normal operation, without traceroute, you receive Time Exceeded. What is the reason?
+- The server needs too long to calculate the answer :: The name is misleading: hops are counted, not seconds.
+- The packet was larger than the MTU of a link :: This is type 2.
++ A routing loop between two routers
+- The lifetime of the address prefix has expired :: Then no packet would leave the host from it.
+= Two routers send the packet to each other until the hop limit is used up.
+
+== challenge | Challenge: five outputs, five causes | 11
+@text
+A colleague tests from the host 2001:db8:1::25. The path is: host – R1 (2001:db8:1::1) – R2 (2001:db8:f::2) – firewall (2001:db8:f2::2) – server network.
+
+```
+A  ping 2001:db8:80::10   From 2001:db8:f::2 icmp_seq=1 Destination unreachable: No route
+B  ping 2001:db8:90::10   From 2001:db8:f2::2 icmp_seq=1 Destination unreachable: Address unreachable
+C  ping 2001:db8:90::20   64 bytes from 2001:db8:90::20: icmp_seq=1 ttl=61 time=1.2 ms
+D  ping -s 1452 2001:db8:90::20   From 2001:db8:f::2 icmp_seq=1 Packet too big: mtu=1480
+E  ping 2001:db8:95::7    (no output for 10 seconds)
+```
+@quiz
+? Test A: on which device do you continue?
+- On the host, its gateway is wrong :: The packet got past the gateway.
+- On R1, it has no default route :: R1 passed the packet on.
++ On R2, in its routing table
+- On the server, it is switched off :: This would be “Address unreachable”.
+= The sender of the message, 2001:db8:f::2, does not know the network.
+? What do you know for certain about test B?
+- The firewall forbids the access by a rule :: It would say “Administratively prohibited” or nothing.
++ Nobody answers at this address in the server network
+- The route to the server network is missing on R1 :: The packet reached the last device before the network.
+- The server is there, but the web service has crashed :: Ping needs no web service.
+= The last device looked for the neighbour and did not find it.
+?input Test D: what is the largest packet, in bytes, that passes on this path?
++ 1480
+= The router names the MTU of the narrowest link.
+? Is D a fault that must be repaired?
+- Yes, every link must have an MTU of 1500 :: At least 1280 is required.
++ No, this is how path MTU discovery works
+- Yes, R2 should divide the packet into fragments :: Routers never do this in IPv6.
+- No, since large packets do not occur in practice :: Every download consists of them.
+= The sender learns the size and adapts. It only becomes a fault if the message is filtered.
+? Test E stays silent. Which next step brings the most?
+- Repeat the ping with 100 packets :: A hundred times silence says no more than once.
+- Replace the cable of the host :: Test C proves that it works.
+- Switch the host to IPv4 :: This only changes the question.
++ Capture at the firewall, on both of its sides
+= The firewall is the last known place. There you see whether the packet arrives and whether an answer comes back.
 
 %% neighbor-discovery | Neighbor Discovery | What replaced ARP.
 == ns-na-dad | Finding neighbours and checking addresses | 13
@@ -649,17 +813,17 @@ Two virtual machines were cloned, including their fixed IPv6 address. The second
 + Enter the MAC address in the cache
 = The group replaces the broadcast.
 ? How do you recognise an NS that serves duplicate address detection?
+- The hop limit is 1, so that it stays local :: It is 255, as in all these messages.
+- It is sent to ff02::2, the group of routers :: It goes to the solicited-node group.
 + The source address is ::
-- The hop limit is 1
-- It is sent to ff02::2
-- It has type 136
+- It has type 136 and carries the own address :: This is the answer, the NA.
 = The host does not have a valid address yet.
 ? A neighbour is shown as STALE. What do you do?
-+ Nothing, this is normal; it is checked at the next use
-- Delete it immediately
-- Restart the switch
-- Replace the cable
-= Only FAILED means that nobody answered.
+- Delete it at once, before it does any damage :: It is only out of date, not wrong.
++ Nothing, this is the normal state of rest
+- Restart the switch, which has forgotten the port :: The state belongs to the host, not to the switch.
+- Replace the cable, since the neighbour is silent :: Nobody has asked it recently.
+= It is checked at the next use. Only FAILED means that nobody answered.
 
 == router-advertisements | Router advertisements | 13
 @goals
@@ -696,23 +860,25 @@ The remedy is **RA Guard** on the switch: router advertisements are only permitt
 Since Tuesday some PCs in one department have been slow. Each of them shows a second global address from an unknown prefix and a second gateway. The gateway’s MAC address leads to a colleague’s notebook with Internet sharing switched on. It announces a prefix through a slow tunnel. Notebook off, two hours later RA Guard is active on all access ports.
 @check
 ? From where does an IPv6 host receive its default gateway?
+- From the DHCPv6 server, together with its address :: DHCPv6 has no option for it.
+- From the DNS server, by a reverse query :: DNS comes later.
 + From a Router Advertisement
-- From DHCPv6 :: DHCPv6 has no option for it.
-- From DNS
-- From the switch
+- From the switch, which knows the uplink :: The switch only forwards frames.
 = The router announces itself.
 ? What does a router lifetime of 0 mean?
-+ Do not use this router as a default gateway
-- Use it forever
-- The router has just started
-- The prefix is invalid
+- This router may be used for ever :: Infinity has another value, and only for prefixes.
+- The router has just started and is not ready yet :: Then it would simply be silent.
+- The prefix in this message is invalid :: Prefixes have lifetimes of their own.
++ Do not use it as a gateway
 = This is how a router says goodbye, or announces only a prefix.
 ? What does RA Guard do?
-+ It lets router advertisements through only on defined switch ports
-- It encrypts router advertisements
-- It replaces the router
-- It assigns addresses
++ It lets advertisements in only on chosen ports
+- It encrypts router advertisements on the link :: Nobody could read them any more.
+- It replaces the router if this one fails :: A switch does not become a router by this.
+- It assigns addresses to unknown devices :: It only filters one message type.
 = Other ports are not allowed to play router.
+
+@lab v6-first-link
 
 == challenge | Challenge: the rogue router | 11
 @text
@@ -723,32 +889,32 @@ In the capture, a host joins the network. The known router is fe80::1 with the M
 + 8
 = Source fe80::bad with another MAC address.
 ? Why will the host prefer this router?
-+ It announces itself with the preference “High”
-- It has the shorter address
-- It came first
-- Its hop limit is larger
+- It has the shorter address of the two :: The length of the notation means nothing.
+- It was the first to send an advertisement :: It came five seconds later.
++ Its preference is “High”
+- Its hop limit is larger than that of the other :: Both send with 255.
 = The regular router has the preference “Medium”.
 ?input Which prefix does the rogue router announce? (with /64)
 + 2001:db8:bad::/64
 = The host forms an additional address from it.
 ? What does packet 9 prove?
-+ The host accepts the prefix and is checking a new address from it
-- The host rejects the prefix
-- The host is asking for its gateway
-- The rogue router leaves the network
-= Duplicate address detection for 2001:db8:bad::a.
+- The host rejects the foreign prefix :: Then it would not check an address from it.
+- The host is asking for its old gateway :: The target is 2001:db8:bad::a.
+- The rogue router is leaving the network :: It would announce lifetime 0.
++ The host accepts the foreign prefix
+= It is checking its new address 2001:db8:bad::a for duplicates.
 ? What stops this permanently?
+- A longer prefix on the regular router :: Both prefixes exist side by side.
 + RA Guard on the access ports
-- A longer prefix
-- Switching off multicast
-- A static ARP entry
+- Switching off multicast on the switch :: Then IPv6 would be dead.
+- A static ARP entry for the gateway :: IPv6 does not use ARP.
 = Router advertisements are then only accepted from the router’s port.
 ? What do you do immediately?
-+ Find the switch port of the MAC address 02:00:5E:00:00:66 and disconnect it
-- Restart all PCs
-- Block ICMPv6 completely :: Then the real router would also fall silent, and no neighbour could be found.
-- Change the DNS server
-= From the MAC address through the MAC table to the port.
+- Restart all PCs, so that they forget the router :: They would learn it again at once.
+- Block ICMPv6 completely on the switch :: Then the real router would also fall silent, and no neighbour could be found.
++ Find its switch port and disconnect it
+- Change the DNS server of the affected PCs :: The wrong way would remain.
+= The MAC address 02:00:5E:00:00:66 leads through the MAC table to the port.
 
 %% slaac-dhcpv6 | SLAAC and DHCPv6 | Automatic configuration, two philosophies.
 == slaac-privacy | Stateless autoconfiguration and privacy | 13
@@ -787,19 +953,19 @@ For servers, use fixed addresses such as `::10` or `::443`: short, documented, w
 A security system reports suspicious traffic from `2001:db8:4:20:9c1f:44e2:7a10:3b5d`, last Thursday. Today no device has this address. DHCP logs? There are none, as the network uses SLAAC. Since the routers’ neighbour tables are collected every five minutes, the MAC address, switch port and laptop can still be determined.
 @check
 ? What does the router contribute to an SLAAC address?
+- The complete address with all 128 bits :: This would be DHCPv6.
+- The interface ID, derived from its own MAC address :: The host forms this half.
 + The prefix, the first 64 bits
-- The complete address
-- The interface ID
-- The MAC address
+- The MAC address of the host :: The host has brought it along.
 = The host forms the rest itself.
 ?input Which characters does EUI-64 insert into the middle of the MAC address? (form xx:xx)
 + ff:fe
 = 48 bits become 64.
 ? Why do current systems no longer use EUI-64 addresses for browsing?
-+ They would make the device recognisable in every network
-- They are too short
-- Routers no longer support them
-- They are always occupied twice
+- They are too short for current browsers :: They have 64 bits like all the others.
+- Routers no longer support them :: To a router, all endings are equal.
+- They are always occupied twice in large networks :: MAC addresses are practically unique.
++ They make the device recognisable everywhere
 = The last 64 bits would be the same everywhere.
 @practice Calculate EUI-64 | ipv6 addr=fe80::1 prefix=64 mac=00:1A:2B:3C:4D:5E
 Enter MAC addresses and observe the interface ID.
@@ -807,10 +973,10 @@ Enter MAC addresses and observe the interface ID.
 + fe80::5eff:fe00:a
 = The flipped bit turns 02 into 00.
 ? Which bit is flipped in the conversion?
+- The last bit of the address :: This one comes unchanged from the MAC address.
 + The seventh bit of the first byte
-- The last bit of the address
-- The first bit
-- None
+- The first bit of the first byte :: This would change more than one digit step.
+- None, only ff:fe is inserted :: Compare 02 with 00 in the result.
 = It is the bit that says “globally unique”.
 
 == dhcpv6-modes | Stateless and stateful DHCPv6 | 12
@@ -840,28 +1006,111 @@ If you set M = 1 and leave A = 1, a host gets *both*: an address from DHCPv6 and
 - The client is identified by a **DUID**, not by the MAC address. Existing reservation lists cannot simply be adopted.
 - **No gateway** via DHCPv6. The RA remains necessary in every case.
 ### Which model?
-**Android supports no stateful DHCPv6.** If you use it as the only method, all Android phones remain without an IPv6 address. That is why SLAAC is the right choice for Wi-Fi with private devices. In server networks people use fixed addresses, and in office networks with a duty to provide evidence stateful DHCPv6 is common, provided that all devices support it.
+**Android takes no single address from a DHCPv6 server.** If this is the only method, Android phones remain without IPv6. (Newer versions can request a whole prefix by DHCPv6-PD, but the network must offer this.) That is why SLAAC is the right choice for Wi-Fi with private devices. In server networks people use fixed addresses, and in office networks with a duty to provide evidence stateful DHCPv6 is common, provided that all devices support it.
 @example The phones stay outside
 A university switches its Wi-Fi to stateful DHCPv6 so that every address can be traced. Laptops work. Android phones have only IPv4 and are slower on some services. After two weeks of complaints, the A flag is switched on again, and tracing is done by collecting neighbour tables.
 @check
 ? RA with A = 1, M = 0, O = 1. What does the host do?
-+ It forms its address itself and obtains DNS via DHCPv6
-- It obtains the address via DHCPv6
-- It gets no address
-- It uses IPv4 only
+- It obtains address and DNS via DHCPv6 :: The address would need M = 1.
+- It gets no address, as the flags contradict each other :: They complement each other.
++ It forms its address and asks for DNS
+- It uses IPv4 only, until all flags are set :: A alone is enough for an address.
 = Stateless DHCPv6 only supplies the additional settings.
 ? You want only assigned addresses. Which flags?
-+ A = 0, M = 1
 - A = 1, M = 1 :: Then the host additionally forms an address of its own.
-- A = 1, M = 0
-- A = 0, M = 0
+- A = 1, M = 0 :: This is pure SLAAC.
+- A = 0, M = 0 :: Then there is no global address at all.
++ A = 0, M = 1
 = Both must be set accordingly.
 ? Why does stateful DHCPv6 not suffice without a router advertisement?
-+ DHCPv6 does not transmit a default gateway
-- DHCPv6 only works with ARP
-- The server would not find the client
-- It does suffice
+- DHCPv6 only works together with ARP :: ARP does not exist in IPv6.
++ DHCPv6 has no option for a gateway
+- The server would not find the client :: The client asks the server by multicast.
+- It does suffice if the server is on the same link :: The gateway would still be missing.
 = The gateway is always learned from the RA.
+
+== dns-and-lifetimes | DNS, lifetimes and a change of prefix | 13
+@goals
+- Supply hosts with DNS servers over IPv6
+- Explain the four states of an address
+- Exchange a prefix without cutting off connections
+@terms
+- RDNSS: option of the router advertisement that names DNS servers
+- Preferred lifetime: how long new connections may use an address
+- Valid lifetime: how long an address exists at all
+@theory
+### Two ways to the DNS server
+An address and a router are not enough; without DNS no page opens. There are two sources:
+
+- **In the router advertisement** (option RDNSS, RFC 8106). All current systems understand it, Windows since 2017.
+- **By DHCPv6**, if the O or M flag is set. Android does not ask there.
+
+If you offer both, every device finds its server. Make sure that both name the *same* servers; otherwise one half of the office resolves names differently from the other.
+
+In a dual-stack network, a missing DNS server over IPv6 is not noticed: the hosts simply ask the IPv4 server, which delivers AAAA records too. It is noticed on the day when IPv4 is switched off.
+### The life of an address
+The advertisement gives the prefix two lifetimes, and the address passes through four states:
+
+| State | New connections | Existing connections |
+|---|---|---|
+| Tentative | no, check is running | – |
+| Preferred | yes | yes |
+| Deprecated | only without an alternative | yes |
+| Invalid | no | cut off |
+
+::lifetimes | Move the slider and then shorten the lifetimes.
+
+Every new advertisement starts the clock again. An address therefore only ages when its router falls silent.
+### Changing the prefix in an orderly way
+The state *deprecated* was invented for a move: for a while both prefixes are valid, but only the new one is used.
+
+1. Announce the new prefix in addition. All hosts form a second address.
+2. Change DNS and firewall rules.
+3. Announce the old prefix with **preferred lifetime 0**. New connections use the new address, and old ones finish in peace.
+4. After one or two days, remove the old prefix.
+
+Hosts do not accept a sudden end: a valid lifetime of less than **two hours** is ignored in an unprotected advertisement. Otherwise a single forged packet could delete all addresses. So you cannot hurry a move by force.
+@example The router that forgot its past
+After a power cut, the router of a small office receives a new prefix from the provider. It advertises this at once but says nothing about the old one. The PCs now have two addresses, both *preferred*, and some choose the old one. Half of the pages hang. After a new installation the router withdraws prefixes that it no longer has: it announces them with preferred lifetime 0. The next power cut passes without a call.
+@check
+? A network uses only SLAAC, and DNS comes by stateless DHCPv6. What is the problem for Android phones?
+- They form no address, because the O flag forbids it :: The A flag decides about the address.
++ They learn no DNS server over IPv6
+- They use the router as a DHCPv6 server :: Android does not ask for DHCPv6 settings.
+- They lose their link-local address :: It exists in any case.
+= The remedy is the option RDNSS in the advertisement.
+? An address is “deprecated”. What does the host do with it?
+- It deletes the address and ends all connections :: This only happens when it becomes invalid.
+- It checks by DAD whether somebody else has it :: This is the state “tentative”.
++ It finishes old connections with it
+- It uses it only inside the local link :: The scope does not change.
+= New connections take another address, if there is one.
+?order Put an orderly change of prefix in order.
++ Announce the new prefix in addition
++ Change DNS entries and firewall rules
++ Announce the old prefix with preferred lifetime 0
++ Remove the old prefix after one or two days
+= First add, then shift, then remove.
+@practice Who supplies what? | raflags flags=a+m
+Start with the preset flags and change one thing at a time.
+? A = 1 and M = 1 are set. What does the Windows PC have?
+- Only an assigned address, because M has priority :: There is no priority between the flags.
+- Only a self-made address, because A comes first :: Each flag acts by itself.
++ Two global addresses from two sources
+- No address, because the flags contradict each other :: They complement each other.
+= One formed by itself and one assigned.
+? Which setting gives both Windows and Android an address and DNS, without any server?
+- M flag and a DHCPv6 server :: Android stays without an address.
++ A flag and the DNS server in the advertisement
+- A flag and O flag, without anything else :: The O flag needs a server that answers.
+- All flags off, DNS in the advertisement :: Then nobody has a global address.
+= This is the simplest complete IPv6 network.
+? The flags say M = 1, A = 0, and the DHCPv6 server has failed. What does a new PC still have?
+- Nothing at all :: The link-local address needs no server.
+- A self-made global address as a replacement :: With A = 0 it must not form one.
+- The last global address of another PC :: Addresses are not passed on.
++ A link-local address and its router
+= It can talk on its own link but not beyond.
 
 == challenge | Challenge: three subnets, three methods | 10
 @text
@@ -877,23 +1126,225 @@ A company introduces IPv6 in three networks:
 + Servers -> Static addresses
 = Devices, evidence and rules decide.
 ? Why is stateful DHCPv6 wrong for the guests?
-+ Android devices would receive no IPv6 address
-- It is not encrypted
-- It needs a public IPv4 address
-- The access point does not support multicast
-= Android supports only SLAAC.
+- It is not encrypted and can be read by others :: The same holds for advertisements.
+- It needs a public IPv4 address for each guest :: The protocols are independent.
++ Android devices would get no address
+- The access point does not support multicast :: Then not even advertisements would arrive.
+= Android does not take addresses from a DHCPv6 server.
 ? In the office LAN the PCs unexpectedly have two global addresses. What was forgotten?
-+ Switching off the A flag in the router advertisement
-- The DNS server
-- The gateway in DHCPv6
-- The link-local address
+- Entering the DNS server in the advertisement :: This does not produce an address.
++ Switching off the A flag
+- Entering the gateway in the DHCPv6 server :: There is no option for this.
+- Deleting the link-local address :: It is not global.
 = With A = 1 hosts additionally form addresses themselves.
 ? In the server network, should router advertisements be switched off completely?
-+ They can remain without the A flag; servers then have a fixed address and may learn the gateway, or it is entered statically
-- They must be switched off, otherwise servers lose their address
-- They are not possible there
-- They must have M = 1
-= Without the A flag no additional addresses arise.
+- Yes, otherwise the servers lose their fixed address :: It is not touched by advertisements.
+- Yes, they are not possible in a server network :: They work on every link.
+- No, but they must have M = 1 :: Then servers would ask for a second address.
++ Not necessarily, A = 0 is enough
+= Without the A flag no additional addresses arise, and the servers may still learn their gateway.
+
+%% ipv6-hosts | IPv6 on the Host | Which address does what?
+== many-addresses | Several addresses, one choice | 13
+@goals
+- Explain every address of an interface
+- Predict the source address for a destination
+- Decide where temporary addresses do harm
+@terms
+- Source address selection: rules by which the system picks its own address (RFC 6724)
+- Stable address: same ending as long as the device is in the same network
+- Policy table: list with which the system ranks kinds of addresses
+@theory
+### Five addresses are not a fault
+In IPv4, a second address on a PC is a reason to ask questions. In IPv6 it is normal. Each has a job:
+
+| Address | Job | Lifetime |
+|---|---|---|
+| Link-local | neighbours, router | as long as the interface is active |
+| Global, stable | to be found: DNS, remote maintenance | as long as the prefix is valid |
+| Global, temporary | to go out without being recognised | about one day, then a new one |
+| Unique local | internal services | as long as you announce it |
+
+Older temporary addresses remain for a few days as *deprecated*, so that running connections do not break. That is why there are sometimes ten lines.
+### Which one is used as the sender?
+The system goes through a list of rules until only one candidate is left. The four most important:
+
+1. **Scope**: to fe80 with fe80, to the Internet with a global address.
+2. **Freshness**: *preferred* before *deprecated*.
+3. **Kind**: to a unique local address with a unique local address.
+4. **Privacy**: the temporary one before the stable one.
+
+::srcselect | Choose a destination. Then take addresses away from the host.
+### Where this becomes a trap
+- **Firewall rules for a server.** If the server goes out with a temporary address, a rule for its stable address does not match, tomorrow even less. Switch temporary addresses off on servers.
+- **Only unique local addresses, no global one.** The PC has IPv6 but does not get out. Well-behaved systems then take IPv4.
+- **Unique local and IPv4 for the same name.** By the usual policy table, IPv4 ranks *before* unique local. Whoever gives an internal server both is surprised that nobody uses IPv6.
+@example The mail server with a new face every day
+A company’s mails land in spam, but only on some days. Its mail server has a stable address with a correct DNS entry. But outgoing connections use temporary addresses without any entry, and many recipients reject these. In the log of a partner, a different sender address appears each day. One setting switches temporary addresses off on the server. From now on, it always arrives under its own name.
+@check
+? A host with link-local, unique local, stable global and temporary global address opens a web page on the Internet. Which is the sender?
+- The link-local one, because it was formed first :: It does not get past the router.
+- The unique local one, because it is private :: No answer would find its way back.
+- The stable global one, because it is in the DNS :: It is meant for being found.
++ The temporary global one, for privacy
+= Scope leaves two candidates, and privacy decides between them.
+? An internal server has the address fd3c:…::80 and 10.0.0.80 under the same name. Which do dual-stack clients usually take?
+- fd3c:…::80, because IPv6 always has priority :: This only holds for global addresses.
++ 10.0.0.80
+- Both in turn, for load sharing :: The order is fixed.
+- Neither, the name must be unique :: Several addresses per name are allowed.
+= In the usual policy table, IPv4 ranks before unique local.
+? On which device do you switch temporary addresses off?
+- On a laptop that is often used in hotels :: Here they protect the user.
+- On a phone in a mobile network :: Nobody needs to find it by its address.
++ On a server named in firewall rules
+- On every device, as they confuse the logs :: Then users could be tracked everywhere.
+= Whoever appears in rules needs a sender address that stays.
+@practice Predict the sender | srcselect have=ll+ula to=0
+The host has no global address yet. Think first, then look.
+? What happens when this host calls a web server on the Internet?
+- It uses fe80::25, and the router translates the address :: Link-local addresses are not forwarded.
++ The packet can leave, but no answer comes back
+- The host forms a global address on its own :: It needs a prefix for this.
+- The server answers to the unique local address :: On the Internet, there is no route to it.
+= A unique local address is unknown outside.
+? Give the host the stable global address, and choose the router on the link as the destination. Which sender?
+- The global one, because it is better :: The smaller matching scope wins.
+- The unique local one, as the router is in-house :: The router’s address begins with fe80.
++ The link-local one
+- All three at the same time :: A packet has exactly one sender.
+= Same scope on both sides.
+? Now add the address from the old prefix and remove the stable global one. Is the old address used for the Internet?
+- No, a deprecated address is never used :: “Deprecated” means: only if there is nothing better.
++ Yes, if no other global address is there
+- Yes, always, because it is older :: Age is a disadvantage here.
+- No, the host takes the link-local address :: Its scope is too small.
+= It is out of date but still valid.
+
+== windows-and-linux | Reading and setting IPv6 on Windows and Linux | 14
+@goals
+- Find address, router, neighbours and DNS on both systems
+- Set a fixed address in a way that survives a restart
+- Read from the origin of an address who supplied it
+@terms
+- Prefix origin: tells whether the prefix came by advertisement, DHCPv6 or by hand
+- Zone: number or name of the interface behind the % sign
+@theory
+### The same four questions
+| Question | Windows (PowerShell) | Linux |
+|---|---|---|
+| Which addresses? | `Get-NetIPAddress -AddressFamily IPv6` | `ip -6 addr` |
+| Which router? | `Get-NetRoute -DestinationPrefix ::/0` | `ip -6 route show default` |
+| Which neighbours? | `Get-NetNeighbor -AddressFamily IPv6` | `ip -6 neigh` |
+| Which DNS server? | `Get-DnsClientServerAddress -AddressFamily IPv6` | `resolvectl status` |
+
+If you ask these four questions in this order, you have the complete IPv6 state of a host in a minute.
+### Where does this address come from?
+Windows shows the origin in two columns, one for each half of the address:
+
+| PrefixOrigin | SuffixOrigin | Meaning |
+|---|---|---|
+| WellKnown | Link | link-local |
+| RouterAdvertisement | Link | SLAAC, stable |
+| RouterAdvertisement | Random | SLAAC, temporary |
+| Dhcp | Dhcp | assigned by DHCPv6 |
+| Manual | Manual | entered by hand |
+
+Linux writes the same into the line: `dynamic` came from an advertisement or DHCPv6, `temporary` is the private one, `mngtmpaddr` the stable one behind it, `deprecated` and `tentative` are states. An address without `dynamic` was entered by hand.
+### Setting a fixed address
+On a Windows server, in an administrator’s PowerShell:
+
+```
+New-NetIPAddress -InterfaceAlias Ethernet -IPAddress 2001:db8:10::25 -PrefixLength 64 -DefaultGateway fe80::1
+Set-DnsClientServerAddress -InterfaceAlias Ethernet -ServerAddresses 2001:db8:10::53
+Set-NetIPv6Protocol -UseTemporaryAddresses Disabled
+```
+
+On Linux, to try it out until the next restart:
+
+```
+sudo ip -6 addr add 2001:db8:10::25/64 dev eth0
+sudo ip -6 route add default via fe80::1 dev eth0
+```
+
+Without `dev eth0` the second line fails, as the system cannot know on which link fe80::1 is. Permanently it belongs in the configuration of the distribution, for example Netplan:
+
+```
+network:
+  version: 2
+  ethernets:
+    eth0:
+      accept-ra: false
+      addresses: [ "2001:db8:10::25/64" ]
+      routes: [ { to: "::/0", via: "fe80::1", on-link: true } ]
+      nameservers: { addresses: [ "2001:db8:10::53" ] }
+```
+
+With `accept-ra: false` the server no longer listens to advertisements. That protects it from a forged router, but from now on you are responsible for its default route.
+@example Gone after the restart
+A trainee gives a Linux server its address with `ip -6 addr add`. Everything works, and the ticket is closed. Three months later the server is restarted after an update, and the address is gone. The colleague who is now on duty finds nothing in the configuration. Since then a rule applies in the team: after every setting, restart once, and then test again.
+@check
+? Windows shows PrefixOrigin RouterAdvertisement and SuffixOrigin Random. What kind of address is this?
+- One assigned by a DHCPv6 server :: Then both columns would say Dhcp.
+- A link-local address made from the MAC address :: Its prefix is WellKnown.
++ A temporary SLAAC address
+- One entered by hand by an administrator :: Both columns would say Manual.
+= Prefix from the router, ending from the dice.
+? Why does `ip -6 route add default via fe80::1` fail without `dev eth0`?
+- The default route needs a global next hop :: Link-local is even the normal case.
++ The address could be on any interface
+- Only the router may set the route :: By hand is allowed too.
+- The prefix length is missing behind fe80::1 :: A next hop has none.
+= Every link has the prefix fe80::/64.
+? A server is set to `accept-ra: false`. What must you not forget?
+- A DHCPv6 server that names the gateway :: DHCPv6 has no option for this.
+- To switch off neighbour discovery as well :: Without it nothing works any more.
+- To shorten the prefix to /48 :: The LAN remains a /64.
++ A default route of your own
+= The router is otherwise learned from the advertisement.
+
+== challenge | Challenge: explain every address | 11
+@text
+A Windows PC shows the following. Explain each line before you answer.
+
+```
+> Get-NetIPAddress -AddressFamily IPv6 | Format-Table IPAddress, PrefixOrigin, SuffixOrigin, AddressState
+IPAddress                             PrefixOrigin         SuffixOrigin  AddressState
+fe80::d1a4:77b0:3c29:e5f1%12          WellKnown            Link          Preferred
+2001:db8:10:20:d1a4:77b0:3c29:e5f1    RouterAdvertisement  Link          Preferred
+2001:db8:10:20:6c02:19fe:b3d7:408a    RouterAdvertisement  Random        Preferred
+2001:db8:10:20:e9b1:5d3c:7f60:22c4    RouterAdvertisement  Random        Deprecated
+2001:db8:10:20::1f4                   Dhcp                 Dhcp          Preferred
+::1                                   WellKnown            WellKnown     Preferred
+
+> Get-NetRoute -DestinationPrefix ::/0
+NextHop  fe80::1        InterfaceAlias  Ethernet
+```
+@quiz
+? Which address does the PC use as the sender for a web page on the Internet?
+- 2001:db8:10:20:d1a4:77b0:3c29:e5f1 :: The stable one is for being found.
++ 2001:db8:10:20:6c02:19fe:b3d7:408a
+- 2001:db8:10:20:e9b1:5d3c:7f60:22c4 :: It is deprecated.
+- fe80::d1a4:77b0:3c29:e5f1%12 :: It is only valid on the link.
+= Temporary and still preferred.
+? What do you conclude about the flags of the router advertisement?
+- Only M is set, because there is a Dhcp address :: Then there would be no SLAAC addresses.
+- Only A is set, because most addresses are self-made :: One comes from DHCPv6.
++ A and M are both set on the router
+- None is set, because the gateway begins with fe80 :: This is always so.
+= Both sources have supplied an address.
+? Why is the address ending in 22c4 still there?
+- Windows never deletes addresses :: They disappear when they become invalid.
++ Older connections may still use it
+- It belongs to another PC with the same prefix :: The command shows only your own addresses.
+- It is the reserve in case the router fails :: All of them depend on the same router.
+= Yesterday’s temporary address is being phased out.
+? The security department wants exactly one traceable address per office PC. What do you change?
+- Delete the unwanted addresses by hand on each PC :: They come back with the next advertisement.
+- Switch the router advertisements off completely :: Then the gateway is missing.
+- Shorten the lifetimes to five minutes :: The PCs would only get new addresses more often.
++ Switch the A flag off at the router
+= Then only the assigned address remains, besides link-local. Phones with Android need another network.
 
 %% ipv6-subnetting | Subnetting IPv6 | Planning without scarcity.
 == why-64-and-48 | /64 for every LAN, /48 for every site | 13
@@ -945,8 +1396,8 @@ At 2 a.m. the monitoring reports trouble with `2001:db8:42:3210::25`. The person
 ? How large do you plan the subnet for a LAN with 12 devices?
 + /64
 - /124 :: SLAAC would not work, and nothing is gained.
-- /28
-- /48
+- /28 :: This is thinking in IPv4.
+- /48 :: This is the size of a whole site.
 = The size of a LAN does not depend on the number of devices.
 ?input Site 3 uses all subnets 3000 to 3fff of 2001:db8:42::/48. Which prefix length summarises them?
 + /52
@@ -989,19 +1440,19 @@ A bad moment: the router restarts and forgets the old prefix without withdrawing
 A small company operates a NAS over IPv6 with a DNS entry. After a power cut nobody reaches it from outside. The router received a new /56. Internally it still works, since a ULA address is used there. The provider assigns a fixed prefix for a small fee, and the DNS entry is changed one last time.
 @check
 ? What does a home router receive through prefix delegation?
-+ A whole prefix that it divides into /64 networks
-- One single address for NAT
-- A list of DNS names
-- The MAC address of the provider
+- One single address, which it shares by NAT :: This is how IPv4 does it.
+- A list of DNS names for its devices :: These are not part of a prefix.
++ A whole prefix to divide
+- The MAC address of the provider’s router :: It finds this by neighbour discovery.
 = The router is responsible for several subnets.
 ?input How many /64 networks does a /56 contain?
 + 256
 = 2⁸.
 ? Why does it make sense to use ULA in addition when the provider’s prefix changes?
+- ULA is faster, since no provider is involved :: The speed is the same.
+- ULA is routed on the Internet as a reserve :: It is not routed there at all.
+- Because global addresses are forbidden internally :: They are perfectly normal there.
 + Internal addresses remain the same
-- ULA is faster
-- ULA is routed on the Internet
-- Because global addresses are forbidden internally
 = Internal services do not depend on the provider.
 
 == challenge | Challenge: a university with a /48 | 12
@@ -1009,10 +1460,10 @@ A small company operates a NAS over IPv6 with a DNS entry. After a power cut nob
 A university receives 2001:db8:500::/48. It has 9 faculties and up to 6 central facilities. Each faculty has several buildings (at most 14), and each building needs networks for staff, students, laboratories, phones, management and others. Every faculty is to administer its own block and be summarisable in one route.
 @quiz
 ? Which structure for the four digits of the subnet ID is best?
+- Consecutive numbers in the order of requests :: Then no faculty has one prefix.
 + Faculty – building – network (two digits)
-- Consecutive numbers in the order of requests
-- Building – faculty – random – random
-- The number of students in decimal
+- Building – faculty – random – random :: The faculties would be scattered.
+- The number of students, written in decimal :: This number changes every term.
 = The first digit gives one prefix per faculty, 16 values are enough for 9 + 6.
 ?input Which prefix length does a faculty block have?
 + /52
@@ -1027,11 +1478,11 @@ A university receives 2001:db8:500::/48. It has 9 faculties and up to 6 central 
 + 2001:db8:500:4000::/52
 = All subnets from 4000 to 4fff.
 ? A colleague suggests /120 for a laboratory with 200 devices, “so that nothing is wasted”. Answer?
-+ /64: SLAAC needs it, and there is no scarcity
-- /120 is ideal
-- /96 as a compromise
-- /48 for the laboratory
-= Calculating hosts is a habit from IPv4.
+- Good, /120 is ideal for up to 254 devices :: SLAAC would fail.
+- /96 as a compromise between the two :: SLAAC needs exactly 64 bits.
++ /64, there is no scarcity
+- /48, because laboratories grow quickly :: This is the whole university.
+= SLAAC needs it, and there is no scarcity. Calculating hosts is a habit from IPv4.
 
 %% ipv6-routing | Routing IPv6 | Familiar principles, new details.
 == static-and-dynamic | Static routes and dynamic protocols | 13
@@ -1081,17 +1532,19 @@ A lab setup: PC1 – R1 – R2 – PC2, all addresses correct, all routes entere
 + ::/0
 = Prefix length 0 matches everything.
 ? Why must the interface be stated for a link-local next hop?
-+ fe80 addresses are only unique on one link
-- Link-local addresses change every second
-- For encryption
-- Because OSPFv3 requires it
+- Link-local addresses change every second :: They remain the same.
++ The same fe80 address may exist on every link
+- For the encryption of the routing messages :: The interface encrypts nothing.
+- Because OSPFv3 requires it in the table :: It holds for static routes as well.
 = The same address may exist on several links.
 ? A router has IPv6 addresses, answers pings, but forwards nothing. What is probably missing?
+- A default gateway on the router itself :: Then only unknown networks would fail.
+- ARP for the IPv6 neighbours :: Neighbour discovery does this, and ping works.
 + ipv6 unicast-routing
-- A default gateway on the router
-- ARP
-- A broadcast address
+- A broadcast address for each network :: IPv6 has none.
 = Forwarding must be activated.
+
+@lab v6-two-sites
 
 == first-hop-redundancy | When the gateway fails | 11
 @goals
@@ -1123,23 +1576,23 @@ For an office without telephony the first method may suffice; for networks with 
 In a test, the main router of an office is unplugged. Web pages hang for a good half minute, two phone calls break off. Afterwards everything works via the second router. For the management that is “a failure”, although the redundancy worked. With VRRPv3 the same test takes two seconds, and no call is lost.
 @check
 ? How does a host notice, without VRRP, that its IPv6 gateway has failed?
+- By a broadcast from the switch :: The switch does not know who is a gateway.
+- By an error message of the DNS server :: It cannot even be reached.
+- It does not notice it until it is restarted :: It checks neighbours that it is using.
 + By Neighbor Unreachability Detection
-- By a broadcast from the switch
-- By DNS
-- It does not notice it at all
 = It checks whether the neighbour in use still confirms.
 ? What does a router send if it leaves in an orderly manner?
-+ A router advertisement with lifetime 0
-- A TCP reset
-- A DHCP release
-- Nothing
+- A TCP reset to every host :: It has no TCP connection with them.
++ An advertisement with lifetime 0
+- A DHCP release for its own address :: The gateway does not come from DHCP.
+- Nothing, hosts find out by themselves :: This only happens with a power failure.
 = All hosts remove it as a gateway immediately.
 ? Why use VRRPv3 although RA already offers redundancy?
-+ Because the changeover is considerably faster and invisible to hosts
-- Because RA does not work with two routers
-- Because it encrypts
-- Because IPv6 requires it
-= A second instead of half a minute.
+- RA does not work with two routers on one link :: It does, with different preferences.
+- It encrypts the traffic between the two routers :: It only agrees on who is active.
++ The changeover takes only a second or so
+- IPv6 requires it as soon as there are two routers :: It is optional.
+= Without it, hosts may need more than half a minute.
 
 == challenge | Challenge: connect three sites | 12
 @text
@@ -1157,11 +1610,11 @@ Routes on C:  ::/0 → 2001:db8:bc::
 All routers have IPv6 forwarding switched on.
 @quiz
 ? A host at A pings a host at C. How far does the packet get?
-+ To router B, which has no route to 2001:db8:c::/64
-- To the host at C, but no reply comes
-- It does not leave A
-- To router C, which discards it
-= A sends everything to B; B only knows A and its own networks.
+- To the host at C, but no reply comes :: The request itself does not get that far.
+- It does not leave A, as the route is missing there :: A has a default route.
+- To router C, which discards it as unknown :: B already does not know the way.
++ To router B, which has no route to C
+= B has no route to 2001:db8:c::/64. It only knows A and its own networks.
 ?input Which destination prefix is missing in B’s table?
 + 2001:db8:c::/64
 = C’s LAN.
@@ -1170,15 +1623,15 @@ All routers have IPv6 forwarding switched on.
 = C’s address on the link.
 ? Why does C manage with a single default route?
 + Everything not local lies behind B
-- C is not a real router
-- IPv6 needs no routes
-- C learns the rest by RA
+- C is an end device and not a real router :: It has a LAN and a link to B.
+- IPv6 needs no routes between neighbouring sites :: B has just proved the opposite.
+- C learns the remaining routes by RA :: Routers do not take routes from advertisements.
 = A site with only one exit needs one route.
 ? After the correction, ping works from A to C, but large downloads hang. What do you check?
-+ Whether ICMPv6 Packet Too Big is filtered along the way
-- Whether ARP is active
-- Whether the LANs are /48
-- Whether broadcast is permitted
+- Whether ARP is active on all three routers :: IPv6 does not use it.
++ Whether Packet Too Big is filtered
+- Whether the LANs should be /48 instead of /64 :: Small packets arrive, so the addresses are right.
+- Whether broadcast is permitted on the links :: There is none in IPv6.
 = Small packets pass, large ones do not: path MTU.
 
 %% transition | Coexistence and Transition | Two protocols side by side.
@@ -1201,6 +1654,8 @@ A dual-stack client asks DNS for **A** and **AAAA**. If both exist, it prefers I
 3. If it is not established after about 250 ms, *additionally* start IPv4.
 4. Whoever is ready first wins; the other connection is dropped.
 
+::eyeballs v6=20 | Let IPv6 fail, then switch Happy Eyeballs off.
+
 The user no longer notices a broken IPv6.
 ### The dark side
 Neither do you. Broken IPv6 can remain undiscovered for months, because everything “works”: each connection just takes a quarter of a second longer. Programs without Happy Eyeballs, such as many command-line tools, backup software or mail servers, hang nonetheless. Therefore monitor **both protocols separately**: one test with IPv4 only, one with IPv6 only.
@@ -1212,22 +1667,22 @@ Until then: every rule, every monitoring check and every change always for both 
 Staff call the intranet “somehow sluggish”. Every page consists of files from eight servers, and at each first contact 250 ms are lost. The capture shows: SYN over IPv6 without an answer, 250 ms later SYN over IPv4 with an answer. A firewall rule for IPv6 had been missing since the last changeover. Nobody had received an error message.
 @check
 ? Both A and AAAA exist, IPv6 works. What does the browser take?
+- IPv4, because it is entered first in DNS :: The order of entries plays no role.
+- Both, half of the packets each :: A connection stays with one protocol.
+- The one with the shorter address :: The length does not matter.
 + IPv6
-- IPv4
-- Both, half of the packets each
-- The one with the shorter address
 = IPv6 gets a head start.
 ? Why does Happy Eyeballs make troubleshooting harder?
-+ It conceals a broken IPv6 behind a small delay
-- It switches off IPv4
-- It encrypts DNS
-- It changes addresses
+- It switches IPv4 off as soon as IPv6 works :: IPv4 stays available.
++ It conceals a broken IPv6
+- It encrypts the DNS queries :: This is another technique.
+- It changes the addresses of the host :: It only chooses between connections.
 = Everything works, only a little slower.
 ? How do you monitor a dual-stack server properly?
-+ With separate checks for IPv4 and IPv6
-- With one check by name :: This tests only the protocol that is chosen.
-- Only over IPv4
-- Only by ping to the gateway
+- With one check by name every minute :: This tests only the protocol that is chosen.
+- Only over IPv4, as all clients have it :: The failure of IPv6 would remain hidden.
++ With one check per protocol
+- By a ping to the gateway of the server :: This says nothing about the service.
 = Otherwise the failure of one protocol stays hidden.
 
 == nat64-and-tunnels | NAT64, DNS64 and tunnels | 13
@@ -1266,17 +1721,17 @@ A user’s phone has only the address `2001:db8:900::5`. Nevertheless they open 
 + 198.51.100.7
 = c6 = 198, 33 = 51, 64 = 100, 07 = 7.
 ? What does DNS64 do?
-+ It creates an AAAA record from an A record if no real one exists
-- It translates packets
-- It encrypts DNS
-- It assigns addresses
+- It translates packets from IPv6 to IPv4 :: This is the job of NAT64.
+- It encrypts queries between client and server :: It changes answers, it does not hide them.
+- It assigns addresses to clients :: This is done by SLAAC or DHCPv6.
++ It makes an AAAA record from an A record
 = NAT64 translates the packets, DNS64 the names.
 ? Which tunnel is acceptable?
-+ A configured 6in4 tunnel to a branch until its provider offers IPv6
-- Automatic 6to4 on all PCs
-- Teredo through the firewall
-- Any tunnel that users set up themselves
-= Known endpoints, known purpose, limited in time.
+- Automatic 6to4 on all PCs of the company :: Obsolete and unreliable.
++ A configured tunnel to a branch
+- Teredo through the company’s firewall :: It bypasses the rules.
+- Any tunnel that users set up themselves :: Nobody knows where it leads.
+= Known endpoints, known purpose, and an end date.
 
 == challenge | Challenge: choose a strategy | 10
 @text
@@ -1294,34 +1749,199 @@ A company with 40 sites plans the transition:
 + Production -> Remain on IPv4, separated, with controlled access
 = There is no single answer for everything.
 ? Why does DNS64 not help the machines in production?
-+ They use fixed IPv4 addresses and ask no DNS
-- They are too slow
-- DNS64 only works with Wi-Fi
-- They have no MAC addresses
-= DNS64 only takes effect if a name is resolved.
+- They are too slow for a translation :: The translation happens elsewhere.
+- DNS64 only works with wireless devices :: The kind of link does not matter.
++ They use fixed addresses and ask no DNS
+- They have no MAC addresses of their own :: Every network card has one.
+= They use fixed IPv4 addresses, and DNS64 only takes effect when a name is resolved.
 ? What must be done for every firewall rule during the transition?
 + Define it for both protocols
-- Only for IPv4
-- Only for IPv6
-- Delete it
+- Define it for IPv4, IPv6 inherits it :: Nothing is inherited.
+- Define it for IPv6 and delete the old one :: IPv4 is still running.
+- Delete it until the transition is finished :: The network would stand open.
 = A forgotten IPv6 rule is a gap or a fault.
 ? How do you notice that IPv6 has failed in a branch, although nobody complains?
-+ By separate monitoring over IPv6
-- By a phone call
-- By the MAC table
-- Not at all, it does not matter
+- By a call from the users in the branch :: They notice at most a small delay.
+- By the MAC table of the switch in the branch :: It looks the same as before.
+- Not at all, and it does not matter :: Programs without the quick change hang.
++ By monitoring over IPv6
 = Happy Eyeballs conceals the failure.
 
-%% ipv6-security-ops | Operating IPv6 Safely | The protocol you did not know was on.
-== firewalling-icmpv6 | Firewalling ICMPv6 and first-hop security | 13
+%% ipv6-deployment | Introducing IPv6 | In steps, each with a way back.
+== order-of-steps | The right order | 13
+@goals
+- Put the steps of an introduction in a safe order
+- Find the services that will stand in the way
+- Explain why clients come last
+@terms
+- Inventory: list of all devices and programs with their IPv6 capability
+- Pilot: small real network in which a step is tried first
+@theory
+### Beside IPv4, not instead of it
+Nobody switches from IPv4 to IPv6 over a weekend. IPv6 is built *beside* the running network, and for a long time nobody notices anything. That is a great advantage: every step can be tested while IPv4 carries the load.
+
+But there is one moment when it becomes serious: **as soon as a host has a global address and a default route, it prefers IPv6.** From this moment every gap hits real users. So everything behind it must be ready first.
+### From the edge inwards
+| Step | What | Done when … |
+|---|---|---|
+| 1 | Inventory and address plan | every device is marked: can, cannot, unknown |
+| 2 | Provider, border router, **firewall rules** | a test host outside is reached, a forbidden port is not |
+| 3 | Routing inside | the router of each site answers over IPv6 |
+| 4 | Monitoring, logs, DNS | an artificial fault raises an alarm |
+| 5 | Servers | each service passes a test over IPv6 alone |
+| 6 | Pilot with your own IT department | two weeks without an open fault |
+| 7 | Clients, one network at a time | as in step 6, per network |
+
+Clients come last, since they use everything that lies before them. Security and monitoring come early, since afterwards nobody catches up on them.
+### What the inventory brings to light
+The network devices are seldom the problem. It is the small things:
+
+- Programs that store an IP address in a field of 15 characters.
+- Scripts that split addresses at the dot.
+- Licences that are bound to an IPv4 address.
+- Access lists of partners who let in only your IPv4 address.
+- Old cameras, door controllers, machines. They may stay on IPv4: dual stack forces nobody.
+@example The booking system with 15 characters
+A hotel chain introduces IPv6 on its web server. Pages load perfectly, but every tenth booking fails. The booking program writes the guest’s address into a field for 15 characters. An IPv6 address does not fit, and the database refuses the entry. No network test would have shown this. In the inventory there was a line “booking system: unknown”, and nobody had followed it up.
+@check
+?order Put the introduction in a safe order.
++ Inventory and address plan
++ Border router with firewall rules
++ Monitoring and DNS
++ Servers
++ Clients
+= Whoever uses the most comes last.
+? Why do you not switch on router advertisements for the clients at the very beginning?
+- Advertisements overload switches that carry IPv4 as well :: They are a few small packets per minute.
++ They would use IPv6 at once, with all its gaps
+- Clients would lose their IPv4 address :: Both exist side by side.
+- The provider has to permit each client separately :: It only routes the prefix.
+= With a global address and a default route, IPv6 has priority.
+? Twelve door controllers cannot do IPv6. What follows for the project?
+- It has to wait until they have been replaced :: They disturb nobody.
+- They need a tunnel that packs IPv4 into IPv6 :: The IPv4 network is still there.
+- They get a unique local address instead :: This is an IPv6 address too.
++ They simply stay on IPv4 for now
+= Beside, not instead of. Just note them for the day when IPv4 is to go.
+
+== pilot-and-way-back | Pilot, switch-on and the way back | 13
+@goals
+- Define how a step is tested and when it is broken off
+- Publish an AAAA record without risk
+- Undo each step within minutes
+@terms
+- Stop criterion: measured value at which you go back without discussion
+- TTL of a DNS record: how long others remember the old answer
+@theory
+### Test without the safety net
+In dual stack, IPv4 hides every mistake. So each service must pass a test in which IPv6 is **alone**:
+
+- With a switch: `curl -6`, `ping -6`, `ssh -6`.
+- With a test client that has no IPv4 at all. Here you also see what a program opens in the background.
+- With large packets: `ping -6 -s 1452` and a real download.
+- **Also the forbidden**: a port that is closed over IPv4 must be closed over IPv6.
+### The AAAA record is the switch
+A server may have an IPv6 address for weeks, and nobody uses it, as long as there is no AAAA record. So:
+
+1. Set up the address, service and firewall. Test by address: `curl -6 https://[2001:db8:80::10]/`.
+2. Publish the record under a test name, `www6.example.com`, for your own people.
+3. Publish it under the real name with a **TTL of 300 seconds**.
+4. After a few quiet days raise the TTL.
+
+The way back is to delete the record. After five minutes almost everybody uses IPv4 again. With a TTL of one day it would take a whole day.
+### The way back for client networks
+For a client network, the router advertisement is the switch. If you have to go back:
+
+- Send advertisements with **router lifetime 0**. Hosts remove the default route at once and use IPv4 for everything outside.
+- Do *not* simply switch the router’s advertisements off: the hosts would believe in the old router for up to half an hour.
+
+Write down the stop criterion beforehand, for example: “more than three tickets or 1 % failed connections within an hour”. During a fault, nobody wants to discuss what “bad” means.
+@example Tuesday, 10:00 to 10:10
+A town library publishes the AAAA record of its catalogue on Tuesday at ten, not on Friday evening. Monitoring tests both protocols each minute. At 10:04 the IPv6 test reports: search works, cover pictures do not. The pictures come from a second server without a firewall rule for IPv6. At 10:05 the record is deleted, and at 10:10 nobody sees the fault any more. The rule is added, tested over IPv6 alone, and on Thursday the second attempt runs through.
+@check
+? A web server has a working IPv6 address but no AAAA record. Who uses it over IPv6?
+- All clients with IPv6, since they try both protocols :: They learn the address only from DNS.
+- All clients in the same network, by neighbour discovery :: This finds a MAC address for a known IP address.
++ Only those who type the address
+- Nobody, the server refuses without a record :: The server knows nothing about it.
+= This gives you time to test in peace.
+? Why a TTL of 300 seconds on the day of the switch-on?
+- The record expires by itself after the test :: It remains until you delete it.
+- Browsers then prefer the IPv6 address :: The TTL has no influence on this.
++ The way back takes only minutes
+- The name server has less work with it :: It gets more queries, not fewer.
+= Others forget the record after five minutes.
+? Client networks must go back to IPv4 at once. What do you do?
+- Unplug the router and wait :: The hosts keep trying it, and IPv4 would be gone too.
++ Advertise with router lifetime 0
+- Switch off IPv6 on every PC by hand :: This takes days and is forgotten later.
+- Delete all AAAA records of the company :: Foreign websites have their own.
+= One setting on the router, and all hosts drop the default route within seconds.
+@practice What does the user notice? | eyeballs v6=broken servers=4
+IPv6 is broken here. Compare programs with and without Happy Eyeballs.
+?input How many milliseconds does the page with four servers take in total? (whole number)
++ 1100
++ 1,100
+= Four times 250 ms head start plus 25 ms connection.
+? Switch Happy Eyeballs off. Which kind of program shows you the fault most clearly?
+- A modern browser with many tabs :: It switches over after 250 ms.
+- A phone with a mobile connection :: This is another network.
++ A backup job without this technique
+- A ping over IPv4 :: This does not touch the fault.
+= It waits about 21 seconds per server. Such complaints are the best early warning.
+? Set IPv6 to 300 ms. Who wins, and what does this mean?
+- IPv6, as its head start makes up for everything :: 250 ms are not enough here.
++ IPv4: a detour can switch IPv6 off unnoticed
+- Neither, both connections are cut off :: The faster one stays.
+- IPv4, because IPv6 is broken :: It answers, only late.
+= 275 ms against 300 ms. IPv6 works and is still not used. Only separate monitoring shows this.
+
+== challenge | Challenge: the switch-on plan | 12
+@text
+A company with 300 employees has IPv6 on the border router and in the server network. A colleague submits this plan for approval:
+
+```
+Friday 17:30   AAAA records for www, mail and intranet, TTL 86400
+Friday 17:45   Router advertisements on for all 12 client networks
+Friday 18:00   Short test: open www in the browser. Done.
+Way back:      if necessary, switch the router advertisements off
+Open points:   firewall rules for IPv6 follow next week
+```
+@quiz
+? Which point forbids the switch-on entirely?
+- The time, because users have already left :: Unfavourable, but not forbidden.
+- The long TTL, because it slows pages down :: It only lengthens the way back.
++ The missing firewall rules for IPv6
+- Twelve networks, as a router can only advertise one :: It can do one per interface.
+= For a week, 300 PCs with global addresses would be reachable or cut off, depending on the default.
+? The test at 18:00 is successful. What does it prove?
+- That IPv6 works for the website :: The browser may have used IPv4.
+- That all three services can be reached over IPv6 :: Only one was opened.
+- That the client networks are correctly set up :: One PC in one network was tested.
++ Almost nothing, perhaps it was IPv4
+= Happy Eyeballs hides a fault. The test must force IPv6, for each service and from each network.
+?match Improve the plan.
++ TTL 86400 -> 300 seconds until everything is quiet
++ All 12 networks at once -> First the IT department, then one network at a time
++ Friday 17:30 -> Tuesday morning with everybody present
++ Switch advertisements off -> Advertise with router lifetime 0
+= Small, visible, quickly undone.
+? A month later you ask: may the IPv4 addresses of the clients be removed? What do you need for this decision?
+- The opinion of the users, who have not complained :: They do not know which protocol they use.
++ The list of what still runs over IPv4
+- A second Internet line that only carries IPv4 :: This would only preserve the old state.
+- A longer prefix for every client network :: A LAN stays a /64.
+= Flow data from the border and the server network shows it. Whatever remains needs NAT64 or an exception.
+
+%% ipv6-security-ops | Security and Troubleshooting | The protocol you did not know was on.
+== firewalling-icmpv6 | Firewall rules for IPv6 | 12
 @goals
 - Permit what is required and nothing more
-- Explain RA guard and ND inspection
 - Replace the accidental protection of NAT with rules
+- Check that both protocols are treated alike
 @terms
 - Stateful inspection: only replies to one’s own connections are allowed in
-- ND inspection: the switch checks neighbour messages against known mappings
-- First-hop security: protection against forged messages on the access link
+- Rule parity: what applies to IPv4 applies to IPv6 as well
 @theory
 ### No NAT, no protection?
 “Without NAT every PC is exposed to the Internet.” Wrong. NAT’s protection consists in the fact that unsolicited packets find no entry. A **stateful firewall** does exactly the same with one rule: *permit outgoing connections and their replies, block everything else incoming*. This rule belongs on every IPv6 router. Global addresses mean addressable, not accessible.
@@ -1339,35 +1959,89 @@ Blocking everything breaks IPv6. RFC 4890 recommends:
 | 137 | Redirect | block | mostly block |
 
 Types 133–136 must work *at the firewall’s own interface*; otherwise it cannot find its neighbours.
-### Dangers on the link
-On the local link, IPv6 has the same weaknesses as ARP and DHCP: anyone can claim anything. The countermeasures are on the switch:
+### One intention, two rule sets
+Many firewalls keep separate lists for IPv4 and IPv6. Whoever maintains one forgets the other. Three habits help:
 
-- **RA Guard**: router advertisements only from the router port
-- **DHCPv6 Guard**: server replies only from the server port
-- **ND inspection / source guard**: only known pairs of address and MAC address
-
-Clever attackers hide RAs behind extension headers. Good switches discard neighbour messages that contain such headers.
+- **Write rules with names, not addresses.** An object “WEB1” contains both addresses, and one rule covers both. On Linux, an nftables table of the family `inet` does the same.
+- **Name whole prefixes for clients**, as their addresses change daily. Individual addresses only for servers.
+- **Test the forbidden over both protocols** from outside: a port that is closed over IPv4 has to be closed over IPv6.
 @example Tightened too much
 After a security course, an administrator blocks “all ICMPv6” on the firewall’s inside interface. Within a minute IPv6 is dead: the firewall can no longer answer neighbour solicitations, and nobody finds its MAC address. In IPv4 the same rule would only have prevented ping, since ARP is not part of ICMP. In IPv6, ICMP is the foundation.
 @check
 ? What replaces the side effect of NAT, that nobody gets in uninvited?
-+ A stateful firewall that only lets in replies
-- A shorter prefix
-- Temporary addresses
-- Nothing can replace it
+- A shorter prefix, so that fewer addresses are visible :: The number of addresses protects nobody.
++ A firewall that only lets replies in
+- Temporary addresses, which nobody can guess :: They become visible with every connection.
+- Nothing, global addresses are always open :: Addressable does not mean accessible.
 = The same protection, but by intention instead of as a by-product.
 ? Which ICMPv6 message must always pass through the firewall?
+- Router advertisement :: Only valid on the link, never forwarded.
+- Redirect, so that hosts learn better ways :: It could divert hosts.
 + Packet too big
-- Router advertisement
-- Redirect
 - Neighbor solicitation :: Only valid on the link, never forwarded.
 = Without it, large packets vanish.
-? A PC pretends to be a router. Which function on the switch prevents this?
-+ RA Guard
-- STP
-- Port mirroring
-- Autonegotiation
-= RAs are only accepted from the router port.
+? Port 3389 is closed from outside over IPv4. What do you know about IPv6?
+- It is closed too, as the rule names the port :: The rule may exist only in the IPv4 list.
+- It is closed, since nobody finds the server among 2⁶⁴ addresses :: DNS and logs give the address away.
+- It is open, as IPv6 firewalls permit everything :: This depends on the device.
++ Nothing until you have tested it
+= Two rule sets, two tests.
+
+== first-hop-security | Protecting the local link | 12
+@goals
+- Name the forgeries that are possible on the link
+- Assign a protective function of the switch to each
+- Switch RA Guard on without shutting out the real router
+@terms
+- RA Guard: the switch lets router advertisements in only on trusted ports
+- DHCPv6 Guard: the same for the replies of DHCPv6 servers
+- ND inspection: the switch checks neighbour messages against known mappings
+@theory
+### Everyone may claim anything
+Neighbour discovery trusts the link. It knows no password and no signature in everyday use. Four kinds of forgery follow from this, and three of them have relatives in IPv4:
+
+| Forgery | Effect | Relative in IPv4 | Protection |
+|---|---|---|---|
+| Router advertisement | foreign gateway and prefix | rogue DHCP server | RA Guard |
+| DHCPv6 reply | foreign DNS server | rogue DHCP server | DHCPv6 Guard |
+| Neighbour advertisement | traffic passes through a foreign device | ARP spoofing | ND inspection |
+| Flood of unknown destinations | the router’s neighbour cache overflows | – | limits, /127 between routers |
+
+One rule protects against forgeries from *outside*: neighbour discovery messages must arrive with hop limit 255. Whoever sits on the same link fulfils it, though.
+### It also hits networks without IPv6
+In a network in which “we have no IPv6”, all PCs are nevertheless waiting for a router advertisement. Anyone who sends one becomes their preferred gateway, and nobody looks there, since monitoring only knows IPv4. That is why RA Guard belongs on access switches **even if you do not use IPv6 at all**.
+
+Most cases are not attacks: a home router with the cable in the wrong socket, a laptop with a shared connection, a virtual machine with a router inside.
+### Switching it on without an accident
+1. Find out on which port the real router is: from its link-local address to the MAC address, from there to the switch port.
+2. Mark this port, and the uplinks leading there, as trusted.
+3. Switch RA Guard on.
+4. Check on a PC: is there *one* default router, and the right one?
+
+If you swap steps 2 and 3, the whole network loses its gateway, not at once but when the router lifetime runs out, often half an hour later. By then nobody thinks of the switch any more.
+
+Clever attackers hide advertisements behind extension headers. Ask the manufacturer whether the switch discards neighbour discovery messages with such headers; good ones do.
+@example Half an hour of calm
+At 14:00 an administrator switches RA Guard on, tests with their own PC, and goes for coffee. At 14:30 IPv6 fails in the entire building. The uplink port was not marked as trusted. Until then the PCs had lived on the last advertisement, which was valid for 1800 seconds. Since this day the checklist says: “After switching on, renew the connection of a test PC”, so that it must ask for the router anew.
+@check
+?match Which function stops which forgery?
++ A laptop announces itself as a router -> RA Guard
++ A box distributes a foreign DNS server by DHCPv6 -> DHCPv6 Guard
++ A PC claims to own the gateway’s address -> ND inspection
+= Each message type has its own check on the switch.
+? A company does not use IPv6. Does it need RA Guard?
+- No, without an IPv6 router there is nothing to protect :: Precisely then the first forged one wins.
+- No, IPv4 firewalls also filter router advertisements :: These never cross the firewall.
++ Yes, the PCs wait for an advertisement anyway
+- Yes, otherwise IPv4 routing fails :: The two are independent.
+= IPv6 is switched on in every current system.
+? RA Guard is switched on, and after 30 minutes the whole floor loses IPv6. What was forgotten?
+- To restart the PCs, so that they learn the function :: They need not know about it.
+- To lengthen the prefix to /96 :: This has nothing to do with it.
+- To switch on MLD snooping as well :: It filters groups, not routers.
++ To trust the port towards the router
+= Without new advertisements, the default route expires.
+@lab v6-rogue-ra
 
 == dual-stack-faults | Troubleshooting dual-stack faults | 12
 @goals
@@ -1408,22 +2082,22 @@ If one of the two fails, you have halved the search area. Never skip this step: 
 The web server was moved. The A record was updated, the AAAA record not. Most users notice nothing, as the old address no longer answers and their browsers switch to IPv4 after 250 ms. The mail server of a partner, however, tries IPv6 for minutes and gives up. Two weeks later the partner calls. `curl -6` shows the cause in five seconds.
 @check
 ? “The website is slow.” What is your first test?
-+ Call it separately over IPv4 and IPv6
-- Switch off IPv6 on all PCs
-- Buy more bandwidth
-- Restart the DNS server
+- Switch off IPv6 on all PCs and wait for calls :: This removes the symptom and the clue.
++ Call it over each protocol separately
+- Buy more bandwidth for the Internet line :: Nothing has been measured yet.
+- Restart the DNS server of the company :: There is no sign of a DNS fault.
 = First determine which protocol is concerned.
 ? ping -6 with 56 bytes works, with 1452 bytes there is no answer. Suspicion?
-+ Packet Too Big messages are filtered on the way
-- Wrong DNS entry
-- Missing router advertisement
-- Address used twice
+- A wrong DNS entry for the server :: Both pings go to the same address.
+- A missing router advertisement :: Then the small ping would fail too.
++ Packet Too Big is filtered
+- An address that is used twice :: This would not depend on the size.
 = Small ones pass, large ones do not.
 ? ss -tln shows 0.0.0.0:443 but no [::]:443. What follows?
-+ The service does not accept IPv6 connections
-- The service is not running
-- The port is blocked by the firewall
-- The certificate is wrong
+- The service is not running at all :: It listens over IPv4.
+- The firewall is blocking the port for IPv6 :: The output only shows what listens.
+- The certificate does not contain the IPv6 address :: This would be checked only later.
++ The service does not accept IPv6
 = It listens only on IPv4 addresses.
 
 == challenge | Challenge: slow only over IPv6 | 12
@@ -1440,34 +2114,34 @@ traceroute -6: hop 3 is a tunnel router (MTU 1480)
 ```
 @quiz
 ? Why do users see “slow” and not “broken”?
-+ Browsers switch to IPv4 when IPv6 makes no progress
-- IPv6 is generally slower
-- The server is overloaded
-- DNS answers slowly
+- IPv6 is generally slower than IPv4 :: The small ping takes only 12 ms.
++ Browsers switch to IPv4
+- The server is overloaded in the morning :: Over IPv4 it answers in 0.18 s.
+- The DNS server answers slowly :: The name is resolved in both tests.
 = Happy Eyeballs, repeated for each new connection.
 ? What do the pings prove?
-+ The path works, but not for packets of full size
-- The server is off
-- DNS is wrong
-- The gateway is missing
+- The server is switched off or has crashed :: It answers small packets.
+- The name leads to the wrong address :: The same address answers once and is silent once.
++ Packets of full size do not pass
+- The client has no gateway for IPv6 :: Then no ping would work.
 = 1200 passes, 1452 (1500 in total) does not.
 ? Which message ought to reach the server or client?
-+ ICMPv6 type 2, Packet Too Big, from the tunnel router
-- ICMPv6 type 134
-- TCP RST
-- A DHCPv6 reply
-= The sender would then reduce its packets to 1480 bytes.
+- Type 134, the router advertisement :: It does not cross routers.
+- A TCP RST from the tunnel router :: Routers do not take part in TCP.
+- A DHCPv6 reply with a smaller MTU :: DHCPv6 does not know the path.
++ Type 2, Packet Too Big
+= The tunnel router sends it, and the sender then reduces its packets to 1480 bytes.
 ? What is the correct repair?
 + Permit type 2 in the filters on the path
-- Switch off IPv6 on the clients
-- Delete the AAAA record permanently
-- Reduce the hop limit
+- Switch off IPv6 on all clients of the company :: The cause remains for everybody else.
+- Delete the AAAA record of the portal permanently :: This only hides the fault.
+- Reduce the hop limit of the packets :: It counts routers, not bytes.
 = It removes the cause; deleting the record would only conceal it.
 ? Which measure prevents such a fault from going unnoticed for months?
-+ Separate monitoring of the page over IPv4 and IPv6
-- A larger mailbox
-- A second DNS name
-- Weekly restarts
+- A larger mailbox for error messages :: Nobody had sent a message.
+- A second DNS name for the same server :: It would lead to the same place.
++ Monitoring each protocol separately
+- A weekly restart of the tunnel router :: The filter stands in another device.
 = Otherwise browsers conceal it.
 
 %% exam | IPv6 Addressing: final assessment
@@ -1475,77 +2149,108 @@ traceroute -6: hop 3 is a tunnel router (MTU 1480)
 + 2001:db8:0:a00::1
 = The longest run of zero groups is replaced.
 ? Which address is valid?
+- 2001:db8::1::2 :: Two double colons.
 + 2001:db8::a:0:0:1
-- 2001:db8::1::2
-- 2001:db8:12345::1
-- 2001:db8:g::1
+- 2001:db8:12345::1 :: Five digits in one group.
+- 2001:db8:g::1 :: g is not a hexadecimal digit.
 = One double colon, at most four digits, only hexadecimal.
 ? Which prefix marks link-local addresses?
+- fc00::/7 :: Unique local addresses.
+- ff00::/8 :: Multicast groups.
+- 2000::/3 :: Global unicast addresses.
 + fe80::/10
-- fc00::/7
-- ff00::/8
-- 2000::/3
 = Every IPv6 interface has one.
 ?input Solicited-node group for 2001:db8:5::aa:bbcc?
 + ff02::1:ffaa:bbcc
 = The last 24 bits.
 ? What replaced ARP?
-+ Neighbor Discovery with ICMPv6
-- DHCPv6
-- mDNS
-- SLAAC
+- DHCPv6, which knows all devices :: It assigns addresses and settings.
+- mDNS, which asks the whole link :: It resolves names.
++ Neighbor Discovery
+- SLAAC, which forms addresses :: It gives the host its own address.
 = Neighbor Solicitation and Advertisement.
 ? Who tells the host its default gateway?
-+ The router, in a Router Advertisement
-- The DHCPv6 server
-- The DNS server
-- The switch
-= DHCPv6 contains no gateway option.
+- The DHCPv6 server, with its reply :: DHCPv6 contains no gateway option.
++ The router itself, in its advertisement
+- The DNS server, with an AAAA record :: DNS is used only afterwards.
+- The switch, when the link comes up :: It does not know the router.
+= It sends a Router Advertisement. DHCPv6 contains no gateway option.
 ? RA: A = 1, M = 0, O = 0. Where does the address come from?
+- From a DHCPv6 server on the link :: M is off.
+- From the DNS, by the name of the host :: DNS assigns no addresses.
+- It has to be entered by hand :: A = 1 makes this unnecessary.
 + The host forms it itself
-- From a DHCPv6 server
-- From the DNS
-- It has to be entered by hand
 = SLAAC.
 ? What does an IPv6 router do with a packet larger than the MTU of the next link?
-+ Discard it and send Packet Too Big
-- Fragment it
-- Compress it
-- Forward it unchanged
-= Only the sender may fragment.
+- Fragment it, as an IPv4 router does :: Not in IPv6.
+- Compress it until it fits :: Routers do not touch the content.
++ Discard it and report the size
+- Forward it unchanged and hope for the best :: The link cannot carry it.
+= By Packet Too Big. Only the sender may fragment.
 ?input How many /64 subnets are in a /56?
 + 256
 = 2⁸.
 ? Which size do you plan for an ordinary LAN?
+- /120 :: SLAAC would not work.
 + /64
-- /120
-- /96
-- /30
+- /96 :: This belongs to NAT64.
+- /30 :: This is larger than the block of a provider.
 = SLAAC requires it, and there is no scarcity.
 ? What is the purpose of ULA addresses?
-+ Internal addresses that are independent of the provider
-- Faster Internet access
-- Encryption
-- Translation to IPv4
+- Faster Internet access for important hosts :: They do not reach the Internet at all.
+- Encryption between two sites :: An address encrypts nothing.
+- Translation to IPv4 at the edge :: This is done by NAT64 with its own prefix.
++ Internal use, independent of the provider
 = fd… with a random part.
 ?input Which IPv4 address is in 64:ff9b::c000:221?
 + 192.0.2.33
 = c0 = 192, 00 = 0, 02 = 2, 21 = 33.
 ? Why must ICMPv6 not be blocked completely?
-+ Neighbour discovery and path MTU discovery depend on it
-- Because ping would not work
-- Because DNS uses it
-- Because TCP runs over it
+- Because web servers check by ping whether clients exist :: They do not.
++ It finds neighbours and packet sizes
+- Because DNS sends its queries over it :: DNS uses UDP and TCP.
+- Because TCP runs over it :: TCP is a protocol of its own.
 = It is part of the basic functions.
 ? An IPv6 fault is hidden by browsers. Why?
-+ Happy Eyeballs changes to IPv4 after a short time
-- Browsers do not use IPv6
-- The provider repairs it
-- DNS removes the record
-= Hence monitor both protocols separately.
+- Browsers do not use IPv6 on purpose :: They even prefer it.
+- The provider repairs it in the background :: It knows nothing about it.
++ They change to IPv4 after a moment
+- DNS removes the faulty record by itself :: Records stay until somebody deletes them.
+= This is Happy Eyeballs. Hence monitor both protocols separately.
 ? What is the use of a source address :: in a Neighbor Solicitation?
-+ Checking whether the host’s own future address is free
-- Asking for the router
-- Leaving a group
-- Finding the DNS server
+- Asking all routers for a prefix :: This is a Router Solicitation.
+- Leaving a multicast group :: This is done by MLD.
+- Finding the DNS server of the link :: It comes from the advertisement or DHCPv6.
++ Checking whether an address is free
 = Duplicate Address Detection.
+
+? ping reports: “From 2001:db8:f::2 Destination unreachable: No route”. Where do you look?
+- At the cable of your own computer :: The packet has already passed a router.
+- At the service on the destination host :: It would report “Port unreachable”.
++ At the routing table of 2001:db8:f::2
+- At the rules of a firewall :: It would say “prohibited” or nothing.
+= The sender of the message is the place of the fault.
+? A server with a stable address is rejected by a partner’s firewall, but only on some days. What do you check first?
+- Whether its cable is plugged in properly :: Then all connections would suffer.
++ Whether it goes out with temporary addresses
+- Whether the partner has switched on DNS64 :: This concerns names of IPv4 servers.
+- Whether its prefix is shorter than /64 :: This would not change from day to day.
+= The sender address changes, the partner’s rule does not.
+? An address has the state “deprecated”. What does this mean?
+- It is used twice and has been blocked :: This would be “duplicate” or “dadfailed”.
+- It may only be used on the local link :: The scope stays global.
+- It is being checked and not yet valid :: This is “tentative”.
++ Only old connections still use it
+= The preferred lifetime has ended, the valid lifetime has not.
+? Two default routers with different fe80 addresses appear on a PC, and you only know one. What is the most urgent question?
+- Which of them has the shorter address :: The notation says nothing.
+- Whether the PC needs more memory for two routes :: Two lines need none worth mentioning.
++ Behind which switch port the other one is
+- Whether IPv4 has the same fault :: The advertisements concern IPv6 only.
+= MAC address, MAC table, port. Afterwards RA Guard.
+?order Put the introduction of IPv6 for a web server in order.
++ Set address, service and firewall rule
++ Test over IPv6 alone, by address
++ Publish the AAAA record with a short TTL
++ Raise the TTL after quiet days
+= The record invites the users, so it comes after the test.

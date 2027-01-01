@@ -3,6 +3,7 @@ import { parseIp, sameSubnet } from './ip.ts'
 import { inVlanList } from './sim/build.ts'
 import { ospfNeighbors } from './sim/control.ts'
 import { Net } from './sim/engine.ts'
+import { cidr6, isV6, sameNet6 } from './sim/six.ts'
 import type { Device, DeviceType, Topology } from './sim/types.ts'
 
 export type Check =
@@ -28,6 +29,10 @@ export type Check =
   | { is: 'snooping'; dev: string }                               // DHCP snooping active and not every port trusted
   | { is: 'survives'; down?: string; cut?: [string, string]; from: string; to: string } // still reachable after a device or link fails
   | { is: 'static'; dev: string }                                   // address set by hand, not leased
+  | { is: 'ping6'; from: string; to: string; ok?: boolean }         // `to`: an IPv6 address, or a device name for its first address beyond the link
+  | { is: 'addr6'; dev: string; cidr: string; not?: boolean }       // has (or, with `not`, has no) IPv6 address in this network
+  | { is: 'router6'; dev: string; via: string }                     // the default router of this host is that device
+  | { is: 'raGuard'; dev: string }                                  // on, and not every connected port trusted
   | { is: 'ran'; dev: string; cmd: string }                         // a command matching this pattern was run on the device
   | { is: 'choice'; answer: string }                                // written diagnosis, see LabTask.options
 
@@ -106,6 +111,10 @@ function run(c: Check, topo: Topology, sub: LabSubmission, taskId: string): stri
       const ip = firstAddr(n, n.device(b.id)!); if (!ip) return `${c.to} has no IP address.`
       const r = n.ping(a.id, ip); return r.ok ? null : `If ${c.down ?? `the link ${c.cut!.join('–')}`} fails, ${c.from} no longer reaches ${c.to}. ${r.reason}`
     }
+    case 'ping6': { const f = dev(c.from), t = isV6(c.to) ? undefined : dev(c.to); if (!f || (!t && !isV6(c.to))) return missing(!f ? c.from : c.to); const ip = t ? net.six.global(t) : c.to; if (!ip) return `${c.to} has no global IPv6 address.`; const r = net.ping(f.id, ip); return (c.ok ?? true) === r.ok ? null : r.ok ? `${c.from} can still reach ${c.to}, but it should not.` : `${c.from} cannot reach ${c.to}. ${r.reason}` }
+    case 'addr6': { const d = dev(c.dev), n = cidr6(c.cidr)!; if (!d) return missing(c.dev); const a = d.ifaces.flatMap((i) => net.six.addrs(d, i)).find((x) => sameNet6(x.ip, n.ip, n.prefix)); return c.not ? (a ? `${c.dev} still has an address in ${c.cidr}.` : null) : !a ? `${c.dev} has no address in ${c.cidr}.` : a.prefix !== n.prefix ? `${c.dev} uses /${a.prefix}, but the plan calls for /${n.prefix}.` : null }
+    case 'router6': { const d = dev(c.dev), v = dev(c.via); if (!d || !v) return missing(!d ? c.dev : c.via); const g = net.six.gateway(d); return !g ? `${c.dev} has no default router for IPv6.` : net.six.owns(v, g) ? null : `The default router of ${c.dev} is ${g}, which is not ${c.via}.` }
+    case 'raGuard': { const d = dev(c.dev); if (!d) return missing(c.dev); const open = d.ifaces.filter((i) => i.trusted && net.linkState(d, i).up).length; return !d.v6?.raGuard ? `RA Guard is off on ${c.dev}.` : open > 1 ? `${c.dev} trusts ${open} connected ports; only the one towards the router should be trusted.` : null }
     case 'static': { const d = dev(c.dev); return !d ? missing(c.dev) : d.dhcp ? `${c.dev} still takes its address from DHCP.` : null }
     case 'ran': { const d = dev(c.dev), re = new RegExp(c.cmd, 'i'); return d && sub.log.some((l) => l.dev === d.id && re.test(l.cmd)) ? null : `Run the command from ${c.dev}'s terminal first.` }
     case 'choice': { const a = sub.answers[taskId]; return !a ? 'Choose your diagnosis.' : a === c.answer ? null : 'That does not match the evidence. Collect more facts and compare them.' }
@@ -117,7 +126,7 @@ const sorted = (_: string, v: unknown) => (v && typeof v === 'object' && !Array.
 
 export function gradeLab(lab: Lab, sub: LabSubmission): { results: LabTaskResult[]; correct: number; total: number; passed: boolean; tampered?: string } {
   // Start devices must still exist, and locked ones must be unchanged (position and name do not matter).
-  const strip = (d: Device) => JSON.stringify({ i: d.ifaces, g: d.gateway, n: d.dns, h: d.dhcp, r: d.routes, a: d.acl, s: d.services, w: d.wifi, t: d.nat, o: d.ospf, p: d.stp, m: d.snooping }, sorted)
+  const strip = (d: Device) => JSON.stringify({ i: d.ifaces, g: d.gateway, n: d.dns, h: d.dhcp, r: d.routes, a: d.acl, s: d.services, w: d.wifi, t: d.nat, o: d.ospf, p: d.stp, m: d.snooping, v: d.v6 }, sorted)
   let tampered: string | undefined
   for (const d of lab.start.devices) {
     const now = sub.net.devices.find((x) => x.id === d.id)
