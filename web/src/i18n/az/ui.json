@@ -731,5 +731,18 @@
  "What is normal at this hour?": "Bu saat üçün nə normaldır?",
  "A fixed limit against a normal range: who notices the copy job at night?": "Sabit hədd və normal aralıq: gecəki kopyalama işini kim görür?",
  "A recording that waits for the fault": "Nasazlığı gözləyən yazı",
- "Number and size of files against traffic: is the fault still on the disk when you hear about it?": "Faylların sayı və ölçüsü trafikə qarşı: xəbəriniz olanda nasazlıq hələ diskdədirmi?"
+ "Number and size of files against traffic: is the fault still on the disk when you hear about it?": "Faylların sayı və ölçüsü trafikə qarşı: xəbəriniz olanda nasazlıq hələ diskdədirmi?",
+ "Monitoring": "Monitorinq",
+ "Nobody waits for the average": "Ortanı heç kim gözləmir",
+ "Mean, median and percentiles of a hundred requests, and what a page with twenty of them makes of it.": "Yüz sorğunun ortası, medianı və persentilləri, üstəlik iyirmi sorğulu səhifədə nə alındığı.",
+ "Between two tests": "İki sınaq arasında",
+ "Test interval, failed tests and length of the fault: when does the alarm come, and when never?": "Sınaq intervalı, uğursuz sınaqlar və nasazlığın müddəti: həyəcan nə vaxt gəlir, nə vaxt heç gəlmir?",
+ "How much failure is allowed?": "Nə qədər nasazlığa yol verilir?",
+ "Objective and error rate: budget, burn rate and the right reaction.": "Hədəf və xəta payı: büdcə, yanma sürəti və düzgün reaksiya.",
+ "Which test notices it?": "Bunu hansı sınaq görür?",
+ "Seven faults, five kinds of test, three places. See who stays green.": "Yeddi nasazlıq, beş növ sınaq, üç yer. Kimin yaşıl qaldığına baxın.",
+ "Three slow transfers": "Üç yavaş köçürmə",
+ "Real recordings: loss, a slow receiver and a slow server as pictures.": "Həqiqi yazılar: itki, yavaş alıcı və yavaş server şəkil kimi.",
+ "Lost inside the server": "Serverin içində itən",
+ "The packet arrived, the program never saw it. Find the counter that knows.": "Paket çatıb, proqram onu heç görməyib. Bunu bilən sayğacı tapın."
 }

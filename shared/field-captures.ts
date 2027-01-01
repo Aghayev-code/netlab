@@ -3,6 +3,7 @@ import { writePcap } from './pcap.ts'
 import { EAP, JOIN, WALK } from './air-samples.ts'
 import { KERBEROS, RADIUS } from './aaa-samples.ts'
 import { message, opt, textAnswer } from './dnstools.ts'
+import { segments, type Slow } from './montools.ts'
 import { appData, cat, Conn, d, enc, fill, get, hello, host, ip, mac, res, serverHello, sum, w, Wire, type Host } from './samples.ts'
 
 interface IpOpt { ttl?: number; tos?: number; frag?: number; id?: number }
@@ -329,6 +330,28 @@ function pollLog() {
   log(70, 187, '%LINK-3-UPDOWN: Interface Gi1/0/9, changed state to down'); log(74, 187, '%LINK-3-UPDOWN: Interface Gi1/0/9, changed state to up'); log(95, 189, '%SYS-5-CONFIG_I: Configured from console by admin on vty0'); log(101, 187, '%LINK-3-UPDOWN: Interface Gi1/0/9, changed state to down')
   x.frames.sort((a, b) => a.time - b.time); return x
 }
+/** The three recorded transfers of the TCP lesson as frames: sizes, times, numbers and windows as recorded, the file contents rebuilt, each frame cut off after 160 bytes. */
+function threeTransfers() {
+  const x = new Field(), C = host('10.20.0.10', 10), S = host('10.20.0.20', 20), ask = enc('GET /plan.bin HTTP/1.1\r\nHost: files.lab.test\r\n\r\n'), answer = cat(enc('HTTP/1.0 200 OK\r\nContent-Length: 200000\r\n\r\n'), fill(200000))
+  for (const [i, k] of (['loss', 'reader', 'server'] as Slow[]).entries()) {
+    const a = [0x1a2b3c00, 0x2b3c4d00, 0x3c4d5e00][i], b = a + 0x11111111, port = 8081 + i, scale = k === 'reader' ? 0 : 10; let last = 0
+    x.at(i * 20)
+    for (const s of segments(k)) {
+      const syn = s.flags & 2, text = s.up ? ask : answer, win = syn ? s.win : s.up ? s.win >> scale : s.win >> 10, from = s.up ? a : b, other = s.up ? b : a
+      x.seg(s.up ? C : S, s.up ? 51562 + i : port, s.up ? S : C, s.up ? port : 51562 + i, s.flags, syn ? from : from + s.seq, s.flags & 16 ? other + s.ack : 0, (s.t - last) * 1000, { opt: syn ? [2, 4, 5, 0xb4, 1, 3, 3, s.up ? scale : 10] : [], data: s.len ? text.slice(s.seq - 1, s.seq - 1 + s.len) : undefined, win }); last = s.t
+      const f = x.frames.at(-1)!; f.data = f.data.slice(0, 160)
+    }
+  }
+  return x
+}
+function probeRun() {
+  const x = new Field(), P = host('203.0.113.50', 50), SHOP = host('198.51.100.80', 80), page = (t: string) => `<html><h1>Lamp shop</h1><p>${t}</p></html>`
+  for (let i = 0; i < 8; i++) {
+    x.at(i * 60); const ok = i < 5
+    new Conn(x, P, 52000 + i, SHOP, 80, 24).open().up(get('shop.lamp.test', '/lamp/17')).down(res('200 OK', 'Content-Type: text/html\r\n', page(ok ? `Desk lamp, in stock: ${14 - i}` : 'Our offers are being updated.')), [180, 176, 191, 640, 2210, 3, 3, 2][i]).close()
+  }
+  return x
+}
 function overlay() {
   const x = new Field(), L1 = host('10.255.0.1', 1), L2 = host('10.255.0.2', 2), a = host('172.16.5.10', 0xa1), b = host('172.16.5.20', 0xb2)
   const tunnel = (from: Host, to: Host, vni: number, tos: number, make: (i: Field) => void, ms: number) => { const i = new Field(); make(i); for (const f of i.frames) { const u = cat(w(49152 + (vni % 1000)), w(4789), w(16 + f.data.length), [0, 0], [8, 0, 0, 0], d(vni * 256), f.data); x.ipx(from, to, 17, u, ms, { tos, ttl: 64 }) } }
@@ -341,6 +364,6 @@ export const FIELD_CAPTURES: Record<string, { module: string; make: () => Field 
   'ethernet-mix': { module: 'ethernet-mac', make: ethernetMix }, 'igmp-joins': { module: 'ethernet-mac', make: igmpJoins }, 'fragments': { module: 'ipv4-addressing', make: fragments }, 'two-claims': { module: 'ipv4-addressing', make: twoClaims }, 'wrong-mask': { module: 'subnetting', make: wrongMask }, 'ipv6-join': { module: 'ipv6-addressing', make: ipv6Join }, 'dhcpv6': { module: 'ipv6-addressing', make: dhcp6 },
   'root-change': { module: 'switching', make: rootChange }, 'lacp-talk': { module: 'switching', make: lacpTalk }, 'two-ways': { module: 'routing-fundamentals', make: twoWays }, 'trunk': { module: 'vlans-trunking', make: trunk }, 'two-networks': { module: 'routing-fundamentals', make: twoNetworks }, 'ospf-hello': { module: 'routing-protocols', make: ospf },
   'two-servers': { module: 'dhcp', make: twoServers }, 'dns-mix': { module: 'dns', make: dnsMix }, 'dns-long': { module: 'dns', make: dnsLong }, 'inside-outside': { module: 'nat-pat', make: insideOutside }, 'mail': { module: 'network-services', make: mail }, 'aaa': { module: 'network-services', make: aaa }, 'tickets': { module: 'network-services', make: tickets }, 'join': { module: 'wireless-networking', make: join }, 'walk': { module: 'wireless-networking', make: walk }, 'eap': { module: 'wireless-networking', make: eap }, 'wifi': { module: 'wireless-networking', make: wifi },
-  'scan': { module: 'network-security', make: scan }, 'stuck-upload': { module: 'troubleshooting', make: stuckUpload }, 'two-days': { module: 'troubleshooting', make: twoDays }, 'four-tickets': { module: 'troubleshooting', make: fourTickets }, 'poll-and-log': { module: 'monitoring-analysis', make: pollLog }, 'overlay': { module: 'advanced-networking', make: overlay },
+  'scan': { module: 'network-security', make: scan }, 'stuck-upload': { module: 'troubleshooting', make: stuckUpload }, 'two-days': { module: 'troubleshooting', make: twoDays }, 'four-tickets': { module: 'troubleshooting', make: fourTickets }, 'poll-and-log': { module: 'monitoring-analysis', make: pollLog }, 'three-transfers': { module: 'monitoring-analysis', make: threeTransfers }, 'probe-run': { module: 'monitoring-analysis', make: probeRun }, 'overlay': { module: 'advanced-networking', make: overlay },
 }
 export const fieldPcap = (id: string): Uint8Array => { const x = FIELD_CAPTURES[id].make(); return writePcap(x.frames, undefined, x.link) }

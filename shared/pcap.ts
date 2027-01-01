@@ -53,11 +53,11 @@ export function readFrames(file: Uint8Array): { frames: Frame[]; more: boolean; 
   }
   return { frames, more, damaged }
 }
-export function writePcap(frames: { time: number; data: Uint8Array }[], start = 1_772_526_600, link = 1): Uint8Array {
+export function writePcap(frames: { time: number; data: Uint8Array; len?: number }[], start = 1_772_526_600, link = 1): Uint8Array {
   const out = new Uint8Array(24 + frames.reduce((n, f) => n + 16 + f.data.length, 0)), v = new DataView(out.buffer)
   v.setUint32(0, 0xa1b2c3d4, false); v.setUint16(4, 2); v.setUint16(6, 4); v.setUint32(16, 65535); v.setUint32(20, link)
   let o = 24
-  for (const f of frames) { const us = Math.round(f.time * 1e6); v.setUint32(o, start + Math.floor(us / 1e6)); v.setUint32(o + 4, us % 1e6); v.setUint32(o + 8, f.data.length); v.setUint32(o + 12, f.data.length); out.set(f.data, o + 16); o += 16 + f.data.length }
+  for (const f of frames) { const us = Math.round(f.time * 1e6); v.setUint32(o, start + Math.floor(us / 1e6)); v.setUint32(o + 4, us % 1e6); v.setUint32(o + 8, f.data.length); v.setUint32(o + 12, Math.max(f.len ?? 0, f.data.length)); out.set(f.data, o + 16); o += 16 + f.data.length }
   return out
 }
 

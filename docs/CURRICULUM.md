@@ -334,11 +334,14 @@ See what the network is doing with SNMP, flows, logs and captures. *Advanced, pu
 3. **Syslog and Central Logging**: Severity, facility and correlation · Retention, integrity and structure · Challenge: an outage from six diaries
 4. **Flow Monitoring**: NetFlow, IPFIX and sFlow · Detecting anomalies with flows · Challenge: what filled the line at 2:14?
 5. **Streaming Telemetry**: Models, encodings and dashboards · Microbursts and migration from SNMP · Challenge: detect a microburst
-6. **Capturing Packets**: Mirror ports, TAPs and host captures · Capture filters, ring buffers and permission · Challenge: five hypotheses, five capture points
-7. **Working with Wireshark**: Display filters in depth · Following streams, statistics and profiles · Challenge: ten questions about a capture file
-8. **TCP Analysis**: Retransmissions, duplicates and resets · Window, throughput and response time · Challenge: “network or server?”
-9. **Analysing Application Protocols**: DNS, HTTP and TLS in captures · File services and voice streams · Challenge: why does the page need eight seconds?
-10. **Security Analysis of Traffic**: Scans, brute force and beacons · Preserving and describing evidence · Challenge: a suspicious host
+6. **Synthetic Monitoring**: A test that behaves like a user · What tests do not see · Challenge: green inside, closed outside
+7. **Percentiles, Dashboards and Alert Rules**: Percentiles without self-deception · Service levels and rules that call at the right time · Challenge: four red devices, one cause?
+8. **Capturing Packets**: Mirror ports, TAPs and host captures · Capture filters, ring buffers and permission · Challenge: five hypotheses, five capture points
+9. **Working with Wireshark**: Display filters in depth · Following streams, statistics and profiles · Challenge: ten questions about a capture file
+10. **TCP Analysis**: Retransmissions, duplicates and resets · Window, throughput and response time · Three slow transfers, three causes · Challenge: “network or server?”
+11. **Analysing Application Protocols**: DNS, HTTP and TLS in captures · File services and voice streams · Challenge: why does the page need eight seconds?
+12. **Security Analysis of Traffic**: Scans, brute force and beacons · Preserving and describing evidence · Challenge: a suspicious host
+13. **Inside the Server**: Counters that know where packets end · eBPF: asking the kernel directly · Challenge: delivered, but never received
 
 ## 21. Advanced Networking
 

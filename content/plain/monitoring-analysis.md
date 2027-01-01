@@ -47,6 +47,23 @@ A good picture answers one question. || The traffic light shows one thing, and n
 A five-minute value hides short jams completely. || On average the lake is one metre deep. The cow drowned all the same.
 Bursts arise when many answer at once or a fast line meets a slow one. || After the final whistle everybody goes to the same exit at the same time.
 Start with the lines where every second counts. The rest may stay as it is. || You put the new camera at the entrance first and not in the broom cupboard.
+== synthetic-monitoring/active-tests
+Do not wait until somebody complains. Let a program try it out every minute. || Before opening, the baker tries the till, the oven and the door himself.
+The deeper a test looks, the more faults it finds. || Knocking shows that somebody is at home. Only a conversation shows whether they are well.
+Test often, but do not panic at the first failure. || If a friend does not pick up once, you try again. After the third time you drive there.
+== synthetic-monitoring/blind-spots
+Test from inside and from outside. The difference shows you where to look. || The light in the shop is on, but the shutter is down: you only notice that from the street.
+A test always takes the same way. Real people take a thousand others. || The inspector always orders the soup. That the fish is bad, only the guests find out.
+Measuring devices make mistakes, too. And a silent one is not a healthy one. || The clock on the wall shows ten past ten, and has done so since last Tuesday.
+== dashboards-alerts/percentiles
+The mean hides the unlucky ones. Look at the slowest five in a hundred. || Nine people get a whole cake and one gets nothing. On average, everybody was full.
+Never average percentiles. Collect the counts and calculate anew. || Two classes each report their best five percent. From that alone you cannot tell the best of the whole school.
+You ask the collected numbers questions in a small language. || “How many kilometres did I drive per day in March?” The logbook can answer, if you ask it properly.
+== dashboards-alerts/alert-rules
+Agree on how much may go wrong. This is your budget. || Pocket money for a month: if it is gone on the third, you know that something is going wrong.
+Ring only if the budget is burning quickly. || A dripping tap can wait for Monday. A burst pipe cannot.
+A rule says what, for how long, and whom to call. And you try it out before you need it. || Smoke detectors have a test button, and sensible people press it.
+
 == capture-methods/taps-spans
 You can record on the computer, in the switch or on the cable. Each way sees something different. || Listen at the door, ask the doorman, or plant a microphone in the room.
 A mirror port can overflow. Then packets are missing that were really there. || Someone writes down two people talking at once and leaves out words. The words were spoken nevertheless.
@@ -77,6 +94,11 @@ One of three brakes: the receiver, the network, or the sender itself. || Slow cy
 Without the beginning of the connection the window size cannot be read correctly. || If you missed the first minutes of the film, you do not know what the scale on the map means.
 In the picture steep means fast, flat means pause, and a step back means repetition. || The profile of a hike shows at a glance where you rested.
 Three times: network, server, transfer. Then you know whom to ring. || Order, kitchen, delivery: if the kitchen took an hour, do not scold the driver.
+== tcp-analysis/three-slow
+In the picture, three lines show who is waiting for whom. || Three people carry boxes. Just watch for a minute and you see who is standing around.
+For each culprit there is a number that proves it. || Muddy shoes, crumbs on the jumper, chocolate on the fingers: everyone has left a trace.
+Improve what is slowing things down. Everything else costs money and changes nothing. || A wider road does not help if there is only one person at the petrol pump.
+
 == protocol-analysis/dns-http-tls
 For DNS look at the time, at missing answers and at error codes. || At directory enquiries: long wait, no answer, or “no such name”.
 For HTTP look for slow answers, errors and long chains of redirects. || “Go to counter 3.” – “No, to 5.” – “No, to 2.” Each sentence costs you time.
@@ -97,3 +119,12 @@ Calculate a fingerprint of every file, so that everyone can see nothing was chan
 Separate what you found, what you think of it, and what you do not know. || “There is water on the floor” – “probably the washing machine” – “I haven’t looked behind it.”
 Look for the same traces on all the other computers. || If one child has head lice, you check the whole class.
 Know when your job ends. Report, do not take revenge. || You ring the police and do not climb through the thief’s window.
+
+== host-observability/counters-processes
+A packet that reaches the server still has a long way to go inside it. || The parcel has arrived at the company. Gate, post room, secretary: it can still get lost at each of them.
+If a program does not collect its data, the system throws it away and counts it. || The letter box is full. The postman makes a mark in his book and throws the rest away.
+One command shows which program a connection belongs to, and how it is doing. || On a family telephone bill with names beside the numbers, nobody can claim that it was the cat.
+== host-observability/ebpf
+You give the system a tiny observer that is checked before it may watch. || The caterer’s helper is allowed into the kitchen, but only after a check, and only to count plates.
+One line is enough to ask the system which connection, which reason, or which program. || Instead of filming the whole day, you ask the doorman to make a mark each time somebody comes with a dog.
+Begin with the cheapest tool that can answer your question. || You do not order an X-ray in order to find out whether somebody has a fever.

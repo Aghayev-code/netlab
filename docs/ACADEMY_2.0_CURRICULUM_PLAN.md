@@ -1,6 +1,6 @@
 # Academy 2.0: curriculum plan
 
-Status: audit and target structure for all 21 modules. Modules 4, 5, 6, 8, 9, 11, 12, 14, 16, 17, 18, 19 and 21 are built to this plan. The other 8 modules are unchanged and follow one by one.
+Status: audit and target structure for all 21 modules. Modules 4, 5, 6, 8, 9, 11, 12, 14, 16, 17, 18, 19, 20 and 21 are built to this plan. The other 7 modules are unchanged and follow one by one.
 
 The numbers of submodules and lessons below are targets that follow from the topics. They are not quotas. If a topic turns out to need less, it gets less.
 
@@ -616,7 +616,9 @@ The module now starts before the fault: documentation and recorded normal values
 
 ### Module 20: Monitoring and Analysis
 
-13 submodules, 27 lessons. Priority 2. Prerequisites: modules 4, 19.
+Built. 13 submodules, 27 lessons, 4 in-lesson practices, 3 simulator labs. Prerequisites: modules 4, 19.
+
+New: six figures on watching (mean against percentiles, test interval, error budget, which probe notices what, three recorded slow transfers, drop counters of a host), three simulator labs, two captures, labs with Prometheus and with the counters of the kernel. The three transfers were really recorded between two Linux namespaces; the Prometheus configuration and the alert rule were run with the real programs, but not inside Docker; Grafana was not run.
 
 | # | Submodule | Action | Lessons | What changes |
 |---|---|---|---|---|
