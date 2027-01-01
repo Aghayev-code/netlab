@@ -60,6 +60,23 @@ export const MORE_SEQUENCES: Record<string, Sequence> = {
           { from: 2, to: 0, label: 'Data for 10.1.5.50', note: 'One address, one device. Everything arrives where it should.', state: [['Neighbour', '10.1.5.50 = …:11']] }] as SeqStep[])] as SeqStep[]),
     ] as SeqStep[]),
   },
+  rstpsync: {
+    id: 'rstpsync', title: 'RSTP: asking instead of waiting', actors: ['CORE (root)', 'ACC1', 'ACC2 (below ACC1)'],
+    options: [{ id: 'link', label: 'Link CORE–ACC1', values: [['full', 'Full duplex'], ['half', 'Half duplex']] }],
+    build: (o) => (o.link === 'half' ? [
+      { from: 0, to: 1, label: 'The link comes up', note: 'Both ports begin in the state discarding.', state: [['CORE', 'discarding'], ['ACC1', 'discarding']] },
+      { from: 0, to: 1, label: 'BPDU without a proposal', note: 'At half duplex there could be more than two switches on this cable. One answer would not prove anything, so nobody asks.' },
+      { from: 0, to: 0, label: '15 seconds', note: 'The old timer runs. The port stays closed.', state: [['CORE', 'learning']] },
+      { from: 0, to: 0, label: '15 more seconds', note: 'Only now does the port forward. The users have waited for 30 seconds because of one wrong duplex setting.', state: [['CORE', 'forwarding']] },
+    ] : [
+      { from: 0, to: 1, label: 'The link comes up', note: 'Both ports begin in the state discarding.', state: [['CORE', 'discarding'], ['ACC1', 'discarding']] },
+      { from: 0, to: 1, label: 'Proposal', note: 'CORE suggests: my port is designated, yours leads to the root.' },
+      { from: 1, to: 1, label: 'Close the ports below', note: 'ACC1 blocks its links to other switches for a moment. Edge ports to PCs may stay open. Now no loop can arise, whatever happens.', state: [['ACC1', 'ports below: discarding']] },
+      { from: 1, to: 0, label: 'Agreement', note: 'ACC1 accepts.', state: [['ACC1', 'root port: forwarding'], ['CORE', 'forwarding']] },
+      { from: 1, to: 2, label: 'Proposal', note: 'The same conversation moves one level down.' },
+      { from: 2, to: 1, label: 'Agreement', note: 'A few milliseconds per level. Nobody has waited for a timer.', state: [['ACC2', 'root port: forwarding'], ['ACC1', 'ports below: forwarding']] },
+    ]) as SeqStep[],
+  },
   arplife: {
     id: 'arplife', title: 'The life of an ARP entry', actors: ['PC 10.1.5.20', 'Server 10.1.5.30'],
     options: [{ id: 'card', label: 'The server', values: [['same', 'Keeps its network card'], ['new', 'Gets a new network card']] }],

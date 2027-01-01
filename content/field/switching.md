@@ -25,6 +25,33 @@ At 16 seconds the whole office lost its connection for half a minute. The captur
 - With a faster cable
 = The access ports must not accept a better root.
 
+%% lacp-talk | Wireshark: a bundle finds its partner | 25 | wireshark | lacp-talk
+SW-A has been waiting for a partner, and then somebody configures the bundle on SW-B. You see one cable of the bundle and every word that the two switches exchange on it.
+@steps
+1. Open the file and look at the destination address. It is a group address that no switch forwards: LACP is only for the direct neighbour.
+2. Open packet 1: *Link Aggregation Control Protocol*. Compare *Actor Information* with *Partner Information*. What does SW-A know about its partner?
+3. Filter for `lacp.actor.state.defaulted == 1`. *Defaulted* means: I have heard nobody and use default values.
+4. Remove the filter and step from packet 6 to packet 10. Watch the letters behind ACTOR in the column *Info*: **S** = in sync, **C** = collecting, **D** = distributing.
+5. Look at the *Actor State* of SW-B. Is *LACP Activity* active or passive?
+6. Compare the time between two messages of the same side at the end of the file.
+@plain One side keeps calling until somebody answers. Then both repeat what they have understood, and only after that do they begin to work. || “Hello, can you hear me?” – “I can hear you.” – “I can hear you, too.” Only then do you start to talk.
+@quiz
+?input How many messages does SW-A send without knowing a partner?
++ 5
+= One per second, all with a partner address of zeros.
+?input Which port number does SW-B give for itself?
++ 33
+= The numbers need not be equal at both ends. Only the system and the key must fit within each side.
+?input In which packet does one side report for the first time that it is sending data (*distributing*)?
++ 8
+= SW-B does so as soon as SW-A has reported “in sync” in packet 7.
+? SW-B is passive. What would happen if SW-A were passive, too?
+- The bundle would form more slowly :: Nobody would send the first message.
++ The file would be empty
+- A loop would arise over all cables :: Without a bundle, Spanning Tree blocks the spare links.
+- The bundle would form without a check :: That would be the mode on.
+= Both would wait for the other one to begin.
+
 %% packet-tracer-stp | Packet Tracer: choose the root bridge yourself | 35 | packettracer
 @steps
 1. Connect three 2960 switches in a triangle and hang one PC on each of two switches.
@@ -54,6 +81,38 @@ At 16 seconds the whole office lost its connection for half a minute. The captur
 - No port is blocked any more
 - The root bridge changes every second
 = Rapid Spanning Tree negotiates instead of waiting for timers.
+
+%% packet-tracer-first-hour | Packet Tracer: a switch from the box | 35 | packettracer
+You set up a blank 2960 so that you can manage it from another subnet, and prove each step before you save.
+@steps
+1. Place a 2960 switch, a 2911 router and two PCs. PC1 and the router (g0/0) go to the switch, PC2 goes to router port g0/1.
+2. Addresses: router g0/0 `192.168.1.1/24`, g0/1 `192.168.2.1/24`, PC1 `192.168.1.10`, PC2 `192.168.2.10`, each PC with its gateway. Open the router ports with `no shutdown`.
+3. Switch, tab *CLI*: `hostname SW1`, then `interface vlan 1`, `ip address 192.168.1.2 255.255.255.0`, `no shutdown`.
+4. Ping 192.168.1.2 from PC1 and then from PC2. Note both results.
+5. Add `ip default-gateway 192.168.1.1` and repeat step 4.
+6. SSH: `ip domain-name lab.test`, `username netadmin secret <password>`, `crypto key generate rsa` (1024 or more), then `line vty 0 15` with `login local` and `transport input ssh`.
+7. From PC2, *Command Prompt*: `ssh -l netadmin 192.168.1.2`. Then try `telnet 192.168.1.2`.
+8. Switch the 2960 off and on again (tab *Physical*) **without** having saved. Look at what is left. Then configure it once more and save.
+@plain A switch works without an address, but nobody can visit it. Address, way out and a safe door turn it into a device that you can look after. || A lighthouse shines without a telephone. But if the lamp flickers, the keeper has to be able to call.
+@quiz
+? Why does the ping from PC2 fail in step 4, although the one from PC1 works?
+- PC2 has no gateway of its own :: You entered it in step 2.
+- The router blocks ping between networks :: It forwards everything as long as no rule is set.
++ The switch does not know the way back
+- VLAN 1 is not allowed towards routers :: PC1 uses the same VLAN.
+= The request arrives. Without a default gateway there is no reply.
+? What do you see in step 7 with Telnet?
++ The connection is refused or closed
+- The same login as with SSH, only faster :: `transport input ssh` excludes Telnet.
+- A login without any password at all :: Nobody gets that far.
+- A warning, and then the normal prompt :: There is no second chance here.
+= Only the encrypted door is open.
+? What is left after step 8 without saving?
+- Everything except the passwords :: Passwords are part of the same configuration.
+- Only the address of VLAN 1 :: It was in the running configuration, too.
+- Everything, since the switch saves by itself :: It never does.
++ None of your settings
+= The running configuration lives in memory.
 
 %% packet-tracer-port-security | Packet Tracer: lock a port to one device | 25 | packettracer
 @steps

@@ -1,6 +1,6 @@
 # Academy 2.0: curriculum plan
 
-Status: audit and target structure for all 21 modules. Modules 4, 5, 6, 8, 12, 18 and 21 are built to this plan. The other 14 modules are unchanged and follow one by one.
+Status: audit and target structure for all 21 modules. Modules 4, 5, 6, 8, 9, 12, 18 and 21 are built to this plan. The other 13 modules are unchanged and follow one by one.
 
 The numbers of submodules and lessons below are targets that follow from the topics. They are not quotas. If a topic turns out to need less, it gets less.
 
@@ -323,7 +323,9 @@ Built. 13 submodules, 28 lessons, 7 in-lesson practices, 3 simulator labs. Prere
 
 ### Module 9: Switching
 
-13 submodules, 28 lessons. Priority 2. Prerequisites: module 5.
+Built. 13 submodules, 28 lessons, 7 in-lesson practices, 3 simulator labs. Prerequisites: module 5.
+
+Added beyond the list: six interactive figures (a tree that recalculates, a learning table, the hash of a bundle, LACP modes, MST regions, the protection chain), an RSTP sequence, a capture of an LACP negotiation, a Packet Tracer base configuration and a lab with a tree in the wrong shape. The simulator now offers the path cost of a port. Router and switch commands follow vendor syntax and were not run on a device; the simulator has no bundles, MST, port security or ARP inspection, so these are taught with figures.
 
 | # | Submodule | Action | Lessons | What changes |
 |---|---|---|---|---|

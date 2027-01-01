@@ -110,6 +110,18 @@ function fragments() {
   x.echo(PC, host('203.0.113.99'), false, 2, 400, { ttl: 1 }); const orig = x.frames.at(-1)!.data.subarray(14, 42); x.icmp({ ...GW, ttl: 64 }, PC, 11, 0, cat([0, 0, 0, 0], orig), 0.6)
   return x
 }
+/** One end of a bundle speaks LACP. At first nobody answers, then the other end is configured as passive. */
+function lacpTalk() {
+  const x = new Field(), A = '02:00:5E:00:0A:01', B = '02:00:5E:00:0B:01', none = '00:00:00:00:00:00'
+  const side = (sys: string, key: number, port: number, state: number, prio = 32768) => cat(w(sys === none ? 0 : prio), mac(sys), w(key), w(sys === none ? 0 : 32768), w(port), [state, 0, 0, 0])
+  const pdu = (from: string, actor: Uint8Array, partner: Uint8Array, ms: number) => x.raw(cat(mac('01:80:C2:00:00:02'), mac(from), [0x88, 0x09, 1, 1, 1, 20], actor, [2, 20], partner, [3, 16], w(0), new Array(12).fill(0), [0, 0], new Array(50).fill(0)), ms)
+  const nobody = side(none, 0, 0, 0x02), portA = '02:00:5E:00:0A:11', portB = '02:00:5E:00:0B:11'
+  for (let i = 0; i < 5; i++) pdu(portA, side(A, 1, 17, 0x47), nobody, i ? 1000 : 0) // active, short timeout, aggregatable, defaulted
+  pdu(portB, side(B, 7, 33, 0x06), side(A, 1, 17, 0x47), 400); pdu(portA, side(A, 1, 17, 0x0f), side(B, 7, 33, 0x06), 20)
+  pdu(portB, side(B, 7, 33, 0x3e), side(A, 1, 17, 0x0f), 30); pdu(portA, side(A, 1, 17, 0x3f), side(B, 7, 33, 0x3e), 20)
+  pdu(portB, side(B, 7, 33, 0x3e), side(A, 1, 17, 0x3f), 15); for (let i = 0; i < 2; i++) { pdu(portA, side(A, 1, 17, 0x3f), side(B, 7, 33, 0x3e), 950); pdu(portB, side(B, 7, 33, 0x3e), side(A, 1, 17, 0x3f), 50) }
+  return x
+}
 /** A laptop checks its address properly. Five minutes later a printer with the same address is switched on and does not ask. */
 function twoClaims() {
   const x = new Field(), lap = host('10.1.5.50', 0x11), prn = host('10.1.5.50', 0x22), n = host('10.1.5.20', 0x20), Z = '0.0.0.0', NO = '00:00:00:00:00:00'
@@ -262,7 +274,7 @@ function overlay() {
 export const FIELD_CAPTURES: Record<string, { module: string; make: () => Field }> = {
   'first-look': { module: 'networking-fundamentals', make: firstLook }, 'hub-or-switch': { module: 'network-devices', make: hubSwitch }, 'five-stacks': { module: 'osi-model', make: stacks }, 'three-answers': { module: 'tcp-ip-model', make: handshake }, 'tcp-stories': { module: 'tcp-ip-model', make: tcpStories },
   'ethernet-mix': { module: 'ethernet-mac', make: ethernetMix }, 'igmp-joins': { module: 'ethernet-mac', make: igmpJoins }, 'fragments': { module: 'ipv4-addressing', make: fragments }, 'two-claims': { module: 'ipv4-addressing', make: twoClaims }, 'wrong-mask': { module: 'subnetting', make: wrongMask }, 'ipv6-join': { module: 'ipv6-addressing', make: ipv6Join }, 'dhcpv6': { module: 'ipv6-addressing', make: dhcp6 },
-  'root-change': { module: 'switching', make: rootChange }, 'trunk': { module: 'vlans-trunking', make: trunk }, 'two-networks': { module: 'routing-fundamentals', make: twoNetworks }, 'ospf-hello': { module: 'routing-protocols', make: ospf },
+  'root-change': { module: 'switching', make: rootChange }, 'lacp-talk': { module: 'switching', make: lacpTalk }, 'trunk': { module: 'vlans-trunking', make: trunk }, 'two-networks': { module: 'routing-fundamentals', make: twoNetworks }, 'ospf-hello': { module: 'routing-protocols', make: ospf },
   'two-servers': { module: 'dhcp', make: twoServers }, 'dns-mix': { module: 'dns', make: dnsMix }, 'inside-outside': { module: 'nat-pat', make: insideOutside }, 'mail': { module: 'network-services', make: mail }, 'wifi': { module: 'wireless-networking', make: wifi },
   'scan': { module: 'network-security', make: scan }, 'stuck-upload': { module: 'troubleshooting', make: stuckUpload }, 'poll-and-log': { module: 'monitoring-analysis', make: pollLog }, 'overlay': { module: 'advanced-networking', make: overlay },
 }

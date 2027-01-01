@@ -652,5 +652,19 @@
  "Address plan as a map": "Ünvan planı xəritə kimi",
  "Three sites, two ways of giving numbers, and the routes that follow.": "Üç obyekt, nömrə verməyin iki yolu və onlardan yaranan marşrutlar.",
  "Dividing a packet": "Paketin bölünməsi",
- "Offset, flags and sizes of the fragments for any packet and MTU.": "İstənilən paket və MTU üçün fraqmentlərin ölçüləri, bayraqları və offset qiymətləri."
+ "Offset, flags and sizes of the fragments for any packet and MTU.": "İstənilən paket və MTU üçün fraqmentlərin ölçüləri, bayraqları və offset qiymətləri.",
+ "Switching": "Switching",
+ "A tree that recalculates": "Yenidən hesablanan ağac",
+ "Choose the root, break a link and see which port is blocked now.": "Root-u seçin, bir xətti qırın və indi hansı portun bloklandığına baxın.",
+ "A switch learns": "Switch öyrənir",
+ "Send frames one by one, move a device and watch the MAC address table.": "Kadrları bir-bir göndərin, cihazı köçürün və MAC ünvan cədvəlini izləyin.",
+ "Which cable of the bundle?": "Bundle-ın hansı kabeli?",
+ "Four cables, one conversation: what the hash does with your traffic.": "Dörd kabel, bir söhbət: heş trafikinizlə nə edir.",
+ "Do both ends agree?": "Hər iki uc razıdır?",
+ "Active, passive or on: when a bundle comes up and when it is dangerous.": "Active, passive və ya on: bundle nə vaxt qurulur, nə vaxt təhlükəlidir.",
+ "One region or several?": "Bir region, yoxsa bir neçə?",
+ "Name, revision and mapping on three switches, and what one difference costs.": "Üç switch-də ad, revision və xəritələnmə, bir fərqin nəyə başa gəldiyi.",
+ "The protection chain of an access switch": "Access switch-in qorunma zənciri",
+ "DHCP snooping, ARP inspection and source guard: switch them on in the wrong order and see who is hit.": "DHCP snooping, ARP inspection və source guard: onları səhv ardıcıllıqla açın və kimin zərər çəkdiyinə baxın.",
+ "{0} path cost": "{0} yol dəyəri"
 }

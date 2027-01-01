@@ -269,4 +269,23 @@ export const REVISED_LABS: Lab[] = [
     ],
     debrief: 'The two DHCP clients needed no visit, the printer did. That is why an inventory of fixed addresses stands at the beginning of every renumbering. And the name was the last trap: as long as users open the printer by name, the DNS entry belongs to the address.',
   },
+  {
+    id: 'tree-repair', title: 'A tree that grew by itself', minutes: 26, quietFeedback: true,
+    scenario: 'Three floors (ACC1 to ACC3) are connected to two core switches. Nothing is down completely, but the floors complain that the server SRV is slow, and PC3 has had no connection since Friday. On Friday the old switch OLD was reconnected in the archive. Spanning Tree runs on all switches, and nobody has ever set a priority. Spare links exist for every floor, at least on paper.',
+    objectives: ['Find the root and the reason why it won', 'Make the active tree match the plan', 'Prove that each spare link really takes over'],
+    start: net().add('switch', 'OLD', 540, 400, { stp: 32768 }).add('switch', 'CORE1', 250, 80, { stp: 32768 }).add('switch', 'CORE2', 540, 80, { stp: 32768 }).add('switch', 'ACC1', 110, 250, { stp: 32768, ports: { 'fa0/1': { cost: 200 } } }).add('switch', 'ACC2', 390, 250, { stp: 32768, ports: { 'fa0/2': { up: false } } }).add('switch', 'ACC3', 680, 250, { stp: 32768, ports: { 'fa0/3': { up: false } } })
+      .add('pc', 'PC1', 60, 400, { ip: '10.91.0.11/24' }).add('pc', 'PC2', 320, 400, { ip: '10.91.0.12/24' }).add('pc', 'PC3', 690, 400, { ip: '10.91.0.13/24' }).add('server', 'SRV', 720, 60, { ip: '10.91.0.5/24', services: { http: true } })
+      .wire('CORE1:fa0/8 CORE2:fa0/8', 'ACC1:fa0/1 CORE1:fa0/1', 'ACC1:fa0/2 CORE2:fa0/1', 'ACC2:fa0/1 CORE1:fa0/2', 'ACC2:fa0/2 CORE2:fa0/2', 'ACC3:fa0/1 CORE1:fa0/3', 'ACC3:fa0/2 CORE2:fa0/3', 'OLD:fa0/1 ACC2:fa0/4', 'OLD:fa0/2 ACC3:fa0/4', 'ACC1:fa0/3 PC1', 'ACC2:fa0/3 PC2', 'ACC3:fa0/3 PC3', 'CORE2:fa0/7 SRV').done(),
+    palette: [], locked: ['PC1', 'PC2', 'PC3', 'SRV'], tools: ['Terminal', 'Device settings', 'Packet view'],
+    tasks: [
+      { id: 't1', text: 'Run show spanning-tree on CORE1. Who is the root, and why?', options: ['OLD, because it has the lowest MAC address', 'CORE1, because it was connected first', 'OLD, because it has the lowest priority', 'CORE2, because the server is connected to it'], checks: [{ is: 'ran', dev: 'CORE1', cmd: '^sh(ow)?\\s+span' }, { is: 'choice', answer: 'OLD, because it has the lowest MAC address' }], explain: 'All priorities are 32768. Then the MAC address decides, and old devices usually have low ones.' },
+      { id: 't2', text: 'Make CORE1 the root and CORE2 its successor.', hint: 'Two different priorities below 32768.', checks: [{ is: 'root', dev: 'CORE1' }, { is: 'rootPort', dev: 'CORE2', via: 'CORE1' }, { is: 'noLoop' }] },
+      { id: 't3', text: 'ACC1 still takes a detour through CORE2. Its root port is to lead to CORE1 again.', hint: 'Compare the cost of the ports in show spanning-tree on ACC1.', checks: [{ is: 'rootPort', dev: 'ACC1', via: 'CORE1' }] },
+      { id: 't4', text: 'PC2 keeps the server even if the link ACC2 – CORE1 breaks, and without a detour through OLD.', hint: 'show interfaces status on ACC2: what is the state of the second uplink?', checks: [{ is: 'survives', cut: ['ACC2', 'CORE1'], from: 'PC2', to: 'SRV' }, { is: 'survives', down: 'OLD', from: 'PC2', to: 'SRV' }, { is: 'uplink', dev: 'ACC2', to: 'CORE2' }] },
+      { id: 't5', text: 'PC3 is reachable again.', hint: 'Look at the port of PC3 on ACC3.', checks: [{ is: 'ping', from: 'PC3', to: 'SRV' }] },
+      { id: 't6', text: 'If CORE1 fails, all three floors still reach the server.', checks: ['PC1', 'PC2', 'PC3'].map((p) => ({ is: 'survives' as const, down: 'CORE1', from: p, to: 'SRV' })) },
+      { id: 't7', text: 'What prevents the next old switch from taking over, even if its priority is 0?', options: ['Root guard on the core ports towards the floors', 'A higher path cost on all of the uplinks', 'BPDU filter on all ports of the access switches', 'A longer hello interval on both core switches'], checks: [{ is: 'choice', answer: 'Root guard on the core ports towards the floors' }], explain: 'Root guard blocks the port as long as a better root is announced behind it. BPDU filter would only close the eyes.' },
+    ],
+    debrief: 'Four small things, none of which had triggered an alarm: a root by accident, a forgotten path cost, a spare link that was switched off and a port that nobody had opened again. A redundant network hides its faults. That is why you look at the tree after every change and test the spare links before they are needed.',
+  },
 ]

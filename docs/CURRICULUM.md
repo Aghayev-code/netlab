@@ -140,13 +140,16 @@ Forwarding logic, loop prevention, link aggregation and protection of the access
 1. **Inside a Switch**: Store-and-forward, cut-through and fast lookups · Buffers and microbursts · Challenge: drops at 12 percent
 2. **MAC Table Operations**: Ageing, static and sticky entries · Overflow and finding devices · Challenge: track a device through four switches
 3. **Loops and Broadcast Storms**: Anatomy of a storm · Emergency response and storm control · Challenge: stop the storm
-4. **Spanning Tree Fundamentals**: Root bridge election · Port roles, path cost and states · Challenge: compute five switches
-5. **Rapid and Multiple Spanning Tree**: Rapid Spanning Tree · Many VLANs, few trees · Challenge: from 30 seconds to under one
+4. **Spanning Tree Fundamentals**: Root bridge election · Port roles, path cost and states · Calculating a tree by hand · Challenge: compute five switches
+5. **Rapid and Multiple Spanning Tree**: Rapid Spanning Tree · Many VLANs, few trees · MST regions without surprises · Challenge: from 30 seconds to under one
 6. **Protecting Spanning Tree**: BPDU guard, root guard, loop guard · Placing the root deliberately · Challenge: an old switch wants to be root
 7. **Link Aggregation**: Bundles, LACP and load distribution · Bundles across two switches · Challenge: only one of four carries traffic
-8. **Securing Access Ports**: Port security · DHCP snooping, ARP inspection and 802.1X · Challenge: five attacks, five countermeasures
-9. **Operating Switches**: Stacks and port mirroring · Firmware and configuration · Challenge: upgrade a redundant pair
-10. **Campus Switching Design**: Where to end layer 2 · Failure analysis · Challenge: redesign a daisy chain
+8. **Securing Access Ports**: Port security · When a port has shut itself down · Challenge: the docking station
+9. **Protecting the Access Layer**: DHCP snooping, ARP inspection and 802.1X · One chain, switched on in the right order · Challenge: five attacks, five countermeasures
+10. **Operating Switches**: Stacks and port mirroring · Firmware and configuration · Challenge: upgrade a redundant pair
+11. **Setting Up a Switch**: The first hour of a switch · Ports that explain themselves · Challenge: accept a switch or send it back
+12. **Campus Switching Design**: Where to end layer 2 · Failure analysis · Challenge: redesign a daisy chain
+13. **Troubleshooting Switching**: Link up, no way through · Addresses that jump, bundles that limp · Challenge: a tree that grew by itself
 
 ## 10. VLANs & Trunking
 
