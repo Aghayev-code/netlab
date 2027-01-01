@@ -28,6 +28,15 @@ Start PowerShell as administrator. The route disappears at the next start.
 > Get-NetRoute -DestinationPrefix 0.0.0.0/1, 128.0.0.0/1 -ErrorAction SilentlyContinue | Format-Table DestinationPrefix, InterfaceAlias
 ! Run it with the VPN connected. Two halves are more exact than the whole, so the old default route may even stay in place.
 
+== static-routing/next-hop-forms 2 | powershell | How many lines does it take?
+Every router in the chain now has a network of its own. Each of them must know all the others.
+> foreach ($n in 2, 3, 5, 10) { "$n routers: $($n * ($n - 1)) routes" }
+= 2 routers: 2 routes
+= 3 routers: 6 routes
+= 5 routers: 20 routes
+= 10 routers: 90 routes
+! Twice as many routers need about four times as many lines. That is why routing protocols exist.
+
 == static-routing/floating-and-null 3 | powershell | Record a switchover
 > while ($true) { "$(Get-Date -Format HH:mm:ss.f) $(Test-Connection 9.9.9.9 -Count 1 -Quiet)"; Start-Sleep -Milliseconds 500 }
 ! Start it, then pull the main line. Count the seconds with *False*: that is your real failover time. Stop with Ctrl+C.
@@ -87,3 +96,37 @@ Record for half a minute in a company network, with permission.
 > Get-NetIPAddress -AddressFamily IPv4 | Format-Table InterfaceAlias, IPAddress
 > ping -S 192.168.1.10 9.9.9.9
 ! Insert one of your own addresses after `-S`. On a router with VRFs, you say the same thing with `ping vrf NAME`. Without it, you test the wrong table.
+
+== policy-routing/policy-linux 1 | powershell | An empty table passes the question on
+> $tables = @{ guests = 'line 2'; main = 'line 1' }
+> function Get-Way { foreach ($t in 'guests', 'main') { if ($tables[$t]) { return "$($tables[$t]) (table $t)" } } }
+> Get-Way; $tables.guests = ''; Get-Way
+= line 2 (table guests)
+= line 1 (table main)
+! Exactly as in the kernel: after the failure, the guests are suddenly on the company line. Whether you want this is a decision that you have to make.
+
+== vrf/route-leaking 2 | powershell | Who sees whom?
+> $export = @{ A = 1; B = 2; SHARED = 99 }; $import = @{ A = 1, 99; B = 2, 99; SHARED = 99, 1, 2 }
+> foreach ($v in 'A', 'B', 'SHARED') { "$v sees: $(@('A', 'B', 'SHARED' | Where-Object { $import[$v] -contains $export[$_] }) -join ', ')" }
+= A sees: A, SHARED
+= B sees: B, SHARED
+= SHARED sees: A, B, SHARED
+! Add the number 2 to the import list of A and run it again. That is how quickly a wall falls.
+
+== routing-troubleshooting/no-route 1 | wireshark:two-networks | Somebody is speaking to you
+> icmp.type == 11
+= 1
+! One single packet, but it contains everything: the sender is the router at which the journey ended, and inside it quotes the lost packet.
+
+== routing-troubleshooting/no-route 3 | powershell | Let the system search
+> Test-NetConnection 9.9.9.9 -DiagnoseRouting | Format-List SelectedSourceAddress, OutgoingInterfaceAlias, SelectedNetRoute
+! Your PC names the line that it has chosen, the door and the sender address. You need not search in the table yourself.
+
+== routing-troubleshooting/wrong-route 1 | powershell | Look for leftovers
+> Get-NetRoute -AddressFamily IPv4 | Where-Object { $_.DestinationPrefix -like '*/32' -and $_.NextHop -ne '0.0.0.0' } | Format-Table DestinationPrefix, NextHop, Protocol
+! On most computers the result is empty. Each line is an exception for one single address. Can you explain it?
+
+== routing-troubleshooting/no-way-back 3 | wireshark:two-ways | An answer that nobody hears
+> tcp.port == 51600 and tcp.flags.ack == 1
+= 4
+! The server answers four times, and the client never confirms. So the SYN-ACK is lost on the way back, and the server is innocent.

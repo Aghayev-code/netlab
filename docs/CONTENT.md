@@ -84,6 +84,12 @@ say why they are wrong. Azerbaijani uses one word for one thing; the same file h
 | `alarms` | `events`, `attacks`, `noise` |
 | `vulnrank` | `by` = score, risk |
 | `access` | – |
+| `lpmview` | `ip` = destination address |
+| `walkfill` | `nat` = on, `dir` = reply |
+| `gateshare` | `dec` = 0, 5, 10, 30, 60; `preempt` = off |
+| `vrfbox` | `on` = split, leak, nat (several with commas) |
+| `floatroute` | `main` = ospf, `distance` = 1, 10, 100, 200 |
+| `bothends` | `case` = A–F |
 | `stpmap` | `map` = campus, triangle, mixed; `first` = name of the switch with priority 4096 |
 | `maclearn` | `from`, `to` = A, B, C, D, all |
 | `laghash` | `traffic` = office, streams, single; `hash` = mac, ip, port; `links` = 1–4 |

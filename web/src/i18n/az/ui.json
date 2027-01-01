@@ -666,5 +666,17 @@
  "Name, revision and mapping on three switches, and what one difference costs.": "Üç switch-də ad, revision və xəritələnmə, bir fərqin nəyə başa gəldiyi.",
  "The protection chain of an access switch": "Access switch-in qorunma zənciri",
  "DHCP snooping, ARP inspection and source guard: switch them on in the wrong order and see who is hit.": "DHCP snooping, ARP inspection və source guard: onları səhv ardıcıllıqla açın və kimin zərər çəkdiyinə baxın.",
- "{0} path cost": "{0} yol dəyəri"
+ "{0} path cost": "{0} yol dəyəri",
+ "Bit by bit: the longest match": "Bit-bit: longest match",
+ "Enter a destination, remove routes and see which entry wins.": "Təyinatı yazın, marşrutları silin və hansı yazının qazandığına baxın.",
+ "Fill in the packet": "Paketi doldurun",
+ "MAC, IP and TTL on every section, with and without NAT.": "Hər hissədə MAC, IP və TTL, NAT ilə və NAT-sız.",
+ "Ask every router twice": "Hər routerdən iki dəfə soruşun",
+ "Six cases: find the router that does not know the way there or back.": "Altı hal: gediş və ya qayıdış yolunu tanımayan routeri tapın.",
+ "A route in reserve": "Ehtiyatda bir marşrut",
+ "When the backup takes over, when it does not, and when it costs money every day.": "Ehtiyat nə vaxt işə keçir, nə vaxt keçmir və nə vaxt hər gün pul aparır.",
+ "Two routers, one gateway": "İki router, bir gateway",
+ "Priorities, tracking and pre-emption with VRRP.": "VRRP ilə prioritetlər, tracking və pre-emption.",
+ "Two customers on one router": "Bir routerdə iki müştəri",
+ "The same addresses twice, separate tables and one shared server.": "Eyni ünvanlar iki dəfə, ayrı cədvəllər və bir ortaq server."
 }

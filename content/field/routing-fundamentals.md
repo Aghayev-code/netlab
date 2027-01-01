@@ -31,6 +31,85 @@ Two captures, one on each side of a router, have been merged into one file. So y
 - Nothing would change
 = TTL is the emergency brake of the Internet.
 
+%% two-ways | Wireshark: in by one door, out by another | 25 | wireshark | two-ways
+Recorded at the cable of the server 10.9.0.5. The client 10.1.0.10 reports: “Ping works, but the page does not open.”
+@steps
+1. Open the file and filter for `icmp`. Does every request have a reply?
+2. Open packet 1, *Ethernet II*, and note the source MAC address. It belongs to the router that brought the request.
+3. Open packet 2 and note the destination MAC address. Is it the same router?
+4. Filter for `tcp.port == 51600`. Put into words what the client does and what the server does.
+5. Filter for `tcp.port == 51700`. This is a client from another network. Compare the MAC addresses in both directions.
+6. Draw both routers, both firewalls and the server on paper, with an arrow for each direction.
+@plain The MAC addresses tell you through which door a packet came and through which one it left. || The guest book of a hotel with two entrances: you see who came in at the front and left at the back.
+@quiz
+?input From which MAC address do the packets of 10.1.0.10 come?
++ 02:00:5e:00:01:01
+= This is router 1, not the client. The client is in another network.
+?input To which MAC address does the server send its answers?
++ 02:00:5e:00:02:01
+= This is router 2, the default gateway of the server.
+?input How often does the client send its SYN for port 51600?
++ 4
+= It repeats it because no answer arrives. The server answers each time.
+? Why does the ping work nevertheless?
+- Ping takes the same way in both directions :: The MAC addresses show the opposite.
++ Nobody on the way asks for a connection
+- Ping has a higher priority than web pages :: Priority does not decide about permission.
+- The client answers the ping itself :: The replies come from 10.9.0.5.
+= The firewall on the way back lets ICMP replies pass. With TCP it demands a known connection.
+? Why has the client with port 51700 no problem?
+- It uses a newer version of TCP than the other :: Both packets look alike.
+- It is in the same network as the server :: It has TTL 125, so three routers are in between.
+- Its SYN is bigger and passes more easily :: The size is the same.
++ Both directions use router 2
+= Its requests arrive from the router to which the server answers.
+? Which repair gets to the root of the problem?
++ Lead both directions through the same firewall
+- Permit all TCP packets with ACK on firewall 2 :: This tears a hole into it.
+- Increase the waiting time of the client :: It would only wait longer.
+- Give the server a faster network card :: It has already answered within 0.1 ms.
+= With routes, with a shared gateway address, or with a firewall pair that shares its state.
+
+%% linux-namespaces | Linux: two routers out of nothing | 40 | terminal
+You need a Linux system with administrator rights (`sudo -i`), for example a virtual machine. Everything happens in memory: after a restart nothing of it is left.
+@steps
+1. Four worlds: `for n in pc r1 r2 srv; do ip netns add $n; done`
+2. Three cables: `ip link add eth0 netns pc type veth peer name lan netns r1`, `ip link add wan netns r1 type veth peer name wan netns r2`, `ip link add lan netns r2 type veth peer name eth0 netns srv`
+3. Addresses: `ip -n pc addr add 10.1.0.10/24 dev eth0`, `ip -n r1 addr add 10.1.0.1/24 dev lan`, `ip -n r1 addr add 10.0.12.1/30 dev wan`, `ip -n r2 addr add 10.0.12.2/30 dev wan`, `ip -n r2 addr add 10.9.0.1/24 dev lan`, `ip -n srv addr add 10.9.0.5/24 dev eth0`
+4. Switch on: `ip -n pc link set eth0 up`, and in the same way `lan` and `wan` in r1 and r2, and `eth0` in srv.
+5. Gateways of the hosts: `ip -n pc route add default via 10.1.0.1`, `ip -n srv route add default via 10.9.0.1`
+6. Turn on routing in r1 and r2: `ip netns exec r1 sysctl -w net.ipv4.ip_forward=1`, the same with r2. Now `ip netns exec pc ping -c 2 10.9.0.5`. Who answers, and what?
+7. The way there: `ip -n r1 route add 10.9.0.0/24 via 10.0.12.2`. Ping again. What has changed?
+8. The way back: `ip -n r2 route add 10.1.0.0/24 via 10.0.12.1`. Ping again and look at the TTL.
+9. Play with it: `ip -n r1 route get 10.9.0.5`, a black hole with `ip -n r1 route add blackhole 10.5.5.0/24`, or `ip -n r1 link set wan down`, then `up`, and then look at the table of r1.
+10. Tidy up: `for n in pc r1 r2 srv; do ip netns del $n; done`
+@plain Every namespace believes that it is a computer of its own. So one laptop becomes a network with two routers, on which you may break everything. || In a flight simulator you may crash as often as you like, and the next morning all the aircraft are still there.
+@quiz
+? What does the PC see in step 6?
+- Nothing at all, each ping runs into a timeout :: That only comes in step 7.
+- Replies from the server with TTL 64 :: The server has not received anything yet.
++ “Net Unreachable” from 10.1.0.1
+- “Net Unreachable” from 10.0.12.2 :: The packet does not get as far as r2.
+= r1 has no route to the server and says so.
+? In step 7 the message becomes silence. Is this a step back?
++ No, the request now reaches the server
+- Yes, the route on r1 has the wrong next hop :: 10.0.12.2 is exactly the neighbour.
+- Yes, the server has switched itself off :: It answers, but r2 does not know 10.1.0.0/24.
+- No, r1 is only waiting for the ARP answer :: This would take a second, not for ever.
+= Only the way back is missing. Watch it with `ip netns exec srv tcpdump -ni eth0 icmp`.
+? Which TTL does the reply have in step 8, if the server starts with 64?
+- 64, since everything runs on one computer :: The namespaces behave like real routers.
+- 63, since r1 and the PC are neighbours :: r2 has counted down as well.
+- 60, one for each namespace :: Hosts do not count down.
++ 62, two routers lie in between
+= 64 − 2.
+? What do you find after `wan` has been switched off and on again?
+- The table of r1 is the same as before :: Only the connected network has returned.
++ The route to the server is missing on r1
+- The address of `wan` has been deleted :: IPv4 addresses stay on the interface.
+- The route now has a worse metric :: It no longer exists.
+= Linux does not remember routes that were entered by hand.
+
 %% traceroute-real | Command line: trace a real path | 20 | terminal
 @steps
 1. Show your own routing table: `route print -4` on Windows, `ip route` on Linux, `netstat -rn -f inet` on macOS. Find the default route.

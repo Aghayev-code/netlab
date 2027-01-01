@@ -288,4 +288,24 @@ export const REVISED_LABS: Lab[] = [
     ],
     debrief: 'Four small things, none of which had triggered an alarm: a root by accident, a forgotten path cost, a spare link that was switched off and a port that nobody had opened again. A redundant network hides its faults. That is why you look at the tree after every change and test the spare links before they are needed.',
   },
+  {
+    id: 'two-ends', title: 'Look from both ends', minutes: 26, quietFeedback: true,
+    scenario: 'Three routers form a triangle. Every network should be reached by the direct link. Since the last night shift, PC1 cannot open SRV1, PC2 reaches neither of the servers, and SRV2 answers PC1 remarkably slowly. “The servers must be to blame”, says the note on the desk. The servers and PCs are fine. Only the routes of R1, R2 and R3 may be changed.',
+    objectives: ['Ask each router for the way there and the way back', 'Find a leftover and a typing error', 'Repair without adding new exceptions'],
+    start: net().add('pc', 'PC1', 60, 90, { ip: '10.60.1.10/24', gateway: '10.60.1.1' }).add('router', 'R1', 210, 90, { ips: { 'g0/0': '10.60.1.1/24', 'g0/1': '10.60.12.1/30', 'g0/2': '10.60.13.1/30' }, routes: [{ dest: '10.60.8.0/24', nextHop: '10.60.21.2' }, { dest: '10.60.8.20/32', nextHop: '10.60.13.2' }, { dest: '10.60.2.0/24', nextHop: '10.60.13.2' }] })
+      .add('router', 'R2', 430, 90, { ips: { 'g0/0': '10.60.12.2/30', 'g0/1': '10.60.23.1/30', 'g0/2': '10.60.8.1/24' }, routes: [{ dest: '10.60.1.0/24', nextHop: '10.60.12.1' }] }).add('router', 'R3', 320, 290, { ips: { 'g0/0': '10.60.13.2/30', 'g0/1': '10.60.23.2/30', 'g0/2': '10.60.2.1/24' }, routes: [{ dest: '10.60.8.0/24', nextHop: '10.60.23.1' }, { dest: '10.60.1.0/24', nextHop: '10.60.23.1' }] })
+      .add('pc', 'PC2', 130, 290, { ip: '10.60.2.10/24', gateway: '10.60.2.1' }).add('switch', 'SW', 560, 90).add('server', 'SRV1', 680, 30, { ip: '10.60.8.10/24', gateway: '10.60.8.1', services: { http: true } }).add('server', 'SRV2', 680, 170, { ip: '10.60.8.20/24', gateway: '10.60.8.1', services: { http: true } })
+      .wire('PC1 R1:g0/0', 'R1:g0/1 R2:g0/0', 'R1:g0/2 R3:g0/0', 'R2:g0/1 R3:g0/1', 'R2:g0/2 SW', 'R3:g0/2 PC2', 'SW SRV1', 'SW SRV2').done(),
+    palette: [], locked: ['PC1', 'PC2', 'SRV1', 'SRV2', 'SW'], tools: ['Terminal', 'Packet view', 'Device settings'],
+    tasks: [
+      { id: 't1', text: 'Compare the configured routes of R1 with its table (`show ip route`).', hint: 'Open the device settings of R1 next to the terminal. One line is missing from the table.', checks: [{ is: 'ran', dev: 'R1', cmd: '^show ip route' }] },
+      { id: 't2', text: 'Why is the route to 10.60.8.0/24 not in the table of R1?', options: ['Its next hop is not in any connected network', 'The more specific /32 route has replaced it', 'R2 has not confirmed this route yet', 'The servers do not answer to a ping'], checks: [{ is: 'choice', answer: 'Its next hop is not in any connected network' }], explain: '10.60.21.2 instead of 10.60.12.2: two digits swapped. A /32 never replaces a /24, both can be in the table.' },
+      { id: 't3', text: 'PC1 opens the page on SRV1.', checks: [{ is: 'http', from: 'PC1', target: '10.60.8.10' }] },
+      { id: 't4', text: 'PC1 reaches SRV2 by the direct way over R1 and R2.', hint: 'Which line of R1 applies only to this one server?', checks: [{ is: 'path', from: 'PC1', to: 'SRV2', via: ['R1', 'R2'] }] },
+      { id: 't5', text: 'PC2 reaches both servers.', hint: 'The request arrives. Ask R2 for the way back.', checks: [{ is: 'ping', from: 'PC2', to: 'SRV1' }, { is: 'ping', from: 'PC2', to: 'SRV2' }, { is: 'path', from: 'SRV1', to: 'PC2', via: ['R2', 'R3'] }] },
+      { id: 't6', text: 'Between PC1 and PC2, both directions use the direct link between R1 and R3.', checks: [{ is: 'path', from: 'PC2', to: 'PC1', via: ['R3', 'R1'] }, { is: 'path', from: 'PC1', to: 'PC2', via: ['R1', 'R3'] }] },
+      { id: 't7', text: 'Each router has at most two static routes.', checks: ['R1', 'R2', 'R3'].map((dev) => ({ is: 'routeCount' as const, dev, max: 2 })) },
+    ],
+    debrief: 'Four faults of four kinds: a typing error in a next hop, a leftover /32 from a move, a missing way back and a detour that nobody had noticed because “it works”. Two of them were invisible from the place where the complaint came from. In the end, there are fewer lines than before: a good repair usually makes a network simpler.',
+  },
 ]

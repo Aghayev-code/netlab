@@ -37,6 +37,7 @@ const TYPED: Record<string, Read[]> = {
   'two-networks': [['icmp.type == 11', 'ip.src', (l) => l[0].split(',')[0]]],
   'ospf-hello': [['ospf.msg == 1 and ospf.hello.hello_interval == 5', 'ip.src', uniq], ['ip.src == 10.0.0.2', 'ospf.hello.hello_interval', uniq], ['ospf.msg == 1', 'ip.dst', uniq]],
   'wrong-mask': [['arp.dst.proto_ipv4 == 192.168.50.140', 'arp.src.proto_ipv4', uniq], ['ip.dst == 192.168.50.127', 'ip.dst', uniq]],
+  'two-ways': [['ip.src == 10.1.0.10', 'eth.src', uniq], ['ip.dst == 10.1.0.10', 'eth.dst', uniq], ['tcp.srcport == 51600 and tcp.flags.syn == 1', 'frame.number', count]],
   'lacp-talk': [['lacp.actor.state.defaulted == 1', 'frame.number', (l) => l.length], ['eth.src == 02:00:5e:00:0b:11', 'lacp.actor.port', uniq], ['lacp.actor.state.distributing == 1', 'frame.number', (l) => l[0]]],
   'root-change': [['stp', 'stp.root.prio', (l) => +l.at(-1)!], ['stp.root.prio == 4096 or stp.root.prio == 0', 'frame.number', (l) => l[0]], ['stp', 'stp.hello', uniq]],
   'three-answers': [['tcp.flags.reset == 1', 'tcp.srcport', uniq], ['ip.dst == 203.0.113.9 and tcp.flags.syn == 1', 'frame.number', count], ['tcp.flags.syn == 1 and tcp.flags.ack == 0', 'tcp.options.mss_val', uniq]],
@@ -86,6 +87,6 @@ describe('plain words', () => {
       expect(sec.plain, `${s.id}: ${sec.title}`).toBeDefined(); expect(sec.plain!.simple.length, `${s.id}: ${sec.title}`).toBeGreaterThan(24); expect(sec.plain!.example.length, `${s.id}: ${sec.title}`).toBeGreaterThan(24)
       expect(seen.has(sec.plain!.example), `repeated: ${sec.plain!.example}`).toBe(false); seen.add(sec.plain!.example); n++
     }
-    expect(n).toBe(1679)
+    expect(n).toBe(1699)
   })
 })

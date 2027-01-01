@@ -177,9 +177,11 @@ Routing tables, longest match, static routes and first-hop redundancy. *Intermed
 5. **Default and Edge Routing**: Placing default routes · Tracking reachability · Challenge: failure beyond the first hop
 6. **A Packet’s Walk through the Network**: What changes at every hop · Asymmetric paths and load balancing · Challenge: a five-hop path from memory
 7. **First-Hop Redundancy**: VRRP and HSRP · Tracking, pre-emption and load sharing · Challenge: make the gateway redundant
-8. **Policy-Based Routing and VRFs**: Routing by source or application · VRFs: several routers in one · Challenge: two customers, identical addresses
-9. **Loops and Black Holes**: How loops and black holes arise · Reading patterns · Challenge: three faults in one network
-10. **Designing Routed Networks**: Hierarchy and summarisation points · Static or dynamic, and why · Challenge: routing for a retailer with 60 branches
+8. **Policy-Based Routing**: Routing by source or application · Several tables on a Linux host · Challenge: who takes which line?
+9. **VRF: Several Routers in One**: VRFs: several routers in one · Doors between the tables · Challenge: two customers, identical addresses
+10. **Loops and Black Holes**: How loops and black holes arise · Reading patterns · Challenge: three faults in one network
+11. **Designing Routed Networks**: Hierarchy and summarisation points · Static or dynamic, and why · Challenge: routing for a retailer with 60 branches
+12. **Troubleshooting Routing**: No route, or not in the table · A route exists, but the wrong one · Look from both ends · Challenge: look from both ends
 
 ## 12. Routing Protocols
 

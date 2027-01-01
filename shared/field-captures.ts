@@ -110,6 +110,14 @@ function fragments() {
   x.echo(PC, host('203.0.113.99'), false, 2, 400, { ttl: 1 }); const orig = x.frames.at(-1)!.data.subarray(14, 42); x.icmp({ ...GW, ttl: 64 }, PC, 11, 0, cat([0, 0, 0, 0], orig), 0.6)
   return x
 }
+/** The cable of a server: requests arrive from one router, answers leave through another one. Ping does not mind, TCP behind a stateful firewall does. */
+function twoWays() {
+  const x = new Field(), S = host('10.9.0.5', 5), c: Host = { ip: '10.1.0.10', mac: '02:00:5E:00:01:01', ttl: 125 }, out = as(c, '02:00:5E:00:02:01'), syn = [2, 4, 5, 180, 1, 1, 4, 2]
+  for (let i = 1; i < 5; i++) x.echo(c, S, false, i, i === 1 ? 0 : 1000).echo({ ...S, ttl: 64 }, out, true, i, 0.2)
+  x.at(6); const sv = { ...S, ttl: 64 }; for (const ms of [0, 1000, 2000, 4000]) x.seg(c, 51600, sv, 443, 2, 0x31000000, 0, ms, { opt: syn, win: 64240 }).seg(sv, 443, out, 51600, 18, 0x61000000, 0x31000001, 0.1, { opt: syn, win: 64240 })
+  x.at(20); const d2: Host = { ip: '10.2.0.10', mac: out.mac, ttl: 125 }; x.seg(d2, 51700, sv, 443, 2, 0x32000000, 0, 0, { opt: syn, win: 64240 }).seg(sv, 443, d2, 51700, 18, 0x62000000, 0x32000001, 0.1, { opt: syn, win: 64240 }).seg(d2, 51700, sv, 443, 16, 0x32000001, 0x62000001, 9)
+  return x
+}
 /** One end of a bundle speaks LACP. At first nobody answers, then the other end is configured as passive. */
 function lacpTalk() {
   const x = new Field(), A = '02:00:5E:00:0A:01', B = '02:00:5E:00:0B:01', none = '00:00:00:00:00:00'
@@ -274,7 +282,7 @@ function overlay() {
 export const FIELD_CAPTURES: Record<string, { module: string; make: () => Field }> = {
   'first-look': { module: 'networking-fundamentals', make: firstLook }, 'hub-or-switch': { module: 'network-devices', make: hubSwitch }, 'five-stacks': { module: 'osi-model', make: stacks }, 'three-answers': { module: 'tcp-ip-model', make: handshake }, 'tcp-stories': { module: 'tcp-ip-model', make: tcpStories },
   'ethernet-mix': { module: 'ethernet-mac', make: ethernetMix }, 'igmp-joins': { module: 'ethernet-mac', make: igmpJoins }, 'fragments': { module: 'ipv4-addressing', make: fragments }, 'two-claims': { module: 'ipv4-addressing', make: twoClaims }, 'wrong-mask': { module: 'subnetting', make: wrongMask }, 'ipv6-join': { module: 'ipv6-addressing', make: ipv6Join }, 'dhcpv6': { module: 'ipv6-addressing', make: dhcp6 },
-  'root-change': { module: 'switching', make: rootChange }, 'lacp-talk': { module: 'switching', make: lacpTalk }, 'trunk': { module: 'vlans-trunking', make: trunk }, 'two-networks': { module: 'routing-fundamentals', make: twoNetworks }, 'ospf-hello': { module: 'routing-protocols', make: ospf },
+  'root-change': { module: 'switching', make: rootChange }, 'lacp-talk': { module: 'switching', make: lacpTalk }, 'two-ways': { module: 'routing-fundamentals', make: twoWays }, 'trunk': { module: 'vlans-trunking', make: trunk }, 'two-networks': { module: 'routing-fundamentals', make: twoNetworks }, 'ospf-hello': { module: 'routing-protocols', make: ospf },
   'two-servers': { module: 'dhcp', make: twoServers }, 'dns-mix': { module: 'dns', make: dnsMix }, 'inside-outside': { module: 'nat-pat', make: insideOutside }, 'mail': { module: 'network-services', make: mail }, 'wifi': { module: 'wireless-networking', make: wifi },
   'scan': { module: 'network-security', make: scan }, 'stuck-upload': { module: 'troubleshooting', make: stuckUpload }, 'poll-and-log': { module: 'monitoring-analysis', make: pollLog }, 'overlay': { module: 'advanced-networking', make: overlay },
 }

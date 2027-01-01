@@ -1,6 +1,6 @@
 # Academy 2.0: curriculum plan
 
-Status: audit and target structure for all 21 modules. Modules 4, 5, 6, 8, 9, 12, 18 and 21 are built to this plan. The other 13 modules are unchanged and follow one by one.
+Status: audit and target structure for all 21 modules. Modules 4, 5, 6, 8, 9, 11, 12, 18 and 21 are built to this plan. The other 12 modules are unchanged and follow one by one.
 
 The numbers of submodules and lessons below are targets that follow from the topics. They are not quotas. If a topic turns out to need less, it gets less.
 
@@ -374,7 +374,9 @@ Added beyond the list: six interactive figures (a tree that recalculates, a lear
 
 ### Module 11: Routing Fundamentals
 
-12 submodules, 25 lessons. Priority 2. Prerequisites: modules 7, 10.
+Built. 12 submodules, 25 lessons, 3 in-lesson practices, 4 simulator labs. Prerequisites: modules 7, 10.
+
+VRF became a submodule of its own with route leaking, policy routing got a lesson on Linux rules and tables, and troubleshooting (no route, wrong route, no way back) is new. Six figures with a tested model (`shared/routetools.ts`), one capture with two ways, a field lab with Linux namespaces and the simulator lab `two-ends`. The Linux commands and outputs in the lessons were run on a real kernel. Not run: the router commands (Cisco syntax), and a Linux VRF device, because the kernel here has none.
 
 | # | Submodule | Action | Lessons | What changes |
 |---|---|---|---|---|
