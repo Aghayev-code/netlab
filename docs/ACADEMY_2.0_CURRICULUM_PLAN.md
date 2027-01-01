@@ -1,6 +1,6 @@
 # Academy 2.0: curriculum plan
 
-Status: audit and target structure for all 21 modules. Modules 1 to 6, 8, 9, 11, 12, 14 and 16 to 21 are built to this plan. The other 4 modules are unchanged and follow one by one.
+Status: audit and target structure for all 21 modules. Modules 1 to 9, 11, 12, 14 and 16 to 21 are built to this plan. The other 3 modules are unchanged and follow one by one.
 
 The numbers of submodules and lessons below are targets that follow from the topics. They are not quotas. If a topic turns out to need less, it gets less.
 
@@ -280,7 +280,9 @@ Done: a submodule on setting addresses in Windows, Linux and routers, the life o
 
 ### Module 7: Subnetting
 
-10 submodules, 21 lessons. Priority 3. Prerequisites: module 6.
+Built. 10 submodules, 21 lessons, 4 in-lesson practices, 3 simulator labs. Prerequisites: module 6.
+
+New: a lesson on learning from wrong answers with three training levels, worked examples for requirements, a VLSM plan with growth, the figures block ruler, wrong answer and plan with a fault, the lab “The subnet that grew too far”, and a field lab on the own subnet. All choice questions were revised. Not tried here: the Windows commands of the field lab and Packet Tracer.
 
 | # | Submodule | Action | Lessons | What changes |
 |---|---|---|---|---|

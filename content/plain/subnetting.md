@@ -32,6 +32,8 @@ Plan with about half as much again. If it is tight, take the next size up. || Ch
 When counting networks, nothing is subtracted. All of them can be used. || If you cut a cake into eight pieces, you can eat all eight.
 If both the number and the size are given, the bits must be enough for both together. || A suitcase must hold both shoes and clothes. Checking each by itself does not help.
 If it does not fit, say so and name the choices: a larger block, fewer networks or different sizes. || If the sofa does not fit in the lift, no pushing helps. You need the stairs, a smaller sofa or a crane.
+First read what is given, then add what is always forgotten, and only then calculate. || A recipe for four, but six are coming, and the cook wants to eat too. Count first, then go shopping.
+
 The total may be enough and still it does not work, since networks come only in fixed sizes. || Five bottles of 0.6 litres hold 3 litres, but not in three 1-litre slots: only one fits in each.
 == flsm/dividing-evenly
 All subnets are equally large, so you can write them in a simple table. || Parking spaces of equal width: number 7 begins after six widths.
@@ -48,6 +50,8 @@ Large blocks can start only at certain places. If a small one is standing there,
 Keep one block only for the tiny links between routers, so that they stay together. || Screws go in one box and not in every free corner of the workshop.
 Two subnets are either separate or one lies inside the other. They never overlap halfway. || Matryoshka dolls stand next to each other or inside each other, never half in and half out.
 Sort the networks and check that each one ends before the next begins. || In the calendar you check that the first appointment ends before the second starts.
+Plan with the size of tomorrow, not with the size of today. Then check every line of the plan. || A flat for a couple expecting twins: you look for two more rooms now, not after the birth.
+
 == summarisation/finding-summary
 Look for what the networks have in common at the front. That is the summary. || Anna, Andrew and Anita: on the sign you write “names beginning with An”.
 Four networks in a row, starting at a multiple of four, become one that is two bits shorter. || Four quarter-hours make one hour only if you begin at the full hour.
@@ -81,3 +85,8 @@ Set yourself a time and a number of tasks. Then you notice your progress. || A r
 Read exactly whether hosts or networks are asked for. That decides from which side you count. || “A table for four” or “four tables”: one little word, a completely different evening.
 The usual traps: the gateway was forgotten, or a number just fits or just does not. || A lift for 8 people, and you are 8 with a pram. Read the sign carefully.
 Cross out what is impossible. Often only one answer is left. || Looking for the umbrella’s owner: not the child, not the one with the raincoat. That leaves one.
+
+== subnetting-mastery/typical-mistakes
+A wrong answer is a track. It shows at which step you left the path. || If the cake is flat, it was the baking powder; if it is burnt, it was the oven. You do not have to learn baking all over again.
+First right, then mixed, then fast. And rather a little every day. || A pianist plays a new piece slowly until it is clean. Only then do they turn up the metronome.
+Check every important result in a second way, for example with the computer. || “Measure twice, cut once”, says the carpenter.

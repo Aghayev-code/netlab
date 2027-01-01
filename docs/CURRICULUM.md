@@ -116,7 +116,7 @@ Divide and summarise address space quickly and without mistakes. *Intermediate, 
 7. **Route Summarisation**: Finding a summary · Overreaching summaries and design · Challenge: from forty entries to four
 8. **Wildcard Masks**: Calculating and matching · Ranges and unusual patterns · Challenge: five rules that match too much
 9. **Troubleshooting Subnet Errors**: Unequal masks and overlaps · Changing a live subnet · Challenge: three wrong prefixes
-10. **Speed and Exam Practice**: Mental shortcuts · Reading exam questions · Challenge: final drill
+10. **Speed and Exam Practice**: Mental shortcuts · Reading exam questions · Learning from wrong answers · Challenge: final drill
 
 ## 8. IPv6 Addressing
 

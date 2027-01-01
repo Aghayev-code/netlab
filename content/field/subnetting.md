@@ -80,3 +80,31 @@ Your block is 192.168.30.0/24. Office A needs 100 hosts, office B needs 50, and 
 - A larger block for the link
 - A DNS server
 = Each router knows only its connected networks at first.
+
+
+%% my-own-subnet | Command line: the subnet you are sitting in | 20 | terminal
+You calculate the network of your own computer by hand, predict for four addresses whether they are local, and let the system confirm it.
+@steps
+1. Read your address and mask: `ipconfig` on Windows, `ip -4 addr` on Linux, `ifconfig` on macOS. Write down address and prefix.
+2. On paper, with the block size: network address, broadcast address, number of usable hosts.
+3. On Linux, `ip -4 addr` shows your broadcast address after `brd`. Does it match? On Windows, `route print -4` lists it in the first column.
+4. Choose four addresses: your gateway, the last usable host of your subnet, the first address *behind* your subnet, and 1.1.1.1. Predict for each: local or via the gateway?
+5. Ask the system. Linux: `ip route get 1.1.1.1`. With `via`, the packet goes to the gateway; without it, directly. Windows, in PowerShell: `(Find-NetRoute -RemoteIPAddress 1.1.1.1).NextHop`. The result `0.0.0.0` means directly.
+6. Repeat for the other three addresses. Nothing is sent; the system only tells you its decision.
+@plain You work out where the fence of your own garden runs, and then ask the neighbour whether it is true. || From the kitchen window you can count the house numbers that belong to your street.
+@quiz
+?input A PC has 192.168.178.25/24. What is the first address behind its subnet?
++ 192.168.179.0
+= The subnet ends with the broadcast address 192.168.178.255.
+? `ip route get 10.0.0.9` answers `10.0.0.9 dev eth0` without `via`. What does this mean?
+- The address cannot be reached :: The system has found a way.
++ It lies in the own subnet
+- The packet goes to the default gateway :: Then `via` and its address would be there.
+- The host with this address is switched on :: Nobody has been asked.
+= Without a next hop, the PC delivers directly and looks for the MAC address by ARP.
+? Your prediction and the system disagree. What do you check first?
+- Whether the operating system calculates wrongly :: It does the same AND a million times a day.
+- Whether the cable is connected properly :: The decision does not need a cable test.
+- Whether the remote address answers to pings :: It is not about reachability.
++ The prefix I have used
+= Most often the mask has been read wrongly, or the PC has a second adapter.

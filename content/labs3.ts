@@ -494,4 +494,22 @@ export const REVISED_LABS: Lab[] = [
     ],
     debrief: 'The backup was nine hours old and already wrong in one line. Only the change log knew about the printer. The order was: look at the spare, restore the backup, add the changes, test one device per VLAN. In real life, two steps follow: save the configuration, and make a new backup.',
   },
+  {
+    id: 'grown-overlap', title: 'The subnet that grew too far', minutes: 20, quietFeedback: true,
+    scenario: 'Headquarters had run out of addresses, so 10.30.0.0/25 was enlarged to 10.30.0.0/24 yesterday. Since then nobody there reaches the branch, which has used 10.30.0.128/25 for years. Inside each site, everything works. Free according to the plan: 10.30.1.0/24. Headquarters keeps its /24; the branch moves.',
+    objectives: ['Explain an overlap from the point of view of a host', 'Move a small subnet into a free block', 'Replace the route, and do not leave the old one behind'],
+    start: net().add('pc', 'PC1', 60, 90, { ip: '10.30.0.20/24', gateway: '10.30.0.1' }).add('pc', 'PC2', 60, 340, { ip: '10.30.0.200/24', gateway: '10.30.0.1' }).add('server', 'FILES', 200, 50, { ip: '10.30.0.10/24', gateway: '10.30.0.1' }).add('switch', 'SW-HQ', 200, 220)
+      .add('router', 'R1', 350, 220, { ips: { 'g0/0': '10.30.0.1/24', 'g0/1': '10.30.255.1/30' }, routes: [{ dest: '10.30.0.128/25', nextHop: '10.30.255.2' }] }).add('router', 'R2', 510, 220, { ips: { 'g0/0': '10.30.0.129/25', 'g0/1': '10.30.255.2/30' }, routes: [{ dest: '0.0.0.0/0', nextHop: '10.30.255.1' }] })
+      .add('switch', 'SW-BR', 650, 220).add('pc', 'DESK', 760, 110, { ip: '10.30.0.140/25', gateway: '10.30.0.129' }).add('server', 'PRINTER', 760, 330, { ip: '10.30.0.150/25', gateway: '10.30.0.129' })
+      .wire('PC1 SW-HQ', 'PC2 SW-HQ', 'FILES SW-HQ', 'SW-HQ R1:g0/0', 'R1:g0/1 R2:g0/1', 'R2:g0/0 SW-BR', 'SW-BR DESK', 'SW-BR PRINTER').done(),
+    palette: [], locked: ['PC1', 'PC2', 'FILES', 'SW-HQ', 'SW-BR'], tools: ['Terminal', 'Device settings', 'Packet view'],
+    tasks: [
+      { id: 't1', text: 'Ping DESK (10.30.0.140) from PC1. Why does no packet ever reach R1?', options: ['R1 has lost its route to the branch', 'PC1 takes DESK for a neighbour and only asks by ARP', 'The link between the routers is down', 'DESK has a firewall'], checks: [{ is: 'ran', dev: 'PC1', cmd: '^ping\\s+10\\.30\\.0\\.140' }, { is: 'choice', answer: 'PC1 takes DESK for a neighbour and only asks by ARP' }], explain: 'With /24, all addresses up to 10.30.0.255 are local for PC1. The gateway is never asked.' },
+      { id: 't2', text: 'The branch uses the first /25 of the free block: R2 has 10.30.1.1, DESK and PRINTER have addresses from it.', hint: 'Three devices, each with prefix 25. DESK and PRINTER also need the new gateway.', checks: [{ is: 'addressIn', dev: 'R2', cidr: '10.30.1.0/25' }, { is: 'addressIn', dev: 'DESK', cidr: '10.30.1.0/25' }, { is: 'addressIn', dev: 'PRINTER', cidr: '10.30.1.0/25' }, { is: 'uniqueIps' }] },
+      { id: 't3', text: 'Headquarters and branch reach each other: PC1 and DESK, PRINTER and FILES.', hint: 'R1 still knows only the old network of the branch.', checks: [{ is: 'ping', from: 'PC1', to: 'DESK' }, { is: 'ping', from: 'PRINTER', to: 'FILES' }] },
+      { id: 't4', text: 'PC2 (10.30.0.200) reaches the branch as well.', hint: 'Which route of R1 matches 10.30.0.200 best? Does it still belong there?', checks: [{ is: 'ping', from: 'PC2', to: 'DESK' }, { is: 'ping', from: 'DESK', to: 'PC2' }] },
+      { id: 't5', text: 'How would the overlap have been noticed before the change?', options: ['By a ping to the new broadcast address', 'By a look at the sorted address plan', 'By a faster link between the sites', 'By restarting both routers'], checks: [{ is: 'choice', answer: 'By a look at the sorted address plan' }] },
+    ],
+    debrief: 'The enlarged subnet had swallowed the network of the branch. The hosts at headquarters no longer asked the router, and the old, more specific route drew the replies for 10.30.0.128 to .255 to the wrong side. Enlarging means: first look at what lies in the other half. And when a network moves, its old route has to go.',
+  },
 ]
