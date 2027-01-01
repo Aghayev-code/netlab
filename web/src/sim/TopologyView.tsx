@@ -15,22 +15,24 @@ interface Props {
 }
 /** Draws a topology and, during playback, the frames that are on the wires at this moment. */
 export function TopologyView({ net, topo = net.topo, now = [], label, selected, selectedLink, pending, onDevice, onLink, onBackground, onMove, children }: Props) {
+  // The drawing grows with its lowest device, so that no name or address is cut off.
+  const h = Math.max(H, ...topo.devices.map((d) => d.y + 60))
   const svg = useRef<SVGSVGElement>(null), drag = useRef<{ id: string; dx: number; dy: number; moved: boolean } | null>(null)
   const at = (id: string) => topo.devices.find((d) => d.id === id)
   const point = (e: PointerEvent) => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.current!.getScreenCTM()!.inverse()); return [p.x, p.y] }
   const hops = now.filter((s) => s.kind === 'hop' && s.to), busy = new Set(now.map((s) => s.dev)), dropped = new Set(now.filter((s) => s.kind === 'drop').map((s) => s.dev))
   const clamp = (v: number, lo: number, hi: number) => Math.round(Math.min(hi, Math.max(lo, v)))
   const down = (d: Device) => (e: PointerEvent<SVGGElement>) => { if (!onMove) return; const [x, y] = point(e); drag.current = { id: d.id, dx: d.x - x, dy: d.y - y, moved: false }; e.currentTarget.setPointerCapture(e.pointerId) }
-  const move = (e: PointerEvent) => { const g = drag.current; if (!g || !onMove) return; const [x, y] = point(e), d = at(g.id)!; const nx = clamp(x + g.dx, 40, W - 40), ny = clamp(y + g.dy, 34, H - 60); if (g.moved || Math.hypot(nx - d.x, ny - d.y) > 4) { g.moved = true; onMove(g.id, nx, ny) } }
+  const move = (e: PointerEvent) => { const g = drag.current; if (!g || !onMove) return; const [x, y] = point(e), d = at(g.id)!; const nx = clamp(x + g.dx, 40, W - 40), ny = clamp(y + g.dy, 34, h - 60); if (g.moved || Math.hypot(nx - d.x, ny - d.y) > 4) { g.moved = true; onMove(g.id, nx, ny) } }
   const up = () => { setTimeout(() => { drag.current = null }) }
   const key = (d: Device) => (e: KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onDevice?.(d.id) }
     const k: Record<string, [number, number]> = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, -12], ArrowDown: [0, 12] }, m = k[e.key]
-    if (m && onMove) { e.preventDefault(); onMove(d.id, clamp(d.x + m[0], 40, W - 40), clamp(d.y + m[1], 34, H - 60)) }
+    if (m && onMove) { e.preventDefault(); onMove(d.id, clamp(d.x + m[0], 40, W - 40), clamp(d.y + m[1], 34, h - 60)) }
   }
   return (
     <div className="topo-scroll">
-      <svg ref={svg} className="topo" viewBox={`0 0 ${W} ${H}`} role="group" aria-label={label} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClick={(e) => { if (e.target === svg.current) onBackground?.() }}>
+      <svg ref={svg} className="topo" viewBox={`0 0 ${W} ${h}`} role="group" aria-label={label} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClick={(e) => { if (e.target === svg.current) onBackground?.() }}>
         {topo.links.map((l) => {
           const a = at(l.a[0]), b = at(l.b[0]); if (!a || !b) return null
           const ia = a.ifaces.find((i) => i.id === l.a[1])!, s = net.device(a.id) ? net.linkState(net.device(a.id)!, ia) : { up: false }
