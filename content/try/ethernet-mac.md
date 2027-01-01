@@ -56,6 +56,37 @@ Record for one minute without doing anything.
 > eth.dst.ig == 1
 ! Read the percentage in the status bar at the bottom. While you do nothing, it may well be above 50 percent. What counts is the number per second.
 
+== ethernet-multicast/querier 1 | wireshark:igmp-joins | Version 2 or version 3?
+> ip.dst == 224.0.0.22
+= 1
+> igmp
+= 11
+! Packet 5 is the only report of version 3: it names a group *and* the source it wants. All others belong to version 2.
+
+== ethernet-multicast/querier 2 | wireshark:igmp-joins | Who wins the election?
+> ip.dst == 224.0.0.1
+= 3
+> ip.dst == 224.0.0.1 && ip.src == 10.4.0.2
+= 1
+! Both candidates ask at first. After packet 2 only 10.4.0.1 asks, 125 seconds later.
+
+== autonegotiation/duplex-mismatch 2 | powershell | Does your card count errors?
+> Get-NetAdapterStatistics | Format-List Name, ReceivedPacketErrors, ReceivedDiscardedPackets, OutboundPacketErrors
+! Your PC is one of the two ends. Received errors correspond to CRC errors on a switch port. On a healthy link they stay at zero.
+
+== power-over-ethernet/power-on-the-cable 3 | powershell | Calculate the heat
+> foreach ($w in 15, 30, 60) { $i = $w / 50; "$w W: $([math]::Round($i * $i * 12.5, 2)) W" }
+= 15 W: 1.12 W
+= 30 W: 4.5 W
+= 60 W: 18 W
+! Twice the power, four times the heat. That is why class 5 and above uses all four pairs: with 60 W each pair then carries only half the current.
+
+== power-over-ethernet/budget-and-faults 1 | powershell | Add up a floor
+> $sum = 30 * 7 + 8 * 30 + 4 * 15.4
+> "$sum W, with reserve $([math]::Round($sum * 1.2)) W"
+= 511.6 W, with reserve 614 W
+! Replace the numbers with those of your own floor: 30 phones, 8 access points and 4 cameras, each with the value of its class.
+
 == autonegotiation/negotiation 1 | powershell | What was agreed?
 > Get-NetAdapter -Physical | Format-Table Name, LinkSpeed, FullDuplex, MediaConnectionState
 ! The best value that both ends offered. If it is lower than expected, one end or the cable could not do more.
@@ -68,6 +99,12 @@ Record for one minute without doing anything.
 == ethernet-errors/congestion-baseline 3 | powershell | Save a baseline
 > Get-NetAdapterStatistics | Select-Object @{n='Time';e={Get-Date}}, Name, ReceivedBytes, SentBytes | Export-Csv baseline.csv -Append -NoTypeInformation
 ! Run it at the same time every day, or let the Task Scheduler do it. After a week you know what normal means.
+
+== ethernet-errors/congestion-baseline 3 | powershell | How many errors in a million?
+> $frames = 70835112 - 61220381; $errors = 49316 - 1204
+> [math]::Round($errors / $frames * 1e6)
+= 5004
+! Two readings, two differences, one division. 5,004 in a million is five thousand times more than the guideline allows.
 
 == jumbo-mtu/mtu-basics 1 | powershell | Which MTU do you use?
 > Get-NetIPInterface -AddressFamily IPv4 | Format-Table InterfaceAlias, NlMtu, ConnectionState

@@ -92,6 +92,16 @@ function ethernetMix() {
   x.dns(true, PC, GW, 50003, 0x1303, 'www.example.test', null, 100).dns(false, GW, PC, 50003, 0x1303, 'www.example.test', WEB.ip, 13)
   return x
 }
+function igmpJoins() {
+  const x = new Field(), SWQ = host('10.4.0.2', 2), R = host('10.4.0.1', 1), TV = host('10.4.0.31', 31), TV2 = host('10.4.0.32', 32), NEW = host('10.4.0.40', 40), G = '239.20.1.17', g = (a: string) => `01:00:5E:${a.split('.').slice(1).map((v, i) => (+v & (i ? 255 : 127)).toString(16).padStart(2, '0')).join(':').toUpperCase()}`
+  const igmp = (a: Host, dst: string, body: number[], ms: number) => { const b = Uint8Array.from(body); b.set(w(sum(b)), 2); const h = cat([0x46, 0xc0], w(24 + b.length), w(0), w(0), [1, 2, 0, 0], ip(a.ip), ip(dst), [0x94, 4, 0, 0]); h.set(w(sum(h)), 10); const f = cat(mac(g(dst)), mac(a.mac), [8, 0], h, b); return x.raw(f, ms) }
+  const grp = (a: string) => a.split('.').map(Number), query = (a: Host, ms: number, group?: string) => igmp(a, group ?? '224.0.0.1', [0x11, group ? 10 : 100, 0, 0, ...grp(group ?? '0.0.0.0')], ms), report = (a: Host, group: string, ms: number) => igmp(a, group, [0x16, 0, 0, 0, ...grp(group)], ms)
+  query(SWQ, 0); query(R, 900); report(TV, G, 2100); report(TV2, '239.20.1.5', 1800)
+  igmp(NEW, '224.0.0.22', [0x22, 0, 0, 0, 0, 0, 0, 1, 3, 0, 0, 1, ...grp('232.1.1.9'), ...grp('10.9.0.80')], 2500)
+  query(R, 118600); report(TV, G, 3300); report(TV2, '239.20.1.5', 1200)
+  igmp(TV, '224.0.0.2', [0x17, 0, 0, 0, ...grp(G)], 31000); query(R, 2, G); query(R, 1000, G)
+  return x
+}
 function fragments() {
   const x = new Field(), S = host('198.51.100.25')
   for (const [a, b, r, id] of [[PC, S, false, 0x3001], [S, PC, true, 0x7001]] as const) { const m = echo(r, 1, 3000); for (let o = 0; o < m.length; o += 1480) x.ipx(a, b, 1, m.subarray(o, o + 1480), o ? 0.1 : r ? 24 : 0, { id, frag: (o + 1480 < m.length ? 0x2000 : 0) | (o / 8), ttl: r ? 52 : 64 }) }
@@ -238,7 +248,7 @@ function overlay() {
 }
 export const FIELD_CAPTURES: Record<string, { module: string; make: () => Field }> = {
   'first-look': { module: 'networking-fundamentals', make: firstLook }, 'hub-or-switch': { module: 'network-devices', make: hubSwitch }, 'five-stacks': { module: 'osi-model', make: stacks }, 'three-answers': { module: 'tcp-ip-model', make: handshake }, 'tcp-stories': { module: 'tcp-ip-model', make: tcpStories },
-  'ethernet-mix': { module: 'ethernet-mac', make: ethernetMix }, 'fragments': { module: 'ipv4-addressing', make: fragments }, 'wrong-mask': { module: 'subnetting', make: wrongMask }, 'ipv6-join': { module: 'ipv6-addressing', make: ipv6Join }, 'dhcpv6': { module: 'ipv6-addressing', make: dhcp6 },
+  'ethernet-mix': { module: 'ethernet-mac', make: ethernetMix }, 'igmp-joins': { module: 'ethernet-mac', make: igmpJoins }, 'fragments': { module: 'ipv4-addressing', make: fragments }, 'wrong-mask': { module: 'subnetting', make: wrongMask }, 'ipv6-join': { module: 'ipv6-addressing', make: ipv6Join }, 'dhcpv6': { module: 'ipv6-addressing', make: dhcp6 },
   'root-change': { module: 'switching', make: rootChange }, 'trunk': { module: 'vlans-trunking', make: trunk }, 'two-networks': { module: 'routing-fundamentals', make: twoNetworks }, 'ospf-hello': { module: 'routing-protocols', make: ospf },
   'two-servers': { module: 'dhcp', make: twoServers }, 'dns-mix': { module: 'dns', make: dnsMix }, 'inside-outside': { module: 'nat-pat', make: insideOutside }, 'mail': { module: 'network-services', make: mail }, 'wifi': { module: 'wireless-networking', make: wifi },
   'scan': { module: 'network-security', make: scan }, 'stuck-upload': { module: 'troubleshooting', make: stuckUpload }, 'poll-and-log': { module: 'monitoring-analysis', make: pollLog }, 'overlay': { module: 'advanced-networking', make: overlay },

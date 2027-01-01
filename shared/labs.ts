@@ -3,6 +3,7 @@ import { parseIp, sameSubnet } from './ip.ts'
 import { inVlanList } from './sim/build.ts'
 import { ospfNeighbors } from './sim/control.ts'
 import { Net } from './sim/engine.ts'
+import { phyOf } from './sim/phy.ts'
 import { cidr6, isV6, sameNet6 } from './sim/six.ts'
 import type { Device, DeviceType, Topology } from './sim/types.ts'
 
@@ -33,6 +34,9 @@ export type Check =
   | { is: 'addr6'; dev: string; cidr: string; not?: boolean }       // has (or, with `not`, has no) IPv6 address in this network
   | { is: 'router6'; dev: string; via: string }                     // the default router of this host is that device
   | { is: 'raGuard'; dev: string }                                  // on, and not every connected port trusted
+  | { is: 'cleanLink'; dev: string }                                // both ends of this host's cable negotiate, full duplex, no errors
+  | { is: 'uniqueMacs' }                                            // and every address of a host is an individual one
+  | { is: 'inTurn'; from: string; to: string[] }                    // pings one after the other in the same network, so learned addresses matter
   | { is: 'ran'; dev: string; cmd: string }                         // a command matching this pattern was run on the device
   | { is: 'choice'; answer: string }                                // written diagnosis, see LabTask.options
 
@@ -115,6 +119,13 @@ function run(c: Check, topo: Topology, sub: LabSubmission, taskId: string): stri
     case 'addr6': { const d = dev(c.dev), n = cidr6(c.cidr)!; if (!d) return missing(c.dev); const a = d.ifaces.flatMap((i) => net.six.addrs(d, i)).find((x) => sameNet6(x.ip, n.ip, n.prefix)); return c.not ? (a ? `${c.dev} still has an address in ${c.cidr}.` : null) : !a ? `${c.dev} has no address in ${c.cidr}.` : a.prefix !== n.prefix ? `${c.dev} uses /${a.prefix}, but the plan calls for /${n.prefix}.` : null }
     case 'router6': { const d = dev(c.dev), v = dev(c.via); if (!d || !v) return missing(!d ? c.dev : c.via); const g = net.six.gateway(d); return !g ? `${c.dev} has no default router for IPv6.` : net.six.owns(v, g) ? null : `The default router of ${c.dev} is ${g}, which is not ${c.via}.` }
     case 'raGuard': { const d = dev(c.dev); if (!d) return missing(c.dev); const open = d.ifaces.filter((i) => i.trusted && net.linkState(d, i).up).length; return !d.v6?.raGuard ? `RA Guard is off on ${c.dev}.` : open > 1 ? `${c.dev} trusts ${open} connected ports; only the one towards the router should be trusted.` : null }
+    case 'cleanLink': {
+      const d = dev(c.dev); if (!d) return missing(c.dev); const s = net.linkState(d, d.ifaces[0]); if (!s.up) return `${c.dev} has no link: ${s.why}.`
+      const ends = [phyOf(net, d, d.ifaces[0]), phyOf(net, s.peer!, s.peerIf!)], fixed = [[d, d.ifaces[0]] as const, [s.peer!, s.peerIf!] as const].find(([, i]) => i.phy)
+      return ends.some((e) => e!.crc + e!.runts + e!.late > 0) ? `The link of ${c.dev} still counts errors.` : fixed ? `${fixed[0].name} ${fixed[1].id} is still set to a fixed mode.` : null
+    }
+    case 'uniqueMacs': { const all = topo.devices.filter((d) => ['pc', 'laptop', 'server'].includes(d.type)).flatMap((d) => d.ifaces.map((i) => ({ d, m: i.mac }))), dup = all.find((x, i) => all.findIndex((y) => y.m === x.m) !== i), group = all.find((x) => parseInt(x.m.slice(0, 2), 16) & 1); return dup ? `${dup.m} is used by more than one device.` : group ? `${group.d.name} has a group address as its own address.` : null }
+    case 'inTurn': { const f = dev(c.from); if (!f) return missing(c.from); for (const n of c.to) { const t = dev(n); if (!t) return missing(n); const ip = firstAddr(net, t); if (!ip) return `${n} has no IP address.`; const r = net.ping(f.id, ip); if (!r.ok) return `${c.from} cannot reach ${n}. ${r.reason}` } return null }
     case 'static': { const d = dev(c.dev); return !d ? missing(c.dev) : d.dhcp ? `${c.dev} still takes its address from DHCP.` : null }
     case 'ran': { const d = dev(c.dev), re = new RegExp(c.cmd, 'i'); return d && sub.log.some((l) => l.dev === d.id && re.test(l.cmd)) ? null : `Run the command from ${c.dev}'s terminal first.` }
     case 'choice': { const a = sub.answers[taskId]; return !a ? 'Choose your diagnosis.' : a === c.answer ? null : 'That does not match the evidence. Collect more facts and compare them.' }

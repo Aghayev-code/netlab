@@ -29,6 +29,34 @@ Twelve seconds at a network socket in an office. The switch itself speaks here t
 - Nobody
 = Multicast: one frame for a group.
 
+%% igmp-joins | Wireshark: who wants which stream? | 25 | wireshark | igmp-joins
+Three minutes in a VLAN with two screens, a router, a switch that can ask as well, and a new device.
+@steps
+1. Open the file and sort by time. Packets 1 and 2 are both *Membership Query, general*. Compare their source addresses.
+2. Filter for `igmp.type == 0x11`. Who asks from packet 3 on? That is the result of the election.
+3. Look at the delta time between the two general queries of the router.
+4. Open packet 3: compare destination IP, destination MAC and the group in the message.
+5. Open packet 5. It looks different: read version, destination address, group and source.
+6. Follow packets 9 to 11: a screen leaves, and the router asks twice for this one group.
+@plain Devices order streams, one device regularly asks who is still interested, and whoever leaves says goodbye. || In the canteen, somebody asks every morning who wants soup. Whoever goes home early says so, and the cook asks once more: “Nobody else for soup?”
+@quiz
+?input Which address wins the election of the querier?
++ 10.4.0.1
+= The lower address wins. 10.4.0.2 asks only once, in packet 1.
+?input The new device orders a group from one chosen sender. Which source address does it name?
++ 10.9.0.80
+= Only IGMPv3 has a field for it.
+?input Which destination MAC address does the report for 239.20.1.17 have?
++ 01:00:5e:14:01:11
++ 01-00-5e-14-01-11
+= 20 = 14, 1 = 01 and 17 = 11 in hexadecimal.
+? After the leave message in packet 9 the router asks twice for the group. What is the purpose?
+- It wants to persuade the screen to stay in the group :: The screen has already decided.
+- It tells the source to stop the stream at once :: The source hears nothing of IGMP in this VLAN.
++ It checks whether another member is left
+- It starts a new election among the switches :: Elections use general queries.
+= Nobody answers, so the stream ends after two seconds and not after 260.
+
 %% broadcast-share | Wireshark: how loud is your own network? | 20 | wireshark
 Count what your own network says to everybody. Record only in a network where you may do so.
 @steps

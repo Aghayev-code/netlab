@@ -74,13 +74,14 @@ Frames, addresses, speeds and errors on the technology that carries nearly every
 1. **From Shared Cable to Switched Fabric**: From shared cable to switched fabric · Reading IEEE 802.3 names · Challenge: take over a rack
 2. **Frame Anatomy in Depth**: Ethernet II and 802.3 framing · Overhead and frame rate · Challenge: six suspicious frames
 3. **MAC Address Structure**: Vendor part and special bits · Randomised and virtual addresses · Challenge: clean up an inventory
-4. **Multicast and Broadcast at Layer 2**: From IP group to MAC group · IGMP, snooping and broadcast load · Challenge: the hotel’s television
+4. **Multicast and Broadcast at Layer 2**: From IP group to MAC group · IGMP, snooping and broadcast load · Queriers and streams that stop · Challenge: the hotel’s television
 5. **Speed, Duplex and Auto-Negotiation**: How ports agree · Duplex mismatch in detail · Challenge: three links, three faults
 6. **10 to 800 Gigabit Ethernet**: Transceivers and lanes · Forward error correction and optical budget · Challenge: order the right optics
 7. **Counters and Error Analysis**: CRC, alignment and symbol errors · Drops, buffers and baselines · Challenge: eight ports, one afternoon
 8. **MTU and Jumbo Frames**: Layer 2 MTU, IP MTU and jumbo frames · Diagnosing MTU mismatches · Challenge: the switch left at 1500
 9. **Ethernet beyond the LAN**: E-Line, E-LAN and E-Tree · Q-in-Q and Ethernet OAM · Challenge: four sites, one contract
-10. **Designing an Ethernet LAN**: Counting ports, power and uplinks · Acceptance and documentation · Challenge: three floors
+10. **Power over Ethernet**: From detection to full power · Budget, priority and faults · Challenge: the dark third floor
+11. **Designing an Ethernet LAN**: Counting ports, power and uplinks · Acceptance and documentation · Challenge: three floors
 
 ## 6. IPv4 Addressing
 

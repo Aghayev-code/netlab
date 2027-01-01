@@ -7,6 +7,7 @@
  * protocol convergence and no real operating system behind it. The same code runs in the browser
  * (what the learner sees) and on the server (what a lab submission is graded against).
  */
+import { speedsDiffer } from './phy.ts'
 import { fmtIp, networkOf, parseCidr, parseIp, sameSubnet } from '../ip.ts'
 import { isBridge, isHost, isRouter, inVlanList } from './build.ts'
 import { ospfRoutes, stpTree, type StpTree } from './control.ts'
@@ -88,6 +89,7 @@ export class Net {
     if (!peer || !peerIf) return { up: false, why: 'the far end is missing' }
     if (!iface.up) return { up: false, why: `${dev.name} ${iface.id} is administratively down`, peer, peerIf, link: l.id }
     if (!peerIf.up) return { up: false, why: `${peer.name} ${peerIf.id} is down`, peer, peerIf, link: l.id }
+    if (speedsDiffer(iface, peerIf)) return { up: false, why: 'the two ports are set to different speeds', peer, peerIf, link: l.id }
     if (iface.radio || peerIf.radio) {
       const a = dev.wifi, b = peer.wifi
       if (!a || !b || a.ssid !== b.ssid) return { up: false, why: 'the Wi-Fi network names (SSID) do not match', peer, peerIf, link: l.id }

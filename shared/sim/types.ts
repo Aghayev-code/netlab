@@ -1,4 +1,6 @@
 export type DeviceType = 'pc' | 'laptop' | 'server' | 'switch' | 'hub' | 'router' | 'firewall' | 'ap'
+/** Fixed speed and duplex mode of a port; undefined = auto-negotiation. */
+export type Phy = '100full' | '100half' | '10half'
 export interface Iface {
   id: string; mac: string; up: boolean; ip?: string; prefix?: number
   mode?: 'access' | 'trunk'; vlan?: number // switch ports
@@ -8,6 +10,7 @@ export interface Iface {
   radio?: boolean
   parent?: string // router sub-interface: tagged with `vlan` on the parent port
   mtu?: number // IP MTU, default 1500
+  phy?: Phy
   helper?: string // DHCP relay target
   vrrp?: { ip: string; priority: number; track?: string } // shared gateway address; `track`: priority falls by 30 while that interface is down
   ip6?: string // IPv6 address with prefix, e.g. 2001:db8:1::1/64; fe80::1/64 sets the link-local address alone
@@ -32,7 +35,7 @@ export interface Device {
   ospf?: { originate?: boolean }
   stp?: number // bridge priority; undefined = Spanning Tree switched off
 }
-export interface Link { id: string; a: [string, string]; b: [string, string] }
+export interface Link { id: string; a: [string, string]; b: [string, string]; noise?: 'a' | 'b' } // noise: a damaged cable, frames towards this end arrive broken
 export interface Topology { devices: Device[]; links: Link[] }
 
 export type AppData =

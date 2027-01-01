@@ -15,7 +15,7 @@ import type { Db } from './db.ts'
 import { ApiError, Learning } from './learning.ts'
 
 const s = (n: number) => z.string().max(n), ip = s(18)
-const iface = z.strictObject({ id: s(20), mac: z.string().regex(/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/), up: z.boolean(), ip: ip.optional(), prefix: z.number().int().min(0).max(32).optional(), mode: z.enum(['access', 'trunk']).optional(), vlan: z.number().int().min(1).max(4094).optional(), radio: z.boolean().optional(), allowed: z.string().max(60).refine(validVlanList).optional(), native: z.number().int().min(1).max(4094).optional(), isolated: z.boolean().optional(), trusted: z.boolean().optional(), parent: s(20).optional(), mtu: z.number().int().min(576).max(9216).optional(), helper: ip.optional(), vrrp: z.strictObject({ ip, priority: z.number().int().min(1).max(254), track: s(20).optional() }).optional(), ip6: s(43).optional(), ra: z.enum(['on', 'high']).optional(), cost: z.number().int().min(1).max(65535).optional(), area: z.number().int().min(0).max(999).optional(), passive: z.boolean().optional() })
+const iface = z.strictObject({ id: s(20), mac: z.string().regex(/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/), up: z.boolean(), ip: ip.optional(), prefix: z.number().int().min(0).max(32).optional(), mode: z.enum(['access', 'trunk']).optional(), vlan: z.number().int().min(1).max(4094).optional(), radio: z.boolean().optional(), allowed: z.string().max(60).refine(validVlanList).optional(), native: z.number().int().min(1).max(4094).optional(), isolated: z.boolean().optional(), trusted: z.boolean().optional(), parent: s(20).optional(), mtu: z.number().int().min(576).max(9216).optional(), phy: z.enum(['100full', '100half', '10half']).optional(), helper: ip.optional(), vrrp: z.strictObject({ ip, priority: z.number().int().min(1).max(254), track: s(20).optional() }).optional(), ip6: s(43).optional(), ra: z.enum(['on', 'high']).optional(), cost: z.number().int().min(1).max(65535).optional(), area: z.number().int().min(0).max(999).optional(), passive: z.boolean().optional() })
 const port = z.number().int().min(1).max(65535), pool = z.strictObject({ start: ip, end: ip, prefix: z.number().int().min(8).max(30), gateway: ip.optional(), dns: ip.optional() })
 const device = z.strictObject({
   id: s(30), type: z.enum(['pc', 'laptop', 'server', 'switch', 'hub', 'router', 'firewall', 'ap']), name: z.string().min(1).max(30), x: z.number(), y: z.number(), ifaces: z.array(iface).min(1).max(24),
@@ -28,7 +28,7 @@ const device = z.strictObject({
   wifi: z.strictObject({ ssid: s(32), key: s(63) }).optional(),
 })
 const end = z.tuple([s(30), s(20)])
-export const Topo = z.strictObject({ devices: z.array(device).max(24), links: z.array(z.strictObject({ id: s(12), a: end, b: end })).max(48) })
+export const Topo = z.strictObject({ devices: z.array(device).max(24), links: z.array(z.strictObject({ id: s(12), a: end, b: end, noise: z.enum(['a', 'b']).optional() })).max(48) })
   .refine((t) => new Set(t.devices.map((d) => d.id)).size === t.devices.length && new Set(t.devices.map((d) => d.name)).size === t.devices.length, 'Device names must be unique.')
   .refine((t) => { const e = t.links.flatMap((l) => [l.a.join('|'), l.b.join('|')]); return new Set(e).size === e.length && t.links.every((l) => l.a[0] !== l.b[0]) }, 'A port can hold only one cable.')
 const LabBody = z.strictObject({ net: Topo, log: z.array(z.strictObject({ dev: s(30), cmd: s(200) })).max(400), answers: z.record(s(20), s(200)) })

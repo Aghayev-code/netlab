@@ -11,7 +11,7 @@ import { sliding } from '../shared/tcp.ts'
 
 const dir = join(import.meta.dirname, '../content'), en = loadCourse(dir), az = loadCourse(dir, 'az')
 /** Modules whose questions and wording have been revised to the standard of docs/TCP_IP_PILOT_QUALITY_REVIEW.md. Add a module here when it is revised. */
-const REVISED = ['advanced-networking', 'tcp-ip-model', 'routing-protocols', 'network-security', 'ipv6-addressing']
+const REVISED = ['advanced-networking', 'tcp-ip-model', 'routing-protocols', 'network-security', 'ipv6-addressing', 'ethernet-mac']
 type Single = Question & { type: 'single' }
 const size = (s: string) => s.replace(/[`*]/g, '').length
 const longest = (q: Question): boolean => q.type === 'single' && q.options.every((o) => o.correct || size(o.text) < size(q.options.find((x) => x.correct)!.text))

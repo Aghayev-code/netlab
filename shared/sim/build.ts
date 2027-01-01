@@ -76,6 +76,8 @@ export class Builder {
     }
     return this
   }
+  /** The cable of `dev` is damaged; frames towards `to` arrive broken. */
+  noise(dev: string, to: string): this { const l = this.t.links.find((x) => [x.a[0], x.b[0]].includes(dev) && [x.a[0], x.b[0]].includes(to))!; l.noise = l.a[0] === to ? 'a' : 'b'; return this }
   done(): Topology { return this.t }
 }
 export const net = () => new Builder()

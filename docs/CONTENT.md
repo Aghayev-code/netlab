@@ -84,6 +84,11 @@ say why they are wrong. Azerbaijani uses one word for one thing; the same file h
 | `alarms` | `events`, `attacks`, `noise` |
 | `vulnrank` | `by` = score, risk |
 | `access` | – |
+| `framewire` | `payload` = bytes; `tag` = yes; `rate` = 100, 1000, 10000 |
+| `poebudget` | `budget phones cameras aps`; `lldp` = on; `first` = ap |
+| `poeloss` | `class` = 1–4; `metres` = 10, 30, 50, 70, 100 |
+| `snooptree` | `snooping`, `querier` = off; `minute` = 0–10 |
+| `readings` | `port` = 1–6 |
 | `raflags` | `flags` = a, m, o joined with `+`; `dns` = ra; `device` = android |
 | `srcselect` | `have` = ll, ula, gua, tmp, old joined with `+`; `to` = 0–3 |
 | `eyeballs` | `v6`, `v4` = ms or broken; `he` = off; `servers` = 1, 4, 8 |

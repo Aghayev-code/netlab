@@ -31,6 +31,11 @@ A simple switch does not know who belongs to a group and so sends it to all. || 
 Whoever wants to receive a stream tells the router. Whoever stops wanting it is taken off the list. || You put your name on the list for the school lunch. The kitchen cooks only as many as have signed up.
 The switch overhears these sign-ups and sends the stream only to those ports. || The caretaker hears who ordered the newspaper and lays it only in front of those doors.
 Some broadcast is normal. If it suddenly becomes much more, something is wrong. || A little noise in the corridor belongs to school. If it is loud during lessons, somebody goes to look.
+== ethernet-multicast/querier
+Old and new version say the same, but the new one can also name the sender it wants. || “One newspaper, please” and “the local paper, please, not the other one”.
+One device regularly asks who is still interested. If it fails, the next one takes over. || The class representative collects the lunch list. When she is ill, her deputy does it, not both at once.
+If a stream always stops after the same time, somebody has forgotten to ask. || The light on the stairs goes out after three minutes. It is not broken, nobody has pressed the button again.
+
 == autonegotiation/negotiation
 Both sides say what they can do, and the best thing both can do is chosen. || Two travellers compare their languages: English, French, Turkish. They take the one both speak best.
 If one side stays silent, the other can guess the speed, but not whether both may speak at the same time. || In a phone call you hear how fast the other one speaks, but not whether they would mind being interrupted.
@@ -53,6 +58,7 @@ Clean, watch, and then change one part at a time, until the counter stands still
 == ethernet-errors/congestion-baseline
 Dropped frames were healthy. There was simply no more room in the queue. || The bus is full and you stay behind at the stop. You are not ill; the bus was too small.
 An error number means something only together with the time and the total. || “Three goals conceded” is bad in one match and wonderful in a whole season.
+Read the lines always in the same order and compare two readings. Then a page of numbers becomes one clear sentence. || The doctor checks pulse, temperature and breathing in the same order every time, and again after the medicine.
 Record normal values while all is well. Only then do you recognise the unusual. || You know the sound of your washing machine. So you hear at once when it rattles differently.
 == jumbo-mtu/mtu-basics
 MTU normally means the IP packet without the Ethernet cover. Some devices count the cover too. || Is the 2 kg on the tin with or without the tin? Compare the same thing on both.
@@ -70,6 +76,15 @@ Read in the contract what is guaranteed, what is only possible, and how quickly 
 The provider puts its own tag around yours. So two customers can use the same numbers. || Two schools both have a class 5b. As long as the name of the school is on the bus, nobody gets on the wrong one.
 Test messages along the path show at which section the line is broken. || Lamps along a long tunnel: the first one that is dark shows where the cable is damaged.
 Agree beforehand up to which point the provider tests and who is responsible for what. || Before the holiday flat is handed over, you walk through it together and note the scratches.
+== power-over-ethernet/power-on-the-cable
+The switch first asks whether the device wants power at all. Only then does it switch the power on. || A good waiter asks before pouring. He does not simply tip water into every glass, or into a lap without one.
+Each device says by its class how much it may need at most. Small devices fit on strong ports, not the other way round. || A small plug in a strong socket is fine. A washing machine on a thin extension lead is not.
+Part of the power turns into heat in the cable. Long, thin and bundled cables lose more. || A long thin garden hose: less water comes out at the end than went in, and ten of them under a blanket get warm.
+== power-over-ethernet/budget-and-faults
+The switch keeps power free for the highest demand, even if the device uses less. || A restaurant reserves a table for eight. Even if only five come, the three chairs are taken.
+If power runs short, decide beforehand who keeps it. Otherwise chance decides. || In a power cut the hospital’s generator feeds the operating theatre first and the vending machine last.
+Dark, restarting or weak: each picture has its own usual cause. A short test with another port separates device and network. || If a lamp stays dark, you try it in another socket before you buy a new one.
+
 == ethernet-design/port-plan
 First count devices, add some reserve, and then check whether the power is enough. || Before a party you count the guests, buy a little more, and see whether the oven is large enough.
 Many ports share one uplink. That is fine in an office, but not for a storage network. || One coffee machine for ten colleagues is enough. For a wedding with 200 guests it is not.

@@ -1,6 +1,7 @@
 /** Simulated command line. Every answer is computed from the current simulated network, never canned. */
 import { fmtIp, maskOf, parseIp } from '../ip.ts'
 import { isHost, isRouter } from './build.ts'
+import { iperf, phyOf } from './phy.ts'
 import { ospfNeighbors } from './control.ts'
 import type { Net } from './engine.ts'
 import { parse6, short6 } from '../ip6.ts'
@@ -9,10 +10,10 @@ import type { Device, OpResult } from './types.ts'
 
 export interface TermResult { out: string[]; op?: OpResult; clear?: boolean }
 const col = (s: string | number, n: number) => String(s).padEnd(n)
-const WIN = ['ping', 'tracert', 'ipconfig', 'nslookup', 'arp', 'netstat', 'curl', 'hostname', 'help', 'cls']
-const LIN = ['ping', 'traceroute', 'ip', 'ifconfig', 'dhclient', 'nslookup', 'arp', 'ss', 'netstat', 'curl', 'hostname', 'help', 'clear']
+const WIN = ['ping', 'tracert', 'ipconfig', 'nslookup', 'arp', 'netstat', 'curl', 'iperf3', 'hostname', 'help', 'cls']
+const LIN = ['ping', 'traceroute', 'ip', 'ifconfig', 'dhclient', 'nslookup', 'arp', 'ss', 'netstat', 'curl', 'iperf3', 'ethtool', 'hostname', 'help', 'clear']
 const IOS = ['ping', 'traceroute', 'show ip route', 'show ip interface brief', 'show ip ospf neighbor', 'show vrrp', 'show ip nat translations', 'show arp', 'help', 'clear']
-const SW = ['show mac address-table', 'show vlan brief', 'show interfaces status', 'show interfaces trunk', 'show spanning-tree', 'help', 'clear']
+const SW = ['show mac address-table', 'show vlan brief', 'show interfaces status', 'show interfaces counters', 'show interfaces fa0/1', 'show interfaces trunk', 'show spanning-tree', 'help', 'clear']
 
 export const promptOf = (d: Device) => (!isHost(d) ? `${d.name}#` : d.os === 'windows' ? 'C:\\>' : `student@${d.name.toLowerCase()}:~$`)
 export const commandsOf = (d: Device) => (d.type === 'switch' || d.type === 'ap' ? SW : isRouter(d) ? IOS : d.os === 'windows' ? WIN : LIN)
@@ -60,6 +61,18 @@ export function exec(net: Net, devId: string, line: string): TermResult {
       if (!m) return { out: ['curl: (3) malformed URL'] }
       const r = net.tcp(d.id, m[1], m[2] ? +m[2] : 80)
       return { out: [r.ok ? (r.answer ? r.answer.replace(/^200 OK /, 'HTTP/1.1 200 OK\n\n') : r.reason) : r.code.startsWith('dns') ? `curl: (6) Could not resolve host: ${m[1]}` : r.code === 'refused' ? `curl: (7) Failed to connect to ${m[1]}: Connection refused` : `curl: (28) Failed to connect to ${m[1]}: Connection timed out`].flatMap((x) => x.split('\n')), op: r }
+    }
+    case 'ethtool': {
+      const i = d.ifaces.find((x) => x.id === a[0]), e = i && phyOf(net, d, i)
+      if (!i) return { out: [`Usage: ethtool ${d.ifaces[0].id}`] }
+      return { out: [`Settings for ${i.id}:`, `  Speed: ${e ? `${e.speed}Mb/s` : 'Unknown!'}`, `  Duplex: ${e ? (e.duplex === 'full' ? 'Full' : 'Half') : 'Unknown!'}`, `  Auto-negotiation: ${i.phy ? 'off' : 'on'}`, `  Link detected: ${e ? 'yes' : 'no'}`, ...(e ? [`  rx_crc_errors: ${e.crc}`, `  rx_runts: ${e.runts}`, `  tx_collisions: ${e.collisions}`, `  tx_late_collisions: ${e.late}`] : [])] }
+    }
+    case 'iperf3': {
+      const ip = a[0] === '-c' && a[1] && parseIp(a[1]) !== null ? a[1] : null
+      if (!ip) return { out: ['Usage: iperf3 -c address', 'Every host in this simulator answers on port 5201.'] }
+      const r = iperf(net, d.id, ip); if (!r.ok) return { out: ['iperf3: error - unable to connect to server', r.reason] }
+      const n = (x: number) => (x >= 100 ? x.toFixed(0) : x.toFixed(1)), row = (t: string, mbit: number, retr: number | string, end = '') => `${col(t, 18)}${col(`${n(mbit * (end ? 1.25e6 : 1.25e5) / 1048576)} MBytes`, 14)}${col(`${n(mbit)} Mbits/sec`, 18)}${retr}${end}`
+      return { out: [`Connecting to host ${ip}, port 5201`, col('Interval', 18) + col('Transfer', 14) + col('Bitrate', 18) + 'Retr', row('0.00-1.00 sec', r.mbit, Math.ceil(r.retr / 10)), row('1.00-2.00 sec', r.mbit, Math.floor(r.retr / 10)), '...', row('0.00-10.00 sec', r.mbit, r.retr, '   sender')] }
     }
     case 'netstat': case 'ss': {
       const l = net.listening(d)
@@ -171,7 +184,13 @@ function show(net: Net, d: Device, what: string): TermResult | null {
     if (what === 'interfaces trunk') { const t = d.ifaces.filter((i) => i.mode === 'trunk'); return { out: [col('Port', 10) + col('Mode', 8) + col('Encapsulation', 16) + col('Status', 14) + col('Native VLAN', 14) + 'Allowed VLANs', ...t.map((i) => col(i.id, 10) + col('on', 8) + col('802.1q', 16) + col(net.linkState(d, i).up ? 'trunking' : 'not-trunking', 14) + col(i.native ?? 1, 14) + (i.allowed ?? '1-4094')), ...(t.length ? [] : ['(no trunk ports)'])] } }
     if (what === 'spanning-tree') { const s = net.stp.info.get(d.id), root = net.stp.root && net.device(net.stp.root); return { out: !s || !root ? ['Spanning Tree is not enabled on this switch.'] : [`Root bridge   priority ${root.stp}  address ${root.ifaces[0].mac.toLowerCase()}${root === d ? '   (this bridge is the root)' : `   cost ${s.cost}  port ${s.rootPort}`}`, `This bridge   priority ${d.stp}  address ${d.ifaces[0].mac.toLowerCase()}`, '', col('Port', 10) + col('Role', 14) + col('State', 12) + 'Cost', ...[...s.ports].map(([i, r]) => col(i, 10) + col(r.role === 'blocked' ? 'alternate' : r.role, 14) + col(r.role === 'blocked' ? 'blocking' : 'forwarding', 12) + r.cost)] } }
     if (what === 'vlan brief') { const v = new Map<number, string[]>(); for (const i of d.ifaces) if (i.mode !== 'trunk') v.set(i.vlan ?? 1, [...(v.get(i.vlan ?? 1) ?? []), i.id]); return { out: [col('VLAN', 8) + 'Ports', ...[...v].sort((a, b) => a[0] - b[0]).map(([k, p]) => col(k, 8) + p.join(', '))] } }
-    if (what === 'interfaces status') return { out: [col('Port', 10) + col('Status', 16) + 'Vlan', ...d.ifaces.map((i) => col(i.id, 10) + col(net.linkState(d, i).up ? 'connected' : i.up ? 'notconnect' : 'disabled', 16) + (i.mode === 'trunk' ? 'trunk' : String(i.vlan ?? 1)))] }
+    if (what === 'interfaces status') return { out: [col('Port', 10) + col('Status', 16) + col('Vlan', 8) + col('Duplex', 10) + 'Speed', ...d.ifaces.map((i) => { const e = phyOf(net, d, i), a = e?.auto ? 'a-' : ''; return col(i.id, 10) + col(net.linkState(d, i).up ? 'connected' : i.up ? 'notconnect' : 'disabled', 16) + col(i.mode === 'trunk' ? 'trunk' : String(i.vlan ?? 1), 8) + col(e ? a + e.duplex : 'auto', 10) + (e ? a + e.speed : 'auto') })] }
+    if (what === 'interfaces counters') return { out: [col('Port', 10) + col('Mode', 14) + col('CRC', 9) + col('Runts', 8) + col('Collisions', 12) + 'Late collisions', ...d.ifaces.flatMap((i) => { const e = phyOf(net, d, i); return e ? [col(i.id, 10) + col(`${e.speed} ${e.duplex}`, 14) + col(e.crc, 9) + col(e.runts, 8) + col(e.collisions, 12) + e.late] : [] }), '', 'Counters: one hour at normal load with the present settings.'] }
+    const one = /^int\S* (\S+)$/.exec(what), port = one && d.ifaces.find((i) => i.id === one[1])
+    if (port) {
+      const e = phyOf(net, d, port), st = net.linkState(d, port)
+      return { out: [`${port.id} is ${port.up ? (st.up ? 'up' : 'down') : 'administratively down'}, line protocol is ${st.up ? 'up' : 'down'}`, ...(e ? [`  ${e.duplex === 'full' ? 'Full' : 'Half'}-duplex, ${e.speed}Mb/s, ${e.auto ? 'auto-negotiation' : 'fixed'}`, '  Last clearing of counters 1:00:00', `  ${e.crc + e.runts} input errors, ${e.crc} CRC, ${e.runts} runts, 0 giants`, `  ${e.late} output errors, ${e.collisions - e.late} collisions, ${e.late} late collision`, '  Total output drops: 0'] : [])] }
+    }
   }
   return null
 }

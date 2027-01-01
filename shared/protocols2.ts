@@ -12,6 +12,38 @@ export const MORE_SEQUENCES: Record<string, Sequence> = {
       { from: 2, to: 1, label: 'Stream', note: 'One copy arrives at the switch.', fields: [['Dst MAC', '01:00:5E:01:01:05']] },
       { from: 1, to: 0, label: o.snoop === 'on' ? 'Stream to port 3 only' : 'Stream to every port', note: o.snoop === 'on' ? 'Only ports with members, and the port towards the router, receive the stream.' : 'Without snooping, multicast is flooded like a broadcast. Every PC in the VLAN carries the load.' }],
   },
+  querier: {
+    id: 'querier', title: 'IGMP: election of the querier', actors: ['Switch A 10.4.0.2', 'Router 10.4.0.1', 'TV', 'PC'],
+    options: [{ id: 'who', label: 'The router', values: [['up', 'Is running'], ['down', 'Fails']] }],
+    build: (o) => [
+      { from: 0, to: 2, label: 'General query from 10.4.0.2', note: 'After starting, every candidate asks at once. Switch A has an address of its own for this.', fields: [['Dst IP', '224.0.0.1'], ['TTL', '1'], ['Max. response time', '10 s']], state: [['Switch A', 'querier']] },
+      { from: 1, to: 0, label: 'General query from 10.4.0.1', note: 'The router asks as well. Its address is lower, so it wins. Switch A hears the query and falls silent.', state: [['Switch A', 'silent, listening'], ['Router', 'querier']] },
+      { from: 2, to: 1, label: 'Membership report 239.20.1.17', note: 'The TV waits a random time within 10 seconds and then reports its group. The PC wants no group and says nothing.', fields: [['Dst IP', '239.20.1.17'], ['TTL', '1']] },
+      ...(o.who === 'up' ? [
+        { from: 1, to: 2, label: 'General query, 125 s later', note: 'The round repeats every 125 seconds. Each report refreshes the entry in the switch for another 260 seconds.' },
+        { from: 2, to: 1, label: 'Membership report 239.20.1.17', note: 'The entry stays alive, the stream keeps running.' }] as SeqStep[] : [
+        { from: 1, to: 2, label: 'General query, 125 s later', note: 'The router has failed. No query comes.', lost: true, state: [['Switch A', 'silent, waiting'], ['Router', 'switched off']] },
+        { from: 0, to: 2, label: 'General query from 10.4.0.2', note: 'After 255 seconds without a query Switch A takes over. That is 5 seconds before the first entry would expire.', state: [['Switch A', 'querier'], ['Router', 'switched off']] },
+        { from: 2, to: 0, label: 'Membership report 239.20.1.17', note: 'The stream inside the LAN continues. The user has noticed nothing.' }] as SeqStep[]),
+    ],
+  },
+  poe: {
+    id: 'poe', title: 'PoE: from the plug to full power', actors: ['Switch port', 'Connected device'],
+    options: [{ id: 'dev', label: 'Connected', values: [['ap', 'Access point, class 4'], ['pc', 'PC without PoE'], ['old', 'Access point, budget spent']] }],
+    build: (o) => [
+      { from: 0, to: 1, label: 'Detection: 2.7–10 V', note: 'The port applies a harmless low voltage and measures the resistance.', fields: [['Looks for', 'about 25 kΩ']] },
+      ...(o.dev === 'pc' ? [
+        { from: 1, to: 0, label: 'No 25 kΩ', note: 'A network card without PoE does not show this resistance.', state: [['Port', 'no voltage']] },
+        { from: 0, to: 1, label: 'Data only', note: 'The link comes up as usual. That is why a PC can be plugged into a PoE port without risk.' }] as SeqStep[] : [
+        { from: 1, to: 0, label: 'Signature 25 kΩ', note: 'The device identifies itself as one that wants power.', state: [['Port', 'device found']] },
+        { from: 0, to: 1, label: 'Classification: 15.5–20.5 V', note: 'The port raises the voltage and measures the current, twice for class 4.' },
+        { from: 1, to: 0, label: 'Class 4', note: 'The device states by its current how much it may need.', fields: [['Reserve', '30 W']] },
+        ...(o.dev === 'old' ? [{ from: 0, to: 1, label: 'Power denied', note: 'Only 18 W are left in the budget. The port stays without voltage and writes a log entry. The device stays dark, although cable and port are fine.', lost: true, state: [['Port', 'power-deny'], ['Budget', '18 W free']] }] as SeqStep[] : [
+          { from: 0, to: 1, label: 'Full voltage: 50–57 V', note: 'Now the device starts. The port watches the current all the time.', state: [['Port', 'delivers'], ['Budget', '30 W reserved']] },
+          { from: 1, to: 0, label: 'LLDP: I need 22.5 W', note: 'Once the software runs, the device can report its exact demand in steps of 0.1 W. The switch releases the rest.', state: [['Budget', '22.5 W reserved']] },
+          { from: 1, to: 0, label: 'Unplugged', note: 'If the current falls below about 10 mA for 0.3 to 0.4 seconds, the port switches off. So the next device never gets 50 V without being asked.', state: [['Port', 'no voltage']] }] as SeqStep[])] as SeqStep[]),
+    ],
+  },
   pim: {
     id: 'pim', title: 'PIM sparse mode: how a stream finds its receivers', actors: ['TV', 'R4 (receiver side)', 'R3 (rendezvous point)', 'R1 (source side)', 'Source 10.1.0.10'],
     options: [{ id: 'rp', label: 'Rendezvous point', values: [['up', 'Working'], ['down', 'Switched off']] }],

@@ -5,7 +5,7 @@ import { DEVICE_LABEL, isHost, isRouter, subIface, validVlanList } from '../../.
 import { parse6, short6 } from '../../../shared/ip6.ts'
 import type { Net } from '../../../shared/sim/engine.ts'
 import { cidr6 } from '../../../shared/sim/six.ts'
-import type { AclRule, Device, DhcpPool, Iface, NatStatic } from '../../../shared/sim/types.ts'
+import type { AclRule, Device, DhcpPool, Iface, NatStatic, Phy } from '../../../shared/sim/types.ts'
 
 export const isIp = (s: string) => parseIp(s) !== null, isNet = (s: string) => s === 'any' || isIp(s) || !!parseCidr(s)
 /** Text field that commits on blur or Enter and refuses invalid input visibly instead of silently. */
@@ -51,7 +51,8 @@ export function Settings({ d, net, locked, names, onChange, onRemove }: { d: Dev
             <Field label="Default gateway" value={d.gateway ?? ''} valid={isIp} error={IP_ERR} placeholder="none" max={15} onCommit={(v) => set({ gateway: v || undefined })} />
             <Field label="DNS server" value={d.dns ?? ''} valid={isIp} error={IP_ERR} placeholder="none" max={15} onCommit={(v) => set({ dns: v || undefined })} />
           </>}
-          <p className="muted small mono">MAC {d.ifaces[0].mac}</p>
+          <Field label="MAC address" value={d.ifaces[0].mac} valid={(v) => /^([0-9a-f]{2}[:-]){5}[0-9a-f]{2}$/i.test(v)} error="Six pairs of hexadecimal digits, for example 02:00:5E:00:01:0A" max={17} onCommit={(v) => v && iface(d.ifaces[0].id, { mac: v.toUpperCase().replaceAll('-', ':') })} />
+          {d.type !== 'laptop' && <label className="field">Speed and duplex<PhySel i={d.ifaces[0]} iface={iface} /></label>}
         </Group>}
         {isHost(d) && d.v6 && <Group title="IPv6">
           <Check label="Configure automatically from router advertisements" on={!!d.v6.auto} set={(auto) => set({ v6: { ...d.v6, auto: auto || undefined } })} />
@@ -91,10 +92,10 @@ export function Settings({ d, net, locked, names, onChange, onRemove }: { d: Dev
         </Group>}
         {d.type === 'switch' && <Group title="Spanning Tree"><Check label="Enabled" on={d.stp !== undefined} set={(on) => set({ stp: on ? 32768 : undefined })} />{d.stp !== undefined && <label className="field">Bridge priority<select value={d.stp} onChange={(e) => set({ stp: +e.target.value })}>{Array.from({ length: 16 }, (_, n) => <option key={n}>{n * 4096}</option>)}</select></label>}</Group>}
         {d.type === 'switch' && <Group title="Ports">
-          <div className="table-wrap"><table className="data ports"><thead><tr><th>Port</th><th>Connected to</th><th>On</th><th>Mode</th><th>VLAN</th><th>MTU</th><th>Isolated</th>{(d.snooping || d.v6?.raGuard) && <th>Trusted</th>}</tr></thead><tbody>
+          <div className="table-wrap"><table className="data ports"><thead><tr><th>Port</th><th>Connected to</th><th>On</th><th>Mode</th><th>VLAN</th><th>Speed and duplex</th><th>MTU</th><th>Isolated</th>{(d.snooping || d.v6?.raGuard) && <th>Trusted</th>}</tr></thead><tbody>
             {d.ifaces.map((i) => <tr key={i.id}><td className="mono">{i.id}</td><td>{peer(i)}</td><td><input type="checkbox" aria-label={`${i.id} enabled`} checked={i.up} onChange={(e) => iface(i.id, { up: e.target.checked })} /></td>
               <td><select aria-label={`${i.id} mode`} value={i.mode ?? 'access'} onChange={(e) => iface(i.id, { mode: e.target.value as Iface['mode'] })}><option>access</option><option>trunk</option></select></td>
-              <td>{i.mode === 'trunk' ? <div className="trunk"><Field label="Allowed" value={i.allowed ?? ''} placeholder="all" valid={validVlanList} error="e.g. 10,20-30" max={60} onCommit={(v) => iface(i.id, { allowed: v || undefined })} /><Field label="Native" value={String(i.native ?? 1)} valid={(v) => /^\d+$/.test(v) && +v >= 1 && +v <= 4094} error="1–4094" max={4} onCommit={(v) => iface(i.id, { native: +v || 1 })} /></div> : <Field hideLabel label={`${i.id} VLAN`} value={String(i.vlan ?? 1)} valid={(v) => /^\d+$/.test(v) && +v >= 1 && +v <= 4094} error="1–4094" max={4} onCommit={(v) => iface(i.id, { vlan: +v || 1 })} />}</td><td><Mtu i={i} iface={iface} /></td><td><input type="checkbox" aria-label={`${i.id} isolated`} checked={!!i.isolated} onChange={(e) => iface(i.id, { isolated: e.target.checked || undefined })} /></td>{(d.snooping || d.v6?.raGuard) && <td><input type="checkbox" aria-label={`${i.id} trusted`} checked={!!i.trusted} onChange={(e) => iface(i.id, { trusted: e.target.checked || undefined })} /></td>}</tr>)}
+              <td>{i.mode === 'trunk' ? <div className="trunk"><Field label="Allowed" value={i.allowed ?? ''} placeholder="all" valid={validVlanList} error="e.g. 10,20-30" max={60} onCommit={(v) => iface(i.id, { allowed: v || undefined })} /><Field label="Native" value={String(i.native ?? 1)} valid={(v) => /^\d+$/.test(v) && +v >= 1 && +v <= 4094} error="1–4094" max={4} onCommit={(v) => iface(i.id, { native: +v || 1 })} /></div> : <Field hideLabel label={`${i.id} VLAN`} value={String(i.vlan ?? 1)} valid={(v) => /^\d+$/.test(v) && +v >= 1 && +v <= 4094} error="1–4094" max={4} onCommit={(v) => iface(i.id, { vlan: +v || 1 })} />}</td><td><PhySel i={i} iface={iface} /></td><td><Mtu i={i} iface={iface} /></td><td><input type="checkbox" aria-label={`${i.id} isolated`} checked={!!i.isolated} onChange={(e) => iface(i.id, { isolated: e.target.checked || undefined })} /></td>{(d.snooping || d.v6?.raGuard) && <td><input type="checkbox" aria-label={`${i.id} trusted`} checked={!!i.trusted} onChange={(e) => iface(i.id, { trusted: e.target.checked || undefined })} /></td>}</tr>)}
           </tbody></table></div><Check label="DHCP snooping: server answers only from trusted ports" on={!!d.snooping} set={(on) => set({ snooping: on || undefined })} />{d.v6 && <Check label="RA Guard: router advertisements only from trusted ports" on={!!d.v6.raGuard} set={(on) => set({ v6: { ...d.v6, raGuard: on || undefined } })} />}
         </Group>}
         {d.type === 'hub' && <p className="muted">A hub has no settings. It repeats every signal on all other ports.</p>}
@@ -104,6 +105,7 @@ export function Settings({ d, net, locked, names, onChange, onRemove }: { d: Dev
     </div>
   )
 }
+const PhySel = ({ i, iface }: { i: Iface; iface: (id: string, p: Partial<Iface>) => void }) => <select aria-label={`${i.id} speed and duplex`} value={i.phy ?? 'auto'} onChange={(e) => iface(i.id, { phy: e.target.value === 'auto' ? undefined : (e.target.value as Phy) })}><option value="auto">Automatic</option><option value="100full">100 Mbit/s, full</option><option value="100half">100 Mbit/s, half</option><option value="10half">10 Mbit/s, half</option></select>
 const Mtu = ({ i, iface }: { i: Iface; iface: (id: string, p: Partial<Iface>) => void }) => <Field hideLabel label={`${i.id} MTU`} value={String(i.mtu ?? 1500)} valid={(v) => /^\d+$/.test(v) && +v >= 576 && +v <= 9216} error="576–9216" max={4} onCommit={(v) => iface(i.id, { mtu: !v || +v === 1500 ? undefined : +v })} />
 function IfaceMore({ d, i, iface, set }: { d: Device; i: Iface; iface: (id: string, p: Partial<Iface>) => void; set: (p: Partial<Device>) => void }) {
   const [vlan, setVlan] = useState(''), n = +vlan, ok = /^\d+$/.test(vlan) && n >= 2 && n <= 4094 && !d.ifaces.some((x) => x.parent === i.id && x.vlan === n)
@@ -111,7 +113,7 @@ function IfaceMore({ d, i, iface, set }: { d: Device; i: Iface; iface: (id: stri
     <details className="more"><summary>More settings</summary>
       <Field label="DHCP relay to" value={i.helper ?? ''} placeholder="none" valid={isIp} error={IP_ERR} max={15} onCommit={(v) => iface(i.id, { helper: v || undefined })} />
       <div className="row3"><Field label="VRRP address" value={i.vrrp?.ip ?? ''} placeholder="none" valid={isIp} error={IP_ERR} max={15} onCommit={(v) => iface(i.id, { vrrp: v ? { priority: 100, ...i.vrrp, ip: v } : undefined })} />{i.vrrp && <><Field label="Priority" value={String(i.vrrp.priority)} valid={(v) => /^\d+$/.test(v) && +v >= 1 && +v <= 254} error="1–254" max={3} onCommit={(v) => iface(i.id, { vrrp: { ...i.vrrp!, priority: +v || 100 } })} /><label className="field">Track<select value={i.vrrp.track ?? ''} onChange={(e) => iface(i.id, { vrrp: { ...i.vrrp!, track: e.target.value || undefined } })}><option value="">nothing</option>{d.ifaces.filter((x) => x.id !== i.id && !x.parent).map((x) => <option key={x.id}>{x.id}</option>)}</select></label></>}</div>
-      {!i.parent && <><div className="row2"><div className="field"><span className="small muted">MTU</span><Mtu i={i} iface={iface} /></div></div>
+      {!i.parent && <><div className="row2"><div className="field"><span className="small muted">MTU</span><Mtu i={i} iface={iface} /></div><div className="field"><span className="small muted">Speed and duplex</span><PhySel i={i} iface={iface} /></div></div>
         {d.ospf && <><div className="row2"><Field label="OSPF cost" value={String(i.cost ?? 1)} valid={(v) => /^\d+$/.test(v) && +v >= 1 && +v <= 65535} error="1–65535" max={5} onCommit={(v) => iface(i.id, { cost: +v || undefined })} /><Field label="OSPF area" value={String(i.area ?? 0)} valid={(v) => /^\d+$/.test(v) && +v <= 999} error="0–999" max={3} onCommit={(v) => iface(i.id, { area: +v || undefined })} /></div><Check label="Passive (no OSPF neighbours here)" on={!!i.passive} set={(passive) => iface(i.id, { passive: passive || undefined })} /></>}
         <div className="rule"><div className="field"><label>New sub-interface for VLAN<input className="mono" value={vlan} maxLength={4} placeholder="10" onChange={(e) => setVlan(e.target.value.trim())} /></label></div><button type="button" className="btn small" disabled={!ok || d.ifaces.length >= 20} onClick={() => { set({ ifaces: [...d.ifaces, subIface(d, i.id, n)] }); setVlan('') }}><Plus /> Add</button></div></>}
     </details>

@@ -1,6 +1,6 @@
 # Academy 2.0: curriculum plan
 
-Status: audit and target structure for all 21 modules. Modules 4, 8, 12, 18 and 21 are built to this plan. The other 16 modules are unchanged and follow one by one.
+Status: audit and target structure for all 21 modules. Modules 4, 5, 8, 12, 18 and 21 are built to this plan. The other 15 modules are unchanged and follow one by one.
 
 The numbers of submodules and lessons below are targets that follow from the topics. They are not quotas. If a topic turns out to need less, it gets less.
 
@@ -223,7 +223,9 @@ Actions: **keep** = structure stays, wording and examples are reviewed; **expand
 
 ### Module 5: Ethernet and MAC Addresses
 
-11 submodules, 23 lessons. Priority 2. Prerequisites: modules 2, 3.
+Built. 11 submodules, 23 lessons, 8 in-lesson practices, 3 simulator labs. Prerequisites: modules 2, 3.
+
+Done: PoE submodule, IGMP querier lesson, counters read before and after a repair, two simulator labs with speed, duplex and error counters.
 
 | # | Submodule | Action | Lessons | What changes |
 |---|---|---|---|---|
