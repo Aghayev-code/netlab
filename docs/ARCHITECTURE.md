@@ -31,11 +31,11 @@ The language is kept in the browser; the first visit follows the browser's langu
 
 The course is one ordered list of **stages** (lesson, challenge, final assessment). A stage is an ordered list of **steps** (theory, check, practice, lab, challenge, exam). Only one fact is stored: which steps a learner has passed. Everything else is derived:
 
-- A stage is unlocked if it is already complete, or if every earlier stage is complete.
+- The **reach** of a learner is the last stage in which a step has been passed. Everything up to it is open, and the next stage opens when the stage at the reach is complete. A beginner therefore goes through the course in order.
 - A step is available if every earlier step of its stage is passed.
 - Module, submodule and dashboard status are summaries of stage states.
 
-No lesson is named in the engine. Content can be inserted or reordered without a migration. Completed work stays open when something new is inserted before it. Stage and step ids are part of stored progress, so do not rename slugs after publication.
+No lesson is named in the engine. Content can be inserted or reordered without a migration. If something new is inserted before the reach, it is open at once and counts as not yet done, but it locks nothing behind it. A new step in a finished lesson makes this lesson incomplete again, so add new material as new lessons. Stage and step ids are part of stored progress, so do not rename slugs after publication.
 
 ## Assessment
 

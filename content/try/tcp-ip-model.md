@@ -113,3 +113,120 @@ Start recording, then run `tracert -d 9.9.9.9` in PowerShell and stop.
 > Get-NetIPConfiguration; Test-NetConnection 9.9.9.9; Resolve-DnsName example.com
 > Stop-Transcript
 ! report.txt now holds commands, results and times. Attach it to the ticket instead of a photo of the screen.
+
+== tcp-segment/header-in-detail 4 | wireshark:tcp-stories | Full segments and long headers
+> tcp.len == 1448
+= 6
+> tcp.hdr_len > 20
+= 12
+! Every full segment of the download carries 1448 bytes. Open some of the twelve long headers: in eight of them the extra bytes are agreements made while opening the connection, in the other four they report a gap.
+
+== tcp-segment/options 3 | wireshark:tcp-stories | Options only in the SYN
+> tcp.options.wscale
+= 4
+> tcp.options.wscale and tcp.flags.syn == 0
+= 0
+> frame.number == 3
+= 1
+! Packet 3 shows *Window: 502* and below it *Calculated window size: 64256*. Wireshark has remembered the factor 128 from the SYN. Without packets 1 and 2 it could not calculate this.
+
+== tcp-connection/broken-connections 2 | wireshark:tcp-stories | One dies loudly, one silently
+> tcp.flags.reset == 1
+= 1
+> tcp.stream == 3 and tcp.analysis.retransmission
+= 5
+! The first connection is broken off, and the program learns of it at once. In the second, five repetitions remain unanswered after an hour of silence, and nobody says a word.
+
+== tcp-connection/broken-connections 4 | powershell | How old are your connections?
+> Get-NetTCPConnection -State Established | Sort-Object CreationTime | Select-Object -First 5 CreationTime, RemoteAddress, RemotePort, OwningProcess
+! The oldest ones have often been quiet for a long time. They survive only if the program sends a sign of life now and then. Look up the program with `Get-Process -Id`.
+
+== tcp-reliability/retransmission 2 | powershell | Calculate the timer
+> $srtt = 100; $var = 50
+> foreach ($r in 140, 100, 100) { $var = 0.75 * $var + 0.25 * [math]::Abs($srtt - $r); $srtt = 0.875 * $srtt + 0.125 * $r; [math]::Round($srtt + 4 * $var) }
+= 295
+= 252
+= 219
+! After one restless measurement the timer calms down again, step by step. Insert 500 as the last value and watch how strongly a single outlier acts.
+
+== tcp-reliability/retransmission 4 | wireshark:tcp-stories | One gap, four complaints, one repetition
+> tcp.analysis.duplicate_ack
+= 4
+> tcp.options.sack_le
+= 4
+> tcp.stream == 0 and tcp.analysis.retransmission
+= 1
+! Open packet 15 and look at the SACK option: left edge 2897, right edge 8689. The acknowledgement number is still 1449. Exactly the piece between 1449 and 2897 is missing.
+
+== tcp-reliability/windows 3 | wireshark:tcp-stories | The receiver says stop
+> tcp.analysis.zero_window
+= 3
+> tcp.analysis.window_update
+= 1
+! The PC reports window 0 three times, and about one second later it has room again. Wireshark labels the sender’s probes *Keep-Alive*, because they look exactly the same from outside.
+
+== tcp-congestion/slow-start 4 | powershell | How many round trips does a file need?
+> $segments = [math]::Ceiling(1MB / 1460); $window = 10; $trips = 0
+> while ($segments -gt 0) { $segments -= $window; $window *= 2; $trips++ }
+> "$trips round trips"
+= 7 round trips
+! This holds without loss and with a receive window that is large enough. With 20 ms per round trip that is 0.14 seconds, with 200 ms it is 1.4 seconds, on the same line.
+
+== tcp-congestion/modern-congestion 3 | powershell | Which method does your Windows use?
+> Get-NetTCPSetting | Format-Table SettingName, CongestionProvider, InitialCongestionWindow
+! On current Windows versions you usually see CUBIC for connections to the Internet. This applies only to what *you* send. For a download, the setting of the server counts.
+
+== tcp-congestion/modern-congestion 4 | powershell | Is your queue too long?
+> ping -n 30 9.9.9.9
+! Start a large upload to your own cloud storage after ten answers, and stop it after twenty. If the time rises from perhaps 15 ms to several hundred, you have found bufferbloat in your own line.
+
+== modern-transport/head-of-line 1 | powershell | How many connections per server?
+> Get-NetTCPConnection -RemotePort 443 -State Established | Group-Object RemoteAddress | Sort-Object Count -Descending | Select-Object -First 5 Count, Name
+! Open a page with many pictures first. With HTTP/2 a single connection per server is often enough. If a server is missing entirely although its page is open, the page probably came over UDP.
+
+== modern-transport/quic-http3 4 | powershell | Does the server offer HTTP/3?
+> (Invoke-WebRequest https://www.cloudflare.com -UseBasicParsing).Headers['Alt-Svc']
+! If the answer contains `h3`, the server offers HTTP/3 on the port behind it. `ma` is the number of seconds for which the browser may remember this. If nothing appears, the server does not announce it in this way.
+
+== modern-transport/quic-http3 5 | wireshark | Find QUIC on your own line
+Start recording, open a large video platform in the browser, and stop after ten seconds.
+> quic
+> tcp.port == 443
+! Compare how many packets remain with each filter. In the first QUIC packets Wireshark can still show the server name. After that it says only *Protected Payload*.
+
+== packet-reading/decode-bytes 2 | powershell | Two bytes become a port
+> $b = '01 bb' -split ' ' | ForEach-Object { [Convert]::ToInt32($_, 16) }
+> $b[0] * 256 + $b[1]
+= 443
+! Insert `00 35`, `0d 3d` or `1f 90` and say beforehand which service it could be. The larger half always comes first.
+
+== packet-reading/decode-bytes 3 | wireshark:tcp-stories | Filter by raw bytes
+> frame[12:2] == 08:00
+= 50
+> ip[9] == 06
+= 50
+> tcp[13] == 02
+= 4
+! You have just built a filter without using a single field name. All fifty packets are IPv4 with TCP, and four of them open a connection.
+
+== packet-reading/follow-conversation 1 | wireshark:tcp-stories | Fifty packets, four conversations
+Open **Statistics › Conversations › TCP** first.
+> tcp.stream == 0
+= 17
+> tcp.stream == 1
+= 14
+> tcp.stream == 2
+= 6
+> tcp.stream == 3
+= 13
+! Nothing is left over: 17 + 14 + 6 + 13 = 50. From now on you read four short stories instead of one long list.
+
+== tcpip-troubleshooting/reading-failures 3 | powershell | Quick no, slow silence
+> (Measure-Command { Test-NetConnection 127.0.0.1 -Port 9 }).TotalSeconds
+> (Measure-Command { Test-NetConnection 192.0.2.1 -Port 443 }).TotalSeconds
+! 192.0.2.1 is a documentation address that nobody uses. Your own computer refuses after a moment; Windows asks a few more times before it believes the refusal. The other attempt takes much longer: nobody answers there.
+
+== tcpip-troubleshooting/layer-method 3 | powershell | Ask without sending anything
+> Find-NetRoute -RemoteIPAddress 9.9.9.9 | Select-Object -Last 1 NextHop, InterfaceAlias
+> Find-NetRoute -RemoteIPAddress 127.0.0.1 | Select-Object -Last 1 NextHop, InterfaceAlias
+! Windows tells you which way it would take. With a VPN switched on, the answer often changes, and this explains many a “strange” fault.

@@ -36,6 +36,7 @@ const TYPED: Record<string, Read[]> = {
   'wrong-mask': [['arp.dst.proto_ipv4 == 192.168.50.140', 'arp.src.proto_ipv4', uniq], ['ip.dst == 192.168.50.127', 'ip.dst', uniq]],
   'root-change': [['stp', 'stp.root.prio', (l) => +l.at(-1)!], ['stp.root.prio == 4096 or stp.root.prio == 0', 'frame.number', (l) => l[0]], ['stp', 'stp.hello', uniq]],
   'three-answers': [['tcp.flags.reset == 1', 'tcp.srcport', uniq], ['ip.dst == 203.0.113.9 and tcp.flags.syn == 1', 'frame.number', count], ['tcp.flags.syn == 1 and tcp.flags.ack == 0', 'tcp.options.mss_val', uniq]],
+  'tcp-stories': [['tcp.analysis.duplicate_ack', 'tcp.ack', uniq], ['tcp.analysis.window_update', 'frame.number', uniq], ['tcp.flags.reset == 1', 'tcp.srcport', uniq], ['tcp.stream == 3 and tcp.analysis.retransmission', 'frame.number', count]],
   'stuck-upload': [['tcp.analysis.retransmission', 'frame.number', count]],
   trunk: [['ip.src == 10.0.10.15', 'vlan.id', (l) => l[0]], ['frame.number == 15', 'vlan.id', (l) => l[0].split(',')[1]]],
   wifi: [['wlan.fc.type_subtype == 8', 'wlan.ssid,wlan.ds.current_channel', (l) => uniq(l.filter((x) => x.startsWith('<MISSING>')).map((x) => x.split(',')[1]))], ['wlan.fc.type_subtype == 12', 'frame.number', count]],
@@ -43,10 +44,10 @@ const TYPED: Record<string, Read[]> = {
 const tshark = (cap: string, ...args: string[]) => { const f = join(dir, `${cap}.pcap`); writeFileSync(f, fieldPcap(cap)); return execFileSync('tshark', ['-r', f, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').filter(Boolean) }
 
 describe('labs with real tools', () => {
-  it('every module has one Wireshark lab with a ready capture and two labs with other tools', () => {
+  it('every module has a Wireshark lab with a ready capture and two labs with other tools', () => {
     for (const m of course.modules) {
       const own = labs.filter((f) => f.module === m.id), caps = own.filter((f) => f.capture)
-      expect(own.length, m.id).toBeGreaterThanOrEqual(3); expect(caps.length, m.id).toBe(1); expect(caps[0].tools).toContain('wireshark')
+      expect(own.length, m.id).toBeGreaterThanOrEqual(3); expect(caps.length, m.id).toBeGreaterThanOrEqual(1); for (const c of caps) expect(c.tools, c.id).toContain('wireshark')
       expect(own.filter((f) => f.tools.some((t) => t !== 'wireshark')).length, m.id).toBeGreaterThanOrEqual(2)
     }
     expect(labs.map((f) => f.capture).filter(Boolean).sort()).toEqual(Object.keys(FIELD_CAPTURES).sort())
@@ -81,6 +82,6 @@ describe('plain words', () => {
       expect(sec.plain, `${s.id}: ${sec.title}`).toBeDefined(); expect(sec.plain!.simple.length, `${s.id}: ${sec.title}`).toBeGreaterThan(24); expect(sec.plain!.example.length, `${s.id}: ${sec.title}`).toBeGreaterThan(24)
       expect(seen.has(sec.plain!.example), `repeated: ${sec.plain!.example}`).toBe(false); seen.add(sec.plain!.example); n++
     }
-    expect(n).toBe(1366)
+    expect(n).toBe(1422)
   })
 })

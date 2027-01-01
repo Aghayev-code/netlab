@@ -5,6 +5,7 @@ import { SEQUENCES } from '../../../shared/protocols.ts'
 import { isHost } from '../../../shared/sim/build.ts'
 import { Net } from '../../../shared/sim/engine.ts'
 import type { OpResult } from '../../../shared/sim/types.ts'
+import { tr } from '../i18n/index.ts'
 import { Terminal } from '../sim/Terminal.tsx'
 import { TopologyView } from '../sim/TopologyView.tsx'
 import { MacTable, macRows, TraceControls, TraceLog, usePlayer, type MacRow } from '../sim/Trace.tsx'
@@ -64,7 +65,7 @@ export function Seq({ opts }: { opts: Opts }) {
         {s.options.map((x) => <label key={x.id}>{x.label}<select value={values[x.id]} onChange={(e) => { setO({ ...o, [x.id]: e.target.value }); setAt(0) }}>{x.values.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>)}
       </div>
       <div className="topo-scroll"><svg className="seq" viewBox={`0 0 800 ${h}`} role="img" aria-label={`${s.title}, step ${i + 1} of ${steps.length}: ${cur.label}`}>
-        {s.actors.map((a, k) => { const [first, ...rest] = a.split(' '); return <g key={k}><line className="life" x1={x(k)} x2={x(k)} y1={46} y2={h} /><text className="actor" x={x(k)} y={18} textAnchor="middle">{first}</text><text className="actor sub" x={x(k)} y={35} textAnchor="middle">{rest.join(' ')}</text></g> })}
+        {s.actors.map((a, k) => { const [first, ...rest] = (tr(a) ?? a).split(' '); return <g key={k}><line className="life" x1={x(k)} x2={x(k)} y1={46} y2={h} /><text className="actor" x={x(k)} y={18} textAnchor="middle">{first}</text><text className="actor sub" x={x(k)} y={35} textAnchor="middle">{rest.join(' ')}</text></g> })}
         {steps.map((st, k) => {
           const y = 78 + k * rowH, a = x(st.from), b = x(st.to), dir = Math.sign(b - a), end = st.lost ? a + (b - a) * 0.6 : b - dir * 4
           return (

@@ -1,6 +1,6 @@
 # Curriculum
 
-21 modules with ten submodules each, all published. Every submodule has two lessons and a challenge; every module ends with a final assessment.
+21 modules with 215 submodules, all published. Every submodule has at least two lessons and ends with a challenge; every module ends with a final assessment. The number of submodules follows from the topic: module 4 has 15, the others have ten at present. What comes next is in [ACADEMY_2.0_CURRICULUM_PLAN.md](ACADEMY_2.0_CURRICULUM_PLAN.md).
 
 ## 1. Networking Fundamentals
 
@@ -56,11 +56,16 @@ The protocols the Internet really runs on, from ARP to HTTP, down to the header 
 3. **The Internet Layer: IPv4**: The IPv4 header · Private, public and special addresses · Challenge: header forensics
 4. **Local or Remote: The Host’s Decision**: The mask and the AND operation · The host’s routing table · Challenge: three networks, two routers
 5. **ICMP: The Network Reports Back**: Message types and their meaning · How traceroute works · Challenge: where is it broken?
-6. **TCP: Opening and Closing**: The three-way handshake · Ending connections and states · Challenge: three failed connections
-7. **TCP: Reliable and Fair**: Sequence numbers and acknowledgements · Windows and congestion control · Challenge: the slow transfer
-8. **UDP, Ports and Sockets**: UDP in detail · Port ranges, sockets and listening services · Challenge: audit a server
-9. **Application Services: DNS and DHCP at Work**: How a name becomes an address · How a host gets its configuration · Challenge: everyone has 169.254
-10. **End to End: The Whole Journey**: What happens when you open a web page? · Test like a professional · Challenge: from bare metal to web page
+6. **UDP, Ports and Sockets**: UDP in detail · Port ranges, sockets and listening services · Challenge: audit a server
+7. **The TCP Segment**: The TCP header, field by field · Options: what both sides agree on · Challenge: read the small print
+8. **TCP: Opening and Closing**: The three-way handshake · Ending connections and states · Resets, timeouts and half-open connections · Challenge: three failed connections
+9. **TCP: Reliability and Flow Control**: Sequence numbers and acknowledgements · When to repeat: timers, duplicates, SACK · The receive window and the full line · Challenge: the slow transfer
+10. **Congestion Control**: Slow start and careful probing · CUBIC, BBR and full queues · Challenge: who is braking?
+11. **Application Services: DNS and DHCP at Work**: How a name becomes an address · How a host gets its configuration · Challenge: everyone has 169.254
+12. **QUIC: a Modern Transport**: One connection, many files · QUIC and HTTP/3 · Challenge: TCP or QUIC?
+13. **Reading Packets**: A packet by hand · From packets to a story · Challenge: packet C
+14. **Troubleshooting with TCP/IP**: Refused, reset, silent, unreachable · From symptom to layer · Challenge: four tickets, one morning
+15. **End to End: The Whole Journey**: What happens when you open a web page? · Test like a professional · Challenge: from bare metal to web page
 
 ## 5. Ethernet & MAC Addressing
 

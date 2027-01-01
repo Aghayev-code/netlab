@@ -15,6 +15,11 @@ class Field extends Wire {
   ping(a: Host, b: Host, seq: number, ms = 1, rtt = 0.5) { return this.echo(a, b, false, seq, ms).echo(b, a, true, seq, rtt) }
   /** Runs `f`, then inserts an 802.1Q tag into every frame it produced. */
   tagged(vlan: number, f: () => void) { const n = this.frames.length; f(); for (const x of this.frames.slice(n)) { x.data = cat(x.data.slice(0, 12), [0x81, 0], w(vlan), x.data.slice(12)); x.len = x.data.length } return this }
+  /** A TCP segment with options, for both the handshake and selective acknowledgements. */
+  seg(a: Host, sp: number, b: Host, dp: number, fl: number, seq: number, ack: number, ms: number, o: { opt?: number[]; data?: Uint8Array; win?: number } = {}) {
+    const opt = o.opt ?? [], t = cat(w(sp), w(dp), d(seq >>> 0), d(ack >>> 0), [(5 + opt.length / 4) << 4, fl], w(o.win ?? 502), [0, 0, 0, 0], opt, o.data ?? []); t.set(w(sum(cat(ip(a.ip), ip(b.ip), [0, 6], w(t.length), t))), 16)
+    return this.ipx(a, b, 6, t, ms)
+  }
   icmp6(sm: string, dm: string, src: number[], dst: number[], body: Uint8Array, ms: number, hop = 255) {
     const b = body.slice(); b.set(w(sum(cat(src, dst, d(b.length), [0, 0, 0, 58], b))), 2)
     return this.raw(cat(mac(dm), mac(sm), [0x86, 0xdd, 0x60, 0, 0, 0], w(b.length), [58, hop], src, dst, b), ms)
@@ -51,6 +56,29 @@ function handshake() {
   new Conn(x, PC, 51020, a, 443, 30).open(0).up(hello('shop.example.test')).down(serverHello(), 1).up(appData(180)).down(appData(1200), 12).close()
   x.at(2); new Conn(x, PC, 51021, a, 8080, 30).refuse()
   for (const t of [4, 5, 7, 11]) { x.at(t); new Conn(x, PC, 51022, silent, 443, 0).syn(0) }
+  return x
+}
+/** Four connections, four stories: a lost segment, a receiver that cannot keep up, a crash, and a connection that a firewall has forgotten. */
+function tcpStories() {
+  const x = new Field(), W = { ...host('198.51.100.25'), mac: GW.mac }, A = { ...host('198.51.100.40'), mac: GW.mac }, syn = (scale: number, mss = 1460) => [2, 4, ...w(mss), 1, 1, 4, 2, 1, 3, 3, scale], sack = (l: number, r: number) => [1, 1, 5, 10, ...d(l), ...d(r)]
+  // stream 0: segment 2 of 6 is missing, three duplicate ACKs with SACK, fast retransmission
+  let c = 0x21000000, s = 0x51000000; const L = 1448, head = `HTTP/1.1 200 OK\r\nServer: demo\r\nContent-Type: text/csv\r\nContent-Length: 8609\r\n\r\n`, file = cat(enc(head), fill(L * 6 - head.length))
+  x.seg(PC, 51400, W, 80, 2, c, 0, 0, { opt: syn(7), win: 64240 }).seg(W, 80, PC, 51400, 18, s, c + 1, 40, { opt: syn(7), win: 65160 }).seg(PC, 51400, W, 80, 16, ++c, ++s, 0.1)
+  const q = get('files.example.test', '/readings.csv'); x.seg(PC, 51400, W, 80, 24, c, s, 0.3, { data: q }).seg(W, 80, PC, 51400, 16, s, c + q.length, 40, { win: 509 }); c += q.length
+  const part = (i: number, ms: number) => x.seg(W, 80, PC, 51400, i === 6 ? 24 : 16, s + (i - 1) * L, c, ms, { data: file.slice((i - 1) * L, i * L), win: 509 }), ack = (n: number, opt?: number[]) => x.seg(PC, 51400, W, 80, 16, c, s + n * L, 0.1, { opt })
+  part(1, 5); ack(1); part(3, 0.4); ack(1, sack(s + 2 * L, s + 3 * L)); part(4, 0.2); ack(1, sack(s + 2 * L, s + 4 * L)); part(5, 0.2); ack(1, sack(s + 2 * L, s + 5 * L)); part(6, 0.2); ack(1, sack(s + 2 * L, s + 6 * L)); part(2, 41.2); ack(6)
+  // stream 1: the PC reads slowly; window falls to zero, probe, window update
+  x.at(3); c = 0x22000000; s = 0x52000000
+  x.seg(PC, 51401, SRV, 8000, 2, c, 0, 0, { opt: syn(0), win: 4380 }).seg(SRV, 8000, PC, 51401, 18, s, c + 1, 0.4, { opt: syn(7), win: 64240 }).seg(PC, 51401, SRV, 8000, 16, ++c, ++s, 0.1, { win: 4380 })
+  for (let i = 0; i < 3; i++) x.seg(SRV, 8000, PC, 51401, i === 2 ? 24 : 16, s + i * 1460, c, i ? 0.1 : 1, { data: fill(1460) })
+  s += 4380; x.seg(PC, 51401, SRV, 8000, 16, c, s, 0.2, { win: 0 })
+  for (const t of [220, 440]) x.seg(SRV, 8000, PC, 51401, 16, s - 1, c, t, { win: 502 }).seg(PC, 51401, SRV, 8000, 16, c, s, 0.1, { win: 0 })
+  x.seg(PC, 51401, SRV, 8000, 16, c, s, 380, { win: 4380 }).seg(SRV, 8000, PC, 51401, 24, s, c, 0.3, { data: fill(900) }).seg(PC, 51401, SRV, 8000, 16, c, s + 900, 0.2, { win: 3480 })
+  // stream 2: accepted, asked, reset
+  x.at(8); const r = new Conn(x, PC, 51402, W, 8081, 40).open(0).up(get('orders.example.test', '/list')); x.tcp(W, 8081, PC, 51402, 20, r.s, r.c, null, 310, 0)
+  // stream 3: quiet for an hour, then no answer any more
+  x.at(20); const k = new Conn(x, PC, 51403, A, 4700, 25).open(0).up(enc('SELECT 1;')).down(enc('1 row'), 2); let pause = 0.3
+  x.at(3620); x.tcp(PC, 51403, A, 4700, 24, k.c, k.s, enc('SELECT name FROM parts;'), 0); for (let i = 0; i < 5; i++) { x.now += pause; x.tcp(PC, 51403, A, 4700, 24, k.c, k.s, enc('SELECT name FROM parts;'), 0); pause *= 2 }
   return x
 }
 function ethernetMix() {
@@ -191,7 +219,7 @@ function overlay() {
   return x
 }
 export const FIELD_CAPTURES: Record<string, { module: string; make: () => Field }> = {
-  'first-look': { module: 'networking-fundamentals', make: firstLook }, 'hub-or-switch': { module: 'network-devices', make: hubSwitch }, 'five-stacks': { module: 'osi-model', make: stacks }, 'three-answers': { module: 'tcp-ip-model', make: handshake },
+  'first-look': { module: 'networking-fundamentals', make: firstLook }, 'hub-or-switch': { module: 'network-devices', make: hubSwitch }, 'five-stacks': { module: 'osi-model', make: stacks }, 'three-answers': { module: 'tcp-ip-model', make: handshake }, 'tcp-stories': { module: 'tcp-ip-model', make: tcpStories },
   'ethernet-mix': { module: 'ethernet-mac', make: ethernetMix }, 'fragments': { module: 'ipv4-addressing', make: fragments }, 'wrong-mask': { module: 'subnetting', make: wrongMask }, 'ipv6-join': { module: 'ipv6-addressing', make: ipv6Join },
   'root-change': { module: 'switching', make: rootChange }, 'trunk': { module: 'vlans-trunking', make: trunk }, 'two-networks': { module: 'routing-fundamentals', make: twoNetworks }, 'ospf-hello': { module: 'routing-protocols', make: ospf },
   'two-servers': { module: 'dhcp', make: twoServers }, 'dns-mix': { module: 'dns', make: dnsMix }, 'inside-outside': { module: 'nat-pat', make: insideOutside }, 'mail': { module: 'network-services', make: mail }, 'wifi': { module: 'wireless-networking', make: wifi },

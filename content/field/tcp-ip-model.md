@@ -85,3 +85,94 @@ You are both client and server, and you watch the connection between them.
 - Because port 8000 is blocked otherwise
 - So that Wireshark can record it
 = Without it, everyone in the same network could open the folder.
+
+%% tcp-stories | Wireshark: four connections, four stories | 30 | wireshark | tcp-stories
+Four connections of the same PC. In each one something goes differently. Find out what, and who is responsible. Work with one connection at a time.
+@steps
+1. Open **Statistics › Conversations › TCP**. Four lines, four ports. Note the number of packets and the duration of each.
+2. Filter for `tcp.stream == 0`. Find the first *Dup ACK* and compare its acknowledgement number with the sequence number of the repetition a little later.
+3. Stay there and choose **Statistics › TCP Stream Graphs › Time Sequence (Stevens)** for a packet from the server. Find the gap, and the point that comes too late.
+4. Filter for `tcp.stream == 1`. Look at the column *Info* and at the field *Calculated window size*. Who is braking here?
+5. Filter for `tcp.stream == 2`. The handshake succeeds. How does the connection end, and how long after the request?
+6. Filter for `tcp.stream == 3` and set **View › Time Display Format › Seconds Since Previous Displayed Packet**. Look at the long pause and at the times after it.
+7. Write one sentence for each connection: observed, suspected, next test.
+@plain Four connections can all be “slow” or “broken”, and each time for a different reason. || Four guests complain about the restaurant: one plate was dropped, one guest eats slowly, one was thrown out, and one fell asleep over the soup.
+@quiz
+?input First connection: which acknowledgement number does the PC repeat until the gap is closed?
++ 1449
+= Bytes 1449 to 2896 are missing. The SACK option at the same time reports what has already arrived behind them.
+?input Second connection: in which packet does the PC report that it has room again? Give the number.
++ 29
+= Packet 29 is the *Window Update*. Before it the PC reported window 0 three times: its own program was not reading.
+?input Which server port breaks off the connection although the handshake succeeded?
++ 8081
+= The RST comes 310 ms after the confirmation of the request. Port and network work; the next look goes to the log of the service.
+?input Fourth connection: how often does the PC repeat its data without getting an answer?
++ 5
+= After 0.3, 0.6, 1.2, 2.4 and 4.8 seconds. The doubling shows the exponential backoff.
+? Fourth connection: which explanation fits best?
++ A device on the way has forgotten the connection after an hour of silence
+- The password was wrong :: Then an answer would arrive.
+- The receiver is overloaded and reports window 0 :: No report of any kind arrives.
+- The PC has no address
+= This is a suspicion, not an observation. The next test is a capture at the server: do the repetitions arrive there?
+?match Who is responsible for the delay or the end?
++ Connection to port 80 -> One packet was lost on the way
++ Connection to port 8000 -> The PC’s own program reads too slowly
++ Connection to port 8081 -> The server breaks off
++ Connection to port 4700 -> The answers stop after a long pause
+= Network, client, server and something in between: four places in a single file.
+
+%% slow-reader | Python: a receiver that does not read | 25 | python, wireshark
+Build a receiver that falls asleep, and watch TCP protect it. Everything stays on your own computer.
+@steps
+1. Save this as `slow_server.py`:
+
+```
+import socket, time
+s = socket.create_server(("127.0.0.1", 9000))
+c, who = s.accept()
+print("connected:", who, "- not reading for 15 seconds")
+time.sleep(15)
+total = 0
+while data := c.recv(65536):
+    total += len(data)
+print("received:", total, "bytes")
+```
+
+2. Save this as `fast_client.py`:
+
+```
+import socket, time
+c = socket.create_connection(("127.0.0.1", 9000))
+start = time.time()
+c.sendall(b"x" * 20_000_000)
+print("handed over after", round(time.time() - start, 1), "seconds")
+```
+
+3. In Wireshark choose the loopback interface, as in the previous lab, and start recording with the filter `tcp.port == 9000`.
+4. Start `python slow_server.py` in one window and `python fast_client.py` in a second one (on macOS and Linux `python3`).
+5. During the 15 seconds, look for *TCP ZeroWindow*. Who sends it, and what does the other side do in the meantime?
+6. Wait for the end. The server must have received exactly 20,000,000 bytes, and the client reports about 15 seconds on Linux. On other systems the number may differ, as their buffers are managed differently.
+7. Change `time.sleep(15)` to `time.sleep(0)` and repeat. Compare the time.
+8. If “address already in use” appears, wait a minute or change 9000 to 9001 in both files.
+@plain The sender is fast, but it may only send as much as the receiver has room for. Nothing is lost, it just takes longer. || You fill water into a funnel whose tap is closed. First the funnel fills up, then you have to wait, however large your jug is.
+@quiz
+? Who sends the message with window 0?
++ The receiver, whose buffer is full
+- The sender, as it has no more data :: It still has millions of bytes to send.
+- Wireshark
+- The router
+= The window always speaks about the sender’s own receive buffer, and here this is the server.
+? The client has finished with `sendall`. What does this prove?
++ The operating system has accepted the data; not that the other program has read them
+- The server program has processed all the data :: It may still be asleep.
+- The data are on the hard disk of the server
+- The connection is closed
+= Between the two programs there are two buffers. If you need certainty, the application has to confirm it.
+? In real life you see many window-0 messages from a backup server. Where do you start?
++ At the backup server: disk, processor, the program that receives
+- At the provider’s line
+- At the DNS server
+- At the cable of the sender
+= The network delivers faster than the server can write.

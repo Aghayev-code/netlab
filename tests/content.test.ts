@@ -14,12 +14,12 @@ import { subnetInfo, parseIp } from '../shared/ip.ts'
 import type { Fig } from '../shared/api.ts'
 
 const course = loadCourse(join(import.meta.dirname, '../content'))
-const FIGS = ['topologies', 'signal', 'bits', 'subnet', 'transfer', 'packets', 'delivery', 'encapsulation', 'osi', 'header', 'seq', 'flow', 'terminal', 'capture', 'split', 'vlsm', 'drill', 'ipv6', 'wildcard', 'channels', 'zone', 'link', 'airtime', 'rules', 'import', 'load', 'counter', 'qos', 'fabric', 'flowtable']
+const FIGS = ['topologies', 'signal', 'bits', 'subnet', 'transfer', 'packets', 'delivery', 'encapsulation', 'osi', 'header', 'seq', 'flow', 'terminal', 'capture', 'split', 'vlsm', 'drill', 'ipv6', 'wildcard', 'channels', 'zone', 'link', 'airtime', 'rules', 'import', 'load', 'counter', 'qos', 'fabric', 'flowtable', 'cwnd', 'bytes']
 
 describe('curriculum', () => {
-  it('has 21 modules with 10 submodules each and at least 2 lessons per submodule', () => {
+  it('has 21 modules; each has as many submodules as its subject needs, each with at least 2 lessons', () => {
     expect(course.modules.map((m) => m.num)).toEqual(Array.from({ length: 21 }, (_, i) => i + 1))
-    for (const m of course.modules) { expect(m.subs, m.id).toHaveLength(10); for (const s of m.subs) expect(s.outline?.lessons.length ?? s.stages.filter((x) => x.kind === 'lesson').length, `${m.id}/${s.id}`).toBeGreaterThanOrEqual(2) }
+    for (const m of course.modules) { expect(m.subs.length, m.id).toBeGreaterThanOrEqual(6); expect(m.subs.length, m.id).toBeLessThanOrEqual(24); expect(new Set(m.subs.map((s) => s.id)).size, m.id).toBe(m.subs.length); for (const s of m.subs) expect(s.outline?.lessons.length ?? s.stages.filter((x) => x.kind === 'lesson').length, `${m.id}/${s.id}`).toBeGreaterThanOrEqual(2) }
   })
   it('published modules come without gaps, with substantial theory and an example in every lesson', () => {
     const ready = course.modules.filter((m) => m.ready).map((m) => m.num); expect(ready.length).toBeGreaterThanOrEqual(4); expect(ready).toEqual(ready.map((_, i) => i + 1))

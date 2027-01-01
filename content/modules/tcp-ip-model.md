@@ -157,6 +157,14 @@ C:\> arp -a
 ```
 
 Entries expire after seconds to minutes on hosts; Cisco routers keep them for four hours by default. If a device gets a new adapter, others may still use the old mapping for a while. To avoid this, devices announce themselves by **gratuitous ARP** at start-up. The same message helps to detect address conflicts and is used when a standby router takes over.
+### When nobody answers
+If the neighbour is off or the address is not in use, the question simply remains unanswered. The system repeats it a few times, usually about one second apart, and then gives up. During this time the packet waits in the computer; it has never been on the line.
+
+- Linux shows the state with `ip neigh`: `INCOMPLETE` while it is asking, `FAILED` after giving up, `REACHABLE` or `STALE` for known neighbours.
+- Windows shows it with `Get-NetNeighbor`: `Incomplete` or `Unreachable`.
+- `ping` then reports “Destination host unreachable”, and the sender of this message is **your own computer**.
+
+This is valuable: a failed entry for the *gateway* means that the fault is on your own link, not on the Internet. Typical causes are a wrong VLAN, a wrong mask, a cable, or a gateway address with a typing error.
 @example The exchanged server
 A server’s network card is replaced. IP address the same, everything tested, but *one* router in the network cannot reach it; all others can. In the ARP cache of this router the old MAC address is still listed, for up to four hours. `clear arp-cache` on the router, or a gratuitous ARP from the server, solves it at once.
 @check
@@ -713,296 +721,6 @@ Reference: a working route from PC to WEB goes through R1 (192.168.1.1), R2 (203
 + 4
 = Three routers and the target.
 
-%% tcp-connection | TCP: Opening and Closing | Three packets to start, four to finish.
-== three-way-handshake | The three-way handshake | 13
-@goals
-- Describe SYN, SYN-ACK and ACK with sequence numbers
-- Explain why three steps are necessary
-- Distinguish open, closed and filtered ports by the reaction
-@terms
-- SYN: flag for synchronising the sequence numbers
-- ISN: initial sequence number, chosen unpredictably
-- RST: flag for immediately rejecting or breaking off a connection
-- Port states: open (SYN-ACK), closed (RST), filtered (no answer)
-@theory
-### Three steps
-::seq id=handshake | Step through the sequence. Then switch the port to “Closed” and to “Blocked by a firewall”.
-
-1. **SYN**: “I would like to connect. My numbering starts at 1000.”
-2. **SYN, ACK**: “Agreed, I next expect 1001. My numbering starts at 5000.”
-3. **ACK**: “I next expect 5001.”
-
-Why not two? Both sides must know that their *own* start number has arrived. After step 2 the client knows it. The server only learns it with step 3.
-
-The start numbers are random. If they were predictable, an attacker could inject packets into foreign connections.
-### Three answers to a SYN
-| Reaction | State | What the user sees |
-|---|---|---|
-| SYN, ACK | Open | Connection |
-| RST, ACK | Closed: host is there, service is not | “Connection refused”, at once |
-| Nothing | Filtered or host unreachable | “Timed out”, after a long wait |
-
-The **speed** of the failure is itself a clue: at once = somebody answered; after 20 seconds = nobody did.
-### Half open
-After step 2 the server keeps memory for the connection. An attacker can send masses of SYN packets with forged sources and never answer: a **SYN flood**. Servers defend themselves with *SYN cookies*: they store nothing, but hide the necessary information in their own sequence number.
-@example A fault solved by listening
-On the phone: “The program says no connection.” – “Does the message come at once or after a while?” – “At once.” – “Then the server is running, but the service isn’t. I’ll restart it.” One question replaced twenty minutes. Had the answer been “after half a minute”, the next look would have gone to firewall and routing.
-@check
-? What does the server send if a port is closed?
-+ RST
-- SYN, ACK :: This is the answer of an open port.
-- FIN
-- Nothing at all :: Silence suggests a filter or an unreachable host.
-= The reset tells the client immediately that nobody is listening.
-?input The client sends SYN with Seq = 7000. Which acknowledgement number does the SYN-ACK contain?
-+ 7001
-= The SYN consumes one sequence number: 7000 + 1.
-? Why are initial sequence numbers random?
-+ So that outsiders cannot guess them and inject packets
-- To save bandwidth
-- So that each connection has a different speed
-- Because the server assigns them
-= Predictable numbers would have made hijacking connections easier.
-@practice Find the handshake in the capture | capture id=web
-Useful filters: `tcp.flags.syn == 1`, `tcp.port == 80`, `http`.
-?input How many packets have the SYN flag set?
-+ 2
-= The SYN of the client and the SYN-ACK of the server.
-?input Which source port does the PC use for the connection?
-+ 51000
-= A temporary port, visible in the TCP header.
-? How long did the handshake take from SYN to SYN-ACK, and what does it measure?
-+ About 24 ms, one round trip to the server
-- About 24 ms, the loading time of the page
-- 0.1 ms, the delay of the switch
-- 18 ms, the DNS query
-= The gap between SYN and SYN-ACK is a good approximation of the RTT.
-
-== teardown | Ending connections and states | 11
-@goals
-- Describe the orderly termination of a connection with FIN
-- Explain the difference between FIN and RST
-- Interpret TCP states in the output of ss or netstat
-@terms
-- FIN: “I have nothing more to send”
-- Half-closed: one direction is ended, the other still open
-- TIME-WAIT: waiting time of the side that closed first
-- CLOSE-WAIT: the other side has closed, the own application has not yet
-@theory
-### Two directions, two farewells
-A TCP connection consists of two independent streams. Each side ends its own with **FIN** and receives an **ACK** for it. That makes four steps, often combined to three (`FIN, ACK` together).
-
-::seq id=handshake | Choose “Opening and closing” and pay attention to the states.
-
-**RST**, by contrast, is hanging up without a goodbye: the connection is over immediately, data on the way are lost. It is sent by programs that crash, by hosts that do not know the connection, and by some firewalls.
-### Why TIME-WAIT?
-Whoever closes first waits one to four minutes afterwards, depending on the system. Two reasons: the last ACK may have been lost and must be repeated. And delayed packets of the old connection must not end up in a new one with the same ports.
-### States as a diagnostic tool
-| State | Meaning | Many of them suggest |
-|---|---|---|
-| LISTEN | Service waits | – |
-| SYN-SENT | Own request unanswered | Target unreachable or filtered |
-| SYN-RECV | Half open | Possible SYN flood |
-| ESTABLISHED | Active | Normal |
-| TIME-WAIT | Closed by us, waiting | Normal with many short connections |
-| CLOSE-WAIT | Partner has closed, we have not | **Fault in the own program** |
-
-The last line is worth remembering: thousands of CLOSE-WAIT entries never come from the network. A program forgets to close its connections.
-@example The server that runs full every Friday
-A booking server stops accepting connections every Friday afternoon. A restart helps. “The network!” – but `ss` shows 28 000 connections in state CLOSE-WAIT. The application never closes connections to its database when an error occurs. The number grows all week. The developers corrected three lines.
-@check
-? What does it mean if a side sends FIN?
-+ It will not send any more data, but can still receive
-- The connection ends immediately in both directions :: This would be RST.
-- It requests a repetition
-- Its memory is full
-= Each direction is closed separately.
-? A server has 15 000 connections in CLOSE-WAIT. Where do you look for the cause?
-+ In the application on this server, which does not close its connections
-- In the switch
-- In the client’s firewall
-- In the cabling
-= The partner has said goodbye; the own application should have responded.
-? `ss` shows many own connections in SYN-SENT to 10.9.9.9. What do you conclude?
-+ 10.9.9.9 does not answer: unreachable or filtered
-- 10.9.9.9 is refusing :: A refusal by RST would end the state at once.
-- The connections are working normally
-- The own DNS server is broken
-= The SYN has left, neither SYN-ACK nor RST came.
-
-== challenge | Challenge: three failed connections | 10
-@text
-A user reports: *“The file share, the intranet and the web application do not work.”* You have recorded the traffic. Each attempt fails differently. Read out what happened.
-
-Useful filters: `dns`, `tcp.flags.reset == 1`, `tcp.port == 8080`.
-@tool capture id=trouble
-@quiz
-?match Match attempt and finding.
-+ File share (port 445) -> Host is reachable, service is not running
-+ Intranet -> Name does not exist, probably a typing error
-+ Web application (port 8080) -> No answer: filtered or unreachable
-= RST, NXDOMAIN and silence are three completely different messages.
-?input Which name was queried incorrectly?
-+ intranet.example.tset
-= “tset” instead of “test”. The DNS server correctly answers that there is no such name.
-?input How often is the SYN to port 8080 sent in total?
-+ 3
-= One original and two retransmissions.
-? The gaps between the attempts are 1 s and 2 s. Why do they increase?
-+ TCP doubles the waiting time after each failure, so as not to burden an overloaded network
-- The clock of the PC is wrong
-- The server requests longer pauses
-- The cable is getting longer
-= Exponential backoff is a basic principle of fair networks.
-? Whom do you contact about the file share?
-+ The team that runs the file server: the service on port 445 is not listening
-- The provider
-- The DNS team :: The name was resolved correctly to 192.168.1.20.
-- The electrician
-= The finding “RST from the target host” belongs in the report.
-
-%% tcp-reliability | TCP: Reliable and Fair | Numbers, acknowledgements, windows.
-== seq-ack | Sequence numbers and acknowledgements | 13
-@goals
-- Calculate sequence and acknowledgement numbers
-- Explain retransmission by timeout and by duplicate ACKs
-- Explain what selective acknowledgement improves
-@terms
-- Sequence number: number of the first byte in the segment
-- Cumulative ACK: “I have everything up to here”, states the next expected byte
-- RTO: retransmission timeout, waiting time before a repetition
-- Fast retransmit: repetition after three duplicate ACKs, without waiting for the timer
-- SACK: selective acknowledgement, additionally names blocks received after a gap
-@theory
-### Counting bytes, not packets
-TCP numbers every single **byte**. The sequence number in the header is that of the first byte in the segment. The receiver replies with the number of the byte it expects *next*.
-
-A segment with Seq = 1001 and 500 bytes covers 1001 to 1500. The acknowledgement is 1501.
-
-::seq id=reliability | Compare “None”, “Segment 2” and “An acknowledgement”.
-### Two ways to notice a loss
-1. **Timer** (RTO): no acknowledgement within a time derived from the measured RTT. Reliable, but slow.
-2. **Three duplicate ACKs**: the receiver repeats “I am still waiting for 1001”. This shows that later segments *are* arriving, so the network works, and only one piece is missing. It is repeated immediately.
-
-If an *acknowledgement* is lost, usually nothing happens at all: the next one confirms everything before it.
-### Naming the gaps
-With only cumulative ACKs the sender does not know whether segments 3, 4 and 5 have arrived. **SACK** adds: “1001 is missing, but I have 2001 to 5000.” So only the gap has to be filled. SACK is negotiated in the handshake and is standard today.
-@example Loss on the building’s radio link
-Two buildings are connected by a radio link with 1 % loss. Ping looks good: 99 of 100 answer. But file copies reach only a fraction of the possible rate. Each loss triggers a retransmission and, as you will see in the next lesson, also makes the sender more cautious. In a capture, the filter for retransmissions shows it at once. One percent sounds harmless, but for TCP it is a lot.
-@check
-?input A segment has Seq = 3001 and contains 1200 bytes. Which ACK number does the receiver send when it has received everything?
-+ 4201
-= 3001 + 1200 = 4201, the next expected byte.
-? The receiver has bytes 1–1000 and 2001–3000. Which cumulative ACK does it send?
-+ 1001
-- 3001 :: This would claim that 1001–2000 had arrived as well.
-- 2001
-- 1000 :: The ACK names the next expected byte.
-= It can only confirm what it has without a gap.
-? What do three duplicate ACKs tell the sender compared with a timeout?
-+ Later segments are arriving, so only individual data are missing
-- The receiver has been switched off
-- The connection has ended
-- The receiver’s window is zero
-= Therefore it repeats at once and slows down only moderately.
-@practice Work with loss | seq id=reliability
-Run through all three variants and count along.
-?input Variant “Segment 2”: which acknowledgement number does the receiver repeat?
-+ 1001
-= It is still waiting for the byte at which segment 2 begins.
-?input Same variant: which acknowledgement follows after the repetition of segment 2?
-+ 5001
-= Segments 3 to 5 were already in the buffer. One number confirms everything.
-? Variant “An acknowledgement”: why is nothing repeated?
-+ The later ACK 2001 confirms the first segment as well
-- The sender ignores losses
-- The acknowledgement is resent by the router
-- The receiver sends the data back
-= Cumulative acknowledgements forgive the loss of individual ACKs.
-
-== windows | Windows and congestion control | 13
-@goals
-- Explain the receive window and its influence on throughput
-- Calculate the bandwidth-delay product
-- Describe slow start and the reaction to loss
-@terms
-- Receive window (rwnd): how many bytes the receiver can currently accept
-- Congestion window (cwnd): how much the sender considers the network capable of
-- Bandwidth-delay product: amount of data that is on the way when the line is full
-- Slow start: rapid, exponential growth of the congestion window at the beginning
-@theory
-### Do not wait for each packet
-If a sender waited for an acknowledgement after each segment, it could send only one segment per round trip: 1460 bytes every 100 ms, about 117 kbit/s, no matter how fast the line is. So it may send several at once, as many as the **window** allows.
-
-The best rate for a window size is:
-
-`throughput ≤ window ÷ RTT`
-
-Example: 64 KB window (65 535 bytes), RTT 100 ms → 524 280 bits ÷ 0.1 s ≈ **5.2 Mbit/s**, even on a 1 Gbit/s line.
-### How much fits into the line?
-To fill a line completely, as much must be on the way as fits into it: **bandwidth × RTT**. For 1 Gbit/s and 100 ms that is 100 Mbit = 12.5 MB. The original window field has only 16 bits (64 KB). The option *window scaling* multiplies it, up to 1 GB. If an old middlebox removes this option, connections over long distances become inexplicably slow.
-### Respect for the network
-The receiver announces its window, but nobody announces the state of the network. TCP feels its way:
-
-1. **Slow start**: begin with about 10 segments, double per RTT.
-2. From a threshold on, increase only **linearly**.
-3. **Loss**: halve approximately (with duplicate ACKs) or start again from the beginning (with a timeout).
-
-The result is the well-known sawtooth. The sender always uses the **smaller** of rwnd and cwnd. Thus many connections share a line fairly well without knowing of one another. Modern methods such as CUBIC and BBR refine the principle.
-@example Backup to another continent
-A company backs up from Zurich to Singapore: 1 Gbit/s line, RTT 170 ms. The backup reaches 3 Mbit/s. The line is almost empty and free of loss. The old backup program uses a fixed window of 64 KB: 524 280 bits ÷ 0.17 s = 3.1 Mbit/s. Exactly what is observed. A new version with a scaled window, or several parallel connections, reaches hundreds of Mbit/s. The bandwidth was never the problem.
-@check
-?input Window 125 000 bytes, RTT 50 ms. What is the maximum throughput in Mbit/s?
-~ Mbit/s
-+ 20
-= 125 000 × 8 = 1 000 000 bits; ÷ 0.05 s = 20 Mbit/s.
-? The receiver reports window 0. What does the sender do?
-+ It pauses until the receiver reports free space again
-- It terminates the connection
-- It sends faster to empty the buffer
-- It switches to UDP
-= Flow control protects the receiver. Small probes keep asking whether space is available.
-? Why does TCP reduce its rate after a loss?
-+ It interprets loss as a sign of an overloaded network
-- Since the receiver demands it :: The receiver uses its window for this.
-- Because the packets have become larger
-- To save power
-= This restraint has prevented the collapse of the Internet since 1988.
-
-== challenge | Challenge: the slow transfer | 10
-@text
-A company transfers data from its headquarters to a branch overseas: line **500 Mbit/s**, RTT **80 ms**, no other traffic. Measured: **6.5 Mbit/s**. In the capture you see: window constantly 65 535 bytes, no retransmissions.
-@tool transfer size=1000 rate=500 rtt=80
-@quiz
-? What limits the transfer?
-+ The window size in combination with the RTT
-- The bandwidth of the line :: Only about 1 % of it is being used.
-- Packet loss :: There are no retransmissions.
-- The DNS server
-= 65 535 × 8 ÷ 0.08 s ≈ 6.55 Mbit/s: exactly the measured value.
-?input How many megabytes must be on the way to fill the line (bandwidth × RTT)?
-~ MB
-+ 5
-= 500 Mbit/s × 0.08 s = 40 Mbit = 5 MB.
-? The management wants to upgrade to 1 Gbit/s. What do you say?
-+ This would change nothing for this transfer as long as the window remains so small
-- The rate would double
-- The RTT would halve :: The RTT depends on the distance.
-- The rate would fall
-= Window ÷ RTT does not contain the bandwidth at all.
-? Which measures help? Choose all that apply.
-+ Enable window scaling at both ends
-+ Use several parallel connections
-- Shorter names for the files
-- Lower the TTL
-= A larger window or several windows side by side: both increase the amount on the way.
-? After the change the rate is 400 Mbit/s, but drops to half every few seconds and rises again. How do you assess this?
-+ Normal behaviour of congestion control with occasional loss
-- A defect in the cable, which must be replaced immediately
-- A routing loop
-- The receiver has too little memory :: Then the window would shrink.
-= The sawtooth shows that TCP is exploring the limit of the line.
-
 %% udp-ports | UDP, Ports and Sockets | Small header, great significance.
 == udp-details | UDP in detail | 10
 @goals
@@ -1140,6 +858,895 @@ You audit the server SRV. According to the target list only **web** and **DNS** 
 - Switch it to broadcast
 = What does not listen to the outside cannot be attacked from outside. A firewall rule is a sensible second line.
 
+%% tcp-segment | The TCP Segment | The header that carries everything TCP knows, and the options agreed in the first two packets.
+== header-in-detail | The TCP header, field by field | 15
+@goals
+- Name every field of the TCP header and the problem it solves
+- Read flags and explain which combinations are normal
+- Calculate the header length and the amount of data in a segment
+@terms
+- Segment: a TCP header with the data behind it
+- Data offset: length of the TCP header in units of 4 bytes
+- Flag: a single bit that gives the segment a special meaning
+- Push (PSH): a hint to hand the data to the application without waiting for more
+@theory
+### Why this header is so much bigger than UDP’s
+IP loses, duplicates and reorders packets. The application wants a clean stream of bytes. Every field of the TCP header exists because one of these problems has to be solved. If you read the header with the question “which problem does this solve?”, you need not learn it by heart.
+
+::header name=tcp | Click through the fields and ask yourself each time what would break without this one.
+
+| Field | Size | Which question does it answer? |
+|---|---|---|
+| Source port, destination port | 2 × 16 bits | Which program does this belong to? |
+| Sequence number | 32 bits | Where in the stream does this piece belong? |
+| Acknowledgement number | 32 bits | Which byte do I expect next from you? |
+| Data offset | 4 bits | Where does the header end and the data begin? |
+| Flags | 8 bits | Is this a beginning, an end, an emergency? |
+| Window | 16 bits | How much more can I take? |
+| Checksum | 16 bits | Was anything damaged on the way? |
+| Urgent pointer | 16 bits | Historic, practically unused |
+| Options | 0 to 40 bytes | What else do we both support? |
+### One header, both directions at once
+A beginner’s mistake is to think of “data packets” and “acknowledgement packets”. There is only **one** kind of segment. Each one can carry data *and* confirm data from the other side.
+
+- The **sequence number** always speaks about the sender’s *own* stream.
+- The **acknowledgement number** always speaks about the *other* stream.
+
+So two counters run side by side and have nothing to do with each other. A segment without data, which only confirms something, is called a *pure ACK*. Every segment after the first SYN has the ACK flag set.
+### The flags you will meet
+| Flag | Meaning | Where you see it |
+|---|---|---|
+| SYN | Start of numbering | Only in the first segment of each side |
+| ACK | The acknowledgement number is valid | Everywhere except in the first SYN |
+| PSH | Hand over now | At the end of a request or answer |
+| FIN | I have nothing more to send | Orderly end |
+| RST | End immediately | Refusal or emergency stop |
+| ECE, CWR | Signals about congestion | Networks with ECN |
+
+Normal combinations are SYN; SYN + ACK; ACK; PSH + ACK; FIN + ACK; RST or RST + ACK. SYN together with FIN makes no sense in a real conversation: beginning and ending at once. Such packets come from scanners and test tools.
+### Calculating where the data begins
+The data offset counts in units of 4 bytes, just like the header length in IPv4. Value 5 means 20 bytes, value 8 means 32 bytes, and the maximum 15 means 60 bytes.
+
+The amount of data stands *nowhere* in the TCP header. The receiver calculates it:
+
+`data = total length of the IP packet − IP header − TCP header`
+
+Example: total length 1500, IP header 20, data offset 8. Data = 1500 − 20 − 32 = **1448 bytes**. You will see exactly this number in many captures, and in the next lesson you will learn what the additional 12 bytes are for.
+@example The firewall report at night
+A firewall reports: “200 packets with SYN and FIN set, from one address, to 200 different ports.” The person on duty does not need a manual. No operating system builds such segments for a normal connection. Somebody is testing how the filter reacts to nonsense, in the hope that it lets through what it does not understand. The firewall discarded them. The address goes onto the watch list, and the report says *scan*, not *fault*.
+@check
+? A segment has acknowledgement number 9001 and 500 bytes of data. Which statement is right?
++ It confirms the other side’s bytes up to 9000 and brings 500 new bytes of its own
+- It confirms its own 500 bytes :: The acknowledgement number always refers to the stream of the other side.
+- It is an invalid segment, since data and confirmation exclude each other
+- It asks for byte 500 again
+= One segment serves both directions: data of its own, confirmation for the other stream.
+?input IP total length 1500 bytes, IP header 20 bytes, TCP data offset 8. How many bytes of data does the segment contain?
+~ bytes
++ 1448
+= The TCP header has 8 × 4 = 32 bytes. 1500 − 20 − 32 = 1448.
+?sort Which flag combinations occur in an ordinary connection?
++ Normal: SYN and ACK; PSH and ACK; FIN and ACK
++ Suspicious: SYN and FIN; all flags at once; no flag at all
+= Every segment after the first SYN carries ACK. Combinations that contradict themselves are built by hand, typically by scanners.
+? Why is the length of the data not stored in the TCP header?
++ It follows from the IP total length minus both headers
+- TCP does not know how many bytes it sends :: It numbers every one of them.
+- The window field contains it
+- The receiver has to wait until the connection ends
+= Storing it a second time would only create a possible contradiction.
+@practice Read TCP headers in real packets | capture id=web
+Select the packets of the connection and open *Transmission Control Protocol*.
+?input Look at the packet with the HTTP request (GET). Which destination port does it have?
++ 80
+= The request goes to the web server’s port.
+? Which flags does the packet with the GET request carry?
++ PSH and ACK
+- SYN and ACK :: They belong to the second packet of the handshake.
+- FIN only
+- None, because it carries data
+= ACK is always set after the handshake. PSH says: the request is complete, hand it over.
+? Which side sends the first segment with data in this connection?
++ The client, since with HTTP the client asks first
+- The server, since it has the page
+- Both at the same moment
+- The router
+= TCP would permit either. The application protocol decides who speaks first; with SMTP it is the server.
+
+== options | Options: what both sides agree on | 15
+@goals
+- Explain MSS, window scale, selective acknowledgement and timestamps
+- Explain why most options can only be agreed in the handshake
+- Recognise the symptoms of a device that removes or changes options
+@terms
+- MSS: maximum segment size, the largest amount of data per segment that the sender of this option can receive
+- Window scale: a factor by which the window field is multiplied
+- SACK permitted: announcement that selective acknowledgements are understood
+- MSS clamping: a router lowers the MSS in passing SYNs so that packets fit through a tunnel
+@theory
+### A header from 1981, a network of today
+In 1981 a window of 64 KB seemed enormous. Changing the header would have meant changing all computers in the world at once. The designers had left a back door: up to 40 bytes of **options** after the fixed 20 bytes. Whoever does not know an option ignores it. In this way TCP was modernised for forty years without a new version number.
+### The four that matter
+| Option | Size | Purpose |
+|---|---|---|
+| MSS | 4 bytes | “Send me at most this many bytes of data per segment.” |
+| Window scale | 3 bytes | “Multiply my window field by 2 to the power of this value.” |
+| SACK permitted | 2 bytes | “I can name gaps precisely.” |
+| Timestamps | 10 bytes | Exact RTT measurement; protection against very old segments |
+
+Small padding bytes (NOP) fill up to multiples of 4. With timestamps every segment loses 10 + 2 = 12 bytes for data. That is why you often see 1448 instead of 1460 bytes.
+
+::bytes id=syn | A real SYN. Click on the bytes from 0x36 on: these are the options. Ethernet, IP and the fixed TCP header come before them.
+### Only in the SYN
+MSS, window scale and “SACK permitted” appear **only in segments with the SYN flag**. Window scale and SACK are used only if *both* sides offered them. Two practical consequences:
+
+1. If your capture starts after the handshake, you do not know the factor. Wireshark then shows a window that may be far too small and marks the factor as unknown. Always record from the beginning.
+2. If a device on the way removes an option from the SYN, the connection works, but worse, for its entire life. Nobody reports an error.
+
+The MSS is not negotiated to a common value. Each side announces what *it* can receive, and the two values may differ.
+### The window scale by example
+In the SYN the client sends a scale of 7. That means factor 2⁷ = 128. Later its segments show the window field 502. The real window is 502 × 128 = **64 256 bytes**. The window in the SYN itself is never multiplied.
+
+The largest permitted scale is 14. 65 535 × 2¹⁴ is about 1 GB (RFC 7323).
+### When the MSS is too big
+The MSS is normally calculated from the own network card: 1500 − 20 − 20 = 1460. But a tunnel or a PPPoE line in the middle has less room. If “fragmentation needed” is blocked there as well, the famous half-fault arises: the handshake and small requests work, and the first large answer never arrives.
+
+Routers at such places therefore often use **MSS clamping**: they write a smaller value, for example 1452 for PPPoE, into every passing SYN. This is a practical trick, not part of the TCP standard, and it helps only TCP.
+@example Fast at home, slow in the office
+A software house downloads large files from a server overseas. At home: 300 Mbit/s. In the office with a faster line: 3 Mbit/s. A capture on both sides solves it. The client’s SYN leaves the office *with* window scale and arrives at the server *without*. An old inspection device in between had “normalised unknown options”. Without the factor, the window ends at 64 KB, and with 170 ms round trip no more than about 3 Mbit/s is possible. One setting was changed. No line was upgraded.
+@check
+? The client’s SYN announces window scale 8. Later a segment from the client shows the window field 1000. How large is the window?
++ 256 000 bytes
+- 1000 bytes :: This would be right only without window scale.
+- 8000 bytes :: The value is an exponent: 2⁸ = 256.
+- 1008 bytes
+= 1000 × 2⁸ = 1000 × 256 = 256 000 bytes.
+? You start a capture in the middle of a running download. Which information cannot be recovered?
++ The window scale factor, as it is only in the handshake
+- The port numbers
+- The sequence numbers
+- The sender’s IP address
+= Ports, addresses and numbers are in every segment; the options from the SYN are not.
+? A device removes the option “SACK permitted” from every SYN. What do users notice?
++ Connections work, but suffer more when packets are lost
+- No connection can be opened any more :: The option is voluntary.
+- All connections are reset immediately
+- Names are no longer resolved
+= TCP falls back to what both sides can do. That makes such faults hard to find.
+? Client and server announce MSS 1460 and MSS 1380. What applies?
++ Each side sends at most what the other side announced
+- Both must use 1460, as the client came first
+- The connection fails because the values differ
+- The value is added: 2840
+= The MSS is an announcement for one direction, not a joint decision.
+@practice Decode the options yourself | bytes id=syn names=off
+This is the same SYN, but without names. The TCP header begins at byte 0x22 (34). Use the explanation of the lesson, and switch on the meanings only to check yourself.
+?input The option at byte 0x36 is `02 04 05 b4`: kind 2, length 4, value 0x05b4. What is the value in decimal?
+~ bytes
++ 1460
+= 0x05b4 = 5 × 256 + 180 = 1460, the usual MSS for Ethernet.
+?input The last option is `03 03 07`: kind 3, length 3, value 7. By which factor is the window multiplied?
++ 128
+= 2⁷ = 128.
+?input Byte 0x2e is `a0`. The left digit is the data offset. How long is this TCP header in bytes?
+~ bytes
++ 40
+= 0xa = 10, and 10 × 4 = 40: 20 fixed bytes and 20 bytes of options.
+
+== challenge | Challenge: read the small print | 11
+@text
+A customer sends you the first two packets of a connection between a laptop and a server in another country:
+
+```
+Laptop → Server   SYN        MSS 1460, SACK permitted, window scale 8
+Server → Laptop   SYN, ACK   MSS 1360, SACK permitted
+```
+
+Round trip: 120 ms. The line has 200 Mbit/s and is otherwise empty. The laptop is to *upload* a large file to the server.
+@tool bytes id=syn
+@quiz
+? How many bytes of data may the laptop send per segment at most?
++ 1360
+- 1460 :: This is what the laptop can receive, not what the server can.
+- 1500
+- 2820
+= The server announced 1360 for its direction of reception. Probably there is a tunnel in front of it.
+? What is striking about the server’s answer?
++ It contains no window scale, so neither side may use it
+- It contains no port
+- SYN and ACK must not appear together
+- Its MSS is larger than that of the laptop
+= Window scale applies only if both SYNs contain it.
+?input The server’s window is therefore at most 65 535 bytes. What upload rate is possible at best, in Mbit/s, rounded to one decimal place?
+~ Mbit/s, e.g. 1.5
++ 4.4
++ 4,4
+= 65 535 × 8 ÷ 0.12 s = 4.37 Mbit/s, out of 200.
+? What do you do next?
++ Capture at the server as well, to see whether its SYN-ACK left with or without window scale
+- Order a faster line :: The line is used by about 2 percent.
+- Replace the laptop’s network card
+- Reduce the MSS of the laptop to 500
+= If it left with the option, a device on the way removes it. If it left without, the setting is on the server.
+?order A colleague asks how to read such a SYN. Put the steps in a sensible order.
++ Is SYN set, and is ACK set? Which side is speaking?
++ Read the MSS and compare it with 1460
++ Check whether both sides offer window scale and SACK
++ Calculate the largest window and compare window ÷ RTT with the measured rate
+= First the role, then the size of the segments, then the abilities, then the consequence.
+
+%% tcp-connection | TCP: Opening and Closing | Three packets to start, four to finish.
+== three-way-handshake | The three-way handshake | 13
+@goals
+- Describe SYN, SYN-ACK and ACK with sequence numbers
+- Explain why three steps are necessary
+- Distinguish open, closed and filtered ports by the reaction
+@terms
+- SYN: flag for synchronising the sequence numbers
+- ISN: initial sequence number, chosen unpredictably
+- RST: flag for immediately rejecting or breaking off a connection
+- Port states: open (SYN-ACK), closed (RST), filtered (no answer)
+@theory
+### Three steps
+::seq id=handshake | Step through the sequence. Then switch the port to “Closed” and to “Blocked by a firewall”.
+
+1. **SYN**: “I would like to connect. My numbering starts at 1000.”
+2. **SYN, ACK**: “Agreed, I next expect 1001. My numbering starts at 5000.”
+3. **ACK**: “I next expect 5001.”
+
+Why not two? Both sides must know that their *own* start number has arrived. After step 2 the client knows it. The server only learns it with step 3.
+
+The start numbers are random. If they were predictable, an attacker could inject packets into foreign connections.
+### Three answers to a SYN
+| Reaction | State | What the user sees |
+|---|---|---|
+| SYN, ACK | Open | Connection |
+| RST, ACK | Closed: host is there, service is not | “Connection refused”, at once |
+| Nothing | Filtered or host unreachable | “Timed out”, after a long wait |
+
+The **speed** of the failure is itself a clue: at once = somebody answered; after 20 seconds = nobody did.
+### Half open
+After step 2 the server keeps memory for the connection. An attacker can send masses of SYN packets with forged sources and never answer: a **SYN flood**. Servers defend themselves with *SYN cookies*: they store nothing, but hide the necessary information in their own sequence number.
+@example A fault solved by listening
+On the phone: “The program says no connection.” – “Does the message come at once or after a while?” – “At once.” – “Then the server is running, but the service isn’t. I’ll restart it.” One question replaced twenty minutes. Had the answer been “after half a minute”, the next look would have gone to firewall and routing.
+@check
+? What does the server send if a port is closed?
++ RST
+- SYN, ACK :: This is the answer of an open port.
+- FIN
+- Nothing at all :: Silence suggests a filter or an unreachable host.
+= The reset tells the client immediately that nobody is listening.
+?input The client sends SYN with Seq = 7000. Which acknowledgement number does the SYN-ACK contain?
++ 7001
+= The SYN consumes one sequence number: 7000 + 1.
+? Why are initial sequence numbers random?
++ So that outsiders cannot guess them and inject packets
+- To save bandwidth
+- So that each connection has a different speed
+- Because the server assigns them
+= Predictable numbers would have made hijacking connections easier.
+@practice Find the handshake in the capture | capture id=web
+Useful filters: `tcp.flags.syn == 1`, `tcp.port == 80`, `http`.
+?input How many packets have the SYN flag set?
++ 2
+= The SYN of the client and the SYN-ACK of the server.
+?input Which source port does the PC use for the connection?
++ 51000
+= A temporary port, visible in the TCP header.
+? How long did the handshake take from SYN to SYN-ACK, and what does it measure?
++ About 24 ms, one round trip to the server
+- About 24 ms, the loading time of the page
+- 0.1 ms, the delay of the switch
+- 18 ms, the DNS query
+= The gap between SYN and SYN-ACK is a good approximation of the RTT.
+
+== teardown | Ending connections and states | 11
+@goals
+- Describe the orderly termination of a connection with FIN
+- Explain the difference between FIN and RST
+- Interpret TCP states in the output of ss or netstat
+@terms
+- FIN: “I have nothing more to send”
+- Half-closed: one direction is ended, the other still open
+- TIME-WAIT: waiting time of the side that closed first
+- CLOSE-WAIT: the other side has closed, the own application has not yet
+@theory
+### Two directions, two farewells
+A TCP connection consists of two independent streams. Each side ends its own with **FIN** and receives an **ACK** for it. That makes four steps, often combined to three (`FIN, ACK` together).
+
+::seq id=handshake | Choose “Opening and closing” and pay attention to the states.
+
+**RST**, by contrast, is hanging up without a goodbye: the connection is over immediately, data on the way are lost. It is sent by programs that crash, by hosts that do not know the connection, and by some firewalls.
+### Why TIME-WAIT?
+Whoever closes first waits one to four minutes afterwards, depending on the system. Two reasons: the last ACK may have been lost and must be repeated. And delayed packets of the old connection must not end up in a new one with the same ports.
+### States as a diagnostic tool
+| State | Meaning | Many of them suggest |
+|---|---|---|
+| LISTEN | Service waits | – |
+| SYN-SENT | Own request unanswered | Target unreachable or filtered |
+| SYN-RECV | Half open | Possible SYN flood |
+| ESTABLISHED | Active | Normal |
+| TIME-WAIT | Closed by us, waiting | Normal with many short connections |
+| CLOSE-WAIT | Partner has closed, we have not | **Fault in the own program** |
+
+The last line is worth remembering: thousands of CLOSE-WAIT entries never come from the network. A program forgets to close its connections.
+@example The server that runs full every Friday
+A booking server stops accepting connections every Friday afternoon. A restart helps. “The network!” – but `ss` shows 28 000 connections in state CLOSE-WAIT. The application never closes connections to its database when an error occurs. The number grows all week. The developers corrected three lines.
+@check
+? What does it mean if a side sends FIN?
++ It will not send any more data, but can still receive
+- The connection ends immediately in both directions :: This would be RST.
+- It requests a repetition
+- Its memory is full
+= Each direction is closed separately.
+? A server has 15 000 connections in CLOSE-WAIT. Where do you look for the cause?
++ In the application on this server, which does not close its connections
+- In the switch
+- In the client’s firewall
+- In the cabling
+= The partner has said goodbye; the own application should have responded.
+? `ss` shows many own connections in SYN-SENT to 10.9.9.9. What do you conclude?
++ 10.9.9.9 does not answer: unreachable or filtered
+- 10.9.9.9 is refusing :: A refusal by RST would end the state at once.
+- The connections are working normally
+- The own DNS server is broken
+= The SYN has left, neither SYN-ACK nor RST came.
+
+== broken-connections | Resets, timeouts and half-open connections | 15
+@goals
+- Distinguish the ways in which an established connection can die
+- Explain why a silent connection proves nothing
+- Choose a sensible keepalive interval
+@terms
+- Connection reset: a RST ends an existing connection at once
+- Half-open connection: one side believes the connection exists, the other no longer knows it
+- Keepalive: a probe on a quiet connection to check whether the other side is still there
+- Idle timeout: a time after which a firewall or NAT device forgets a quiet connection
+@theory
+### A connection is only an agreement
+Between client and server there is no cable, no reserved line and no light that is on. A TCP connection consists of **two notes**: one in the memory of each end. As long as nobody sends anything, not a single packet travels. So if one note gets lost, the other side does not notice.
+
+::seq id=tcpend | Run through all four cases. Watch in particular who learns of the end, and when.
+### Four ways to end badly
+| What happened | What the other side receives | What the user sees |
+|---|---|---|
+| The program crashes, the system is running | FIN or RST, at once | “Connection closed” or “reset by peer” |
+| The server restarts or loses power | Nothing. RST only when it is asked again | Hangs at first, then “reset by peer” |
+| A device on the way forgets the connection | Nothing, even when asked again | Hangs for a long time, then a timeout |
+| The route fails | Nothing, or ICMP unreachable | Hangs; continues if the route returns in time |
+
+The last line is a strength of TCP. If the line returns after 20 seconds, the repetition arrives and everything continues as if nothing had happened.
+### Who sends a reset, and why?
+An RST is not a fault in itself. It is a clear answer. The most important reasons:
+
+1. Nobody listens on the port (“refused”).
+2. The system does not know this connection, for example after a restart.
+3. The program closed the connection although unread data was still waiting.
+4. A firewall or load balancer ends the connection on purpose. It often writes the *other side’s* address as the source.
+
+Reason 4 is mean: the capture at the client says “the server sent RST”, the server swears it did not. Compare the **TTL** of the RST with that of the packets before. If it differs clearly, another device built it. And record on both sides: if only one capture contains the RST, it was born in between.
+### Keepalives
+A **keepalive** is a tiny segment without new data that the other side has to confirm. TCP has such a function, but it is *off* by default, and the usual waiting time before the first probe is **two hours** (this is the default in Linux and Windows, and the standard demands at least this much as a default).
+
+Stateful firewalls and NAT devices usually forget quiet connections earlier, often after something between a few minutes and one hour. That leads to a simple rule:
+
+`keepalive interval < shortest idle timeout on the way`
+
+Many programs bring their own keepalive because of this, for example `ServerAliveInterval 60` in the OpenSSH client. It also detects a dead partner within minutes instead of hours.
+### How long does TCP hope?
+If data is not confirmed, TCP repeats it with growing pauses. Linux does this with the default settings for roughly 15 minutes or more before it reports “Connection timed out”. Programs that should react faster must set a limit of their own. “The program hangs for a quarter of an hour” is therefore no mystery but the sum of these pauses.
+@example Every morning at eight
+A warehouse program loses its database connection “every night”. At eight the first click hangs for 15 minutes, then it works all day. Three teams have checked their systems: all green. The pattern is the clue: nobody works at night, the connections are quiet, and the firewall deletes idle entries after 60 minutes. Neither end learns of it. In the morning the first query is discarded silently. The solution was one line: keepalive every 10 minutes on the database connections. The firewall was not at fault; it did what it was supposed to do.
+@check
+? Client and server have an open connection. The server loses power. Nobody sends anything. What does the client show?
++ ESTABLISHED, since it has no way of knowing
+- CLOSED, since the signal is missing :: There is no signal on a quiet connection.
+- SYN-SENT
+- RST, which the switch sends
+= Silence looks the same whether the partner is alive or not.
+?match Match observation and most likely cause.
++ RST immediately after the SYN -> No service on this port
++ RST to the first data after a long pause -> The server was restarted in the meantime
++ Repeated data without any answer after a long pause -> A firewall has forgotten the connection
++ FIN after the answer -> Ordinary end
+= The same connection, four different stories. The moment and the kind of answer tell them apart.
+? A firewall deletes idle connections after 30 minutes. Which keepalive interval fits?
++ 10 minutes
+- 2 hours :: The entry would be gone long before.
+- 30 minutes :: Too tight: a single lost probe would be enough.
+- Once a day
+= Clearly below the limit, so that even one or two lost probes do no harm.
+? The client’s capture shows an RST “from the server”. The server’s capture does not contain it, and the RST has TTL 254 instead of the usual 57. What do you conclude?
++ A device close to the client created the RST in the server’s name
+- The server lies
+- The RST was fragmented
+- TTL 254 proves that the server is very far away :: A high TTL means few hops.
+= 254 has passed only about one router. The next question goes to whoever runs the firewall.
+@practice Who learns of the end? | seq id=tcpend
+Step through the four cases and compare the last step of each.
+? In which case does the client learn of the end at once, without doing anything itself?
++ The program crashes, but the operating system is running
+- The server loses power
+- The firewall forgets the connection
+- In none of them
+= The operating system cleans up after the program and informs the partner.
+? Case “The server restarts”: what does the server answer to the client’s data?
++ RST, as it does not know the connection
+- ACK, as it remembers everything
+- SYN, to start again :: A server never opens the connection on its own.
+- Nothing
+= Its note was lost with the restart.
+? Case “The firewall forgets the connection”: why is this case the most unpleasant one for users?
++ Nobody sends an error message, so the program waits until TCP gives up
+- The server deletes its data
+- The firewall sends thousands of RSTs
+- The client loses its IP address
+= Discarding without a message means waiting for the longest timeout.
+
+== challenge | Challenge: three failed connections | 10
+@text
+A user reports: *“The file share, the intranet and the web application do not work.”* You have recorded the traffic. Each attempt fails differently. Read out what happened.
+
+Useful filters: `dns`, `tcp.flags.reset == 1`, `tcp.port == 8080`.
+@tool capture id=trouble
+@quiz
+?match Match attempt and finding.
++ File share (port 445) -> Host is reachable, service is not running
++ Intranet -> Name does not exist, probably a typing error
++ Web application (port 8080) -> No answer: filtered or unreachable
+= RST, NXDOMAIN and silence are three completely different messages.
+?input Which name was queried incorrectly?
++ intranet.example.tset
+= “tset” instead of “test”. The DNS server correctly answers that there is no such name.
+?input How often is the SYN to port 8080 sent in total?
++ 3
+= One original and two retransmissions.
+? The gaps between the attempts are 1 s and 2 s. Why do they increase?
++ TCP doubles the waiting time after each failure, so as not to burden an overloaded network
+- The clock of the PC is wrong
+- The server requests longer pauses
+- The cable is getting longer
+= Exponential backoff is a basic principle of fair networks.
+? Whom do you contact about the file share?
++ The team that runs the file server: the service on port 445 is not listening
+- The provider
+- The DNS team :: The name was resolved correctly to 192.168.1.20.
+- The electrician
+= The finding “RST from the target host” belongs in the report.
+
+%% tcp-reliability | TCP: Reliability and Flow Control | Numbers, acknowledgements, timers and the receiver’s window.
+== seq-ack | Sequence numbers and acknowledgements | 13
+@goals
+- Calculate sequence and acknowledgement numbers
+- Explain retransmission by timeout and by duplicate ACKs
+- Explain what selective acknowledgement improves
+@terms
+- Sequence number: number of the first byte in the segment
+- Cumulative ACK: “I have everything up to here”, states the next expected byte
+- RTO: retransmission timeout, waiting time before a repetition
+- Fast retransmit: repetition after three duplicate ACKs, without waiting for the timer
+- SACK: selective acknowledgement, additionally names blocks received after a gap
+@theory
+### Counting bytes, not packets
+TCP numbers every single **byte**. The sequence number in the header is that of the first byte in the segment. The receiver replies with the number of the byte it expects *next*.
+
+A segment with Seq = 1001 and 500 bytes covers 1001 to 1500. The acknowledgement is 1501.
+
+::seq id=reliability | Compare “None”, “Segment 2” and “An acknowledgement”.
+### Two ways to notice a loss
+1. **Timer** (RTO): no acknowledgement within a time derived from the measured RTT. Reliable, but slow.
+2. **Three duplicate ACKs**: the receiver repeats “I am still waiting for 1001”. This shows that later segments *are* arriving, so the network works, and only one piece is missing. It is repeated immediately.
+
+If an *acknowledgement* is lost, usually nothing happens at all: the next one confirms everything before it.
+### Naming the gaps
+With only cumulative ACKs the sender does not know whether segments 3, 4 and 5 have arrived. **SACK** adds: “1001 is missing, but I have 2001 to 5000.” So only the gap has to be filled. SACK is negotiated in the handshake and is standard today.
+@example Loss on the building’s radio link
+Two buildings are connected by a radio link with 1 % loss. Ping looks good: 99 of 100 answer. But file copies reach only a fraction of the possible rate. Each loss triggers a retransmission and, as you will see later in this module, also makes the sender more cautious. In a capture, the filter for retransmissions shows it at once. One percent sounds harmless, but for TCP it is a lot.
+@check
+?input A segment has Seq = 3001 and contains 1200 bytes. Which ACK number does the receiver send when it has received everything?
++ 4201
+= 3001 + 1200 = 4201, the next expected byte.
+? The receiver has bytes 1–1000 and 2001–3000. Which cumulative ACK does it send?
++ 1001
+- 3001 :: This would claim that 1001–2000 had arrived as well.
+- 2001
+- 1000 :: The ACK names the next expected byte.
+= It can only confirm what it has without a gap.
+? What do three duplicate ACKs tell the sender compared with a timeout?
++ Later segments are arriving, so only individual data are missing
+- The receiver has been switched off
+- The connection has ended
+- The receiver’s window is zero
+= Therefore it repeats at once and slows down only moderately.
+@practice Work with loss | seq id=reliability
+Run through all three variants and count along.
+?input Variant “Segment 2”: which acknowledgement number does the receiver repeat?
++ 1001
+= It is still waiting for the byte at which segment 2 begins.
+?input Same variant: which acknowledgement follows after the repetition of segment 2?
++ 5001
+= Segments 3 to 5 were already in the buffer. One number confirms everything.
+? Variant “An acknowledgement”: why is nothing repeated?
++ The later ACK 2001 confirms the first segment as well
+- The sender ignores losses
+- The acknowledgement is resent by the router
+- The receiver sends the data back
+= Cumulative acknowledgements forgive the loss of individual ACKs.
+
+== retransmission | When to repeat: timers, duplicates, SACK | 15
+@goals
+- Calculate the retransmission timer from measured round trips
+- Explain why a lost segment at the end costs more than one in the middle
+- Recognise both kinds of repetition in a capture
+@terms
+- SRTT: smoothed round trip time, a moving average
+- RTTVAR: measure of how much the round trips vary
+- Exponential backoff: doubling the waiting time after every unsuccessful repetition
+- Tail loss: loss of the last segments, after which no duplicate ACKs can arise
+@theory
+### The most difficult question: how long do I wait?
+An acknowledgement is overdue. Is the segment lost, or only late? If TCP waits too briefly, it repeats things that were already on their way and burdens a network that may be overloaded. If it waits too long, the connection stands still. No fixed value can be right: a round trip takes 0.3 ms in the LAN and 600 ms over a satellite.
+
+So TCP **measures**. Every confirmed segment shows how long the round trip took.
+### Calculating the timer
+The rule comes from RFC 6298. TCP keeps two values: the average (SRTT) and the variation (RTTVAR).
+
+1. First measurement *R*: SRTT = R, RTTVAR = R ÷ 2.
+2. Every further one: RTTVAR = ¾ × RTTVAR + ¼ × |SRTT − R|, then SRTT = ⅞ × SRTT + ⅛ × R.
+3. Timer: **RTO = SRTT + 4 × RTTVAR**.
+
+Example: first measurement 100 ms, second 140 ms.
+
+| | SRTT | RTTVAR | RTO |
+|---|---|---|---|
+| After 100 ms | 100 | 50 | 300 ms |
+| After 140 ms | 105 | 47.5 | 295 ms |
+
+The idea behind it: on a *steady* line the timer moves close to the average. On a *restless* line it keeps its distance. The RFC asks for a lower limit of 1 second; Linux uses 200 ms. Before the first measurement both start with 1 second. You can see that in every unanswered SYN: the first repetition comes after about one second.
+### Waiting longer every time
+If the repetition is not confirmed either, TCP doubles the timer: 1, 2, 4, 8 seconds … This **exponential backoff** is a matter of fairness. If a line is overloaded, thousands of connections repeating at full speed would finish it off.
+### The fast way
+The timer is the emergency brake. In normal operation TCP notices loss much earlier. If segment 2 is missing but 3, 4 and 5 arrive, the receiver answers each of them with the same acknowledgement. After three duplicates the sender repeats segment 2 immediately: **fast retransmit**. That takes about one round trip instead of a whole timer.
+
+With **SACK** the receiver adds what has already arrived behind the gap. In a capture this looks as follows:
+
+```
+server → PC   Seq 1449 missing …
+PC → server   ACK 1449   SACK 2897–4345
+PC → server   ACK 1449   SACK 2897–5793
+PC → server   ACK 1449   SACK 2897–7241
+server → PC   Seq 1449, repeated
+PC → server   ACK 8689
+```
+
+ACK 1449 says what is missing. SACK says what need *not* be sent again. With the last line, the gap is closed and everything is confirmed at a stroke.
+### The unlucky last segment
+What if the *last* segment of an answer is lost? Nothing follows it, so there are no duplicates, and only the slow timer remains. Small web answers of a few segments are affected especially often. Modern systems therefore use an additional method (RACK-TLP, RFC 8985): after about two round trips of silence they send a probe to provoke an answer. That turns an expensive timeout into a quick repair.
+@example Two lines with one percent loss
+A company compares two radio links. Both lose one percent. On link A a 200 MB file takes one minute, on link B four. The captures explain it. On A there are single losses in the middle of the stream: duplicate ACKs, fast retransmit, continue. On B the losses come in bundles of ten or twenty, whole windows vanish, no duplicates arise, and TCP waits for the timer again and again. The same percentage, a completely different effect. So do not ask only *how much* is lost, but also *in what pattern*.
+@check
+?input First measurement: the round trip takes 80 ms. Which RTO does the formula give (without a lower limit), in milliseconds?
+~ ms
++ 240
+= SRTT = 80, RTTVAR = 40, RTO = 80 + 4 × 40 = 240 ms.
+? Two lines have the same average round trip, but on one of them it varies strongly. What does TCP do there?
++ It waits longer before it repeats
+- It waits the same time, since only the average counts :: The variation enters four times.
+- It repeats sooner, to be on the safe side
+- It switches to UDP
+= On a restless line a late segment is normal, so patience makes sense.
+? Ten segments are on the way. Only the tenth is lost. Why is this worse than losing the fifth?
++ Nothing arrives after it, so no duplicate ACKs are created
+- The tenth segment is always the largest
+- The receiver resets the connection
+- It is not worse :: After the fifth, five further segments arrive and report the gap at once.
+= Without duplicates only a timer or a probe can help.
+? What does this acknowledgement say: ACK 5001, SACK 6001–9001?
++ Bytes 5001 to 6000 are missing, 6001 to 9000 have already arrived
+- Bytes up to 9000 have arrived without gaps
+- Bytes 6001 to 9000 are missing :: SACK names what is there, not what is missing.
+- The receiver wants to start again at 1
+= ACK names the beginning of the gap, SACK the blocks behind it. So exactly 1000 bytes must be repeated.
+@practice Follow a repair step by step | seq id=reliability
+Choose “Segment 2” and count which acknowledgements repeat.
+?input How many *duplicate* acknowledgements (repetitions of ACK 1001) arrive before the sender repeats segment 2?
++ 3
+= The first ACK 1001 was an ordinary confirmation. Three further ones with the same number trigger the repetition.
+? What would happen if only segments 1 and 2 had been sent, and 2 were lost?
++ The sender would have to wait for its timer or send a probe
+- The receiver would ask for segment 2 by itself
+- The repetition would happen just as fast
+- The connection would be closed
+= The receiver does not know that anything is missing. Only later segments reveal a gap.
+
+== windows | The receive window and the full line | 14
+@goals
+- Explain the receive window and its influence on throughput
+- Calculate the bandwidth-delay product
+- Recognise a receiver that cannot keep up
+@terms
+- Receive window (rwnd): how many bytes the receiver can currently accept
+- Bandwidth-delay product: amount of data that is on the way when the line is full
+- Zero window: the receiver’s message that its buffer is full
+- Window probe: a small segment with which the sender asks whether there is space again
+@theory
+### Do not wait for each packet
+If a sender waited for an acknowledgement after each segment, it could send only one segment per round trip: 1460 bytes every 100 ms, about 117 kbit/s, no matter how fast the line is. So it may send several at once, as many as the **window** allows.
+
+The best rate for a window size is:
+
+`throughput ≤ window ÷ RTT`
+
+Example: 64 KB window (65 535 bytes), RTT 100 ms → 524 280 bits ÷ 0.1 s ≈ **5.2 Mbit/s**, even on a 1 Gbit/s line.
+### How much fits into the line?
+To fill a line completely, as much must be on the way as fits into it: **bandwidth × RTT**. For 1 Gbit/s and 100 ms that is 100 Mbit = 12.5 MB. The original window field has only 16 bits (64 KB). The option *window scaling* multiplies it, up to 1 GB. If an old middlebox removes this option, connections over long distances become inexplicably slow.
+### When the receiver is full
+The window is not a fixed value. It shows how much room the receive buffer has *at this moment*. If a program reads more slowly than data arrives, the buffer fills, and the window in each acknowledgement becomes smaller: 64 KB, 32 KB, 8 KB, **0**.
+
+With window 0 the sender stops. It keeps the connection and sends a small **window probe** from time to time. As soon as the program has read something, the receiver sends a *window update*, and the transfer continues. This is called **flow control**.
+
+For you this is one of the clearest clues there are. Window 0 never comes from the network. It says: “My own program, disk or processor is too slow.”
+### And who speaks for the network?
+The receiver protects only itself. The network in between has no window of its own. Apart from a newer marking method (ECN), it can only discard packets, and TCP understands this as a sign: after a loss, the sender becomes slower and then feels its way up again. In a graph of the rate this looks like the teeth of a saw. How this works in detail is the subject of the next submodule.
+@example Backup to another continent
+A company backs up from Zurich to Singapore: 1 Gbit/s line, RTT 170 ms. The backup reaches 3 Mbit/s. The line is almost empty and free of loss. The old backup program uses a fixed window of 64 KB: 524 280 bits ÷ 0.17 s = 3.1 Mbit/s. Exactly what is observed. A new version with a scaled window, or several parallel connections, reaches hundreds of Mbit/s. The bandwidth was never the problem.
+@check
+?input Window 125 000 bytes, RTT 50 ms. What is the maximum throughput in Mbit/s?
+~ Mbit/s
++ 20
+= 125 000 × 8 = 1 000 000 bits; ÷ 0.05 s = 20 Mbit/s.
+? The receiver reports window 0. What does the sender do?
++ It pauses until the receiver reports free space again
+- It terminates the connection
+- It sends faster to empty the buffer
+- It switches to UDP
+= Flow control protects the receiver. Small probes keep asking whether space is available.
+? Why does TCP reduce its rate after a loss?
++ It interprets loss as a sign of an overloaded network
+- Since the receiver demands it :: The receiver uses its window for this.
+- Because the packets have become larger
+- To save power
+= This restraint has prevented the collapse of the Internet since 1988.
+
+== challenge | Challenge: the slow transfer | 10
+@text
+A company transfers data from its headquarters to a branch overseas: line **500 Mbit/s**, RTT **80 ms**, no other traffic. Measured: **6.5 Mbit/s**. In the capture you see: window constantly 65 535 bytes, no retransmissions.
+@tool transfer size=1000 rate=500 rtt=80
+@quiz
+? What limits the transfer?
++ The window size in combination with the RTT
+- The bandwidth of the line :: Only about 1 % of it is being used.
+- Packet loss :: There are no retransmissions.
+- The DNS server
+= 65 535 × 8 ÷ 0.08 s ≈ 6.55 Mbit/s: exactly the measured value.
+?input How many megabytes must be on the way to fill the line (bandwidth × RTT)?
+~ MB
++ 5
+= 500 Mbit/s × 0.08 s = 40 Mbit = 5 MB.
+? The management wants to upgrade to 1 Gbit/s. What do you say?
++ This would change nothing for this transfer as long as the window remains so small
+- The rate would double
+- The RTT would halve :: The RTT depends on the distance.
+- The rate would fall
+= Window ÷ RTT does not contain the bandwidth at all.
+? Which measures help? Choose all that apply.
++ Enable window scaling at both ends
++ Use several parallel connections
+- Shorter names for the files
+- Lower the TTL
+= A larger window or several windows side by side: both increase the amount on the way.
+? After the change the rate is 400 Mbit/s, but drops to half every few seconds and rises again. How do you assess this?
++ Normal behaviour of congestion control with occasional loss
+- A defect in the cable, which must be replaced immediately
+- A routing loop
+- The receiver has too little memory :: Then the window would shrink.
+= The sawtooth shows that TCP is exploring the limit of the line.
+
+%% tcp-congestion | Congestion Control | How strangers share a line fairly without ever talking to each other.
+== slow-start | Slow start and careful probing | 16
+@goals
+- Explain the difference between flow control and congestion control
+- Follow the congestion window through slow start, avoidance and loss
+- Estimate how many round trips a short transfer needs
+@terms
+- Congestion: more arrives at a place than can leave it, queues grow and overflow
+- Congestion window (cwnd): the amount of unconfirmed data the sender trusts the network with
+- Slow start: doubling of the congestion window per round trip
+- Congestion avoidance: growth by about one segment per round trip
+- Slow start threshold (ssthresh): the limit at which TCP changes from doubling to careful growth
+@theory
+### Two limits, two different dangers
+In the previous submodule the **receiver** set the limit: its window protects *its* memory. But between sender and receiver there is a network, and it has no voice. A router with a full queue simply discards packets.
+
+| | Flow control | Congestion control |
+|---|---|---|
+| Protects | The receiver | The network |
+| Value | Receive window (rwnd) | Congestion window (cwnd) |
+| Who sets it? | The receiver, in every segment | The sender, by estimation |
+| Visible in a capture? | Yes, as a field | **No**, only its effect |
+
+The sender uses the **smaller** of the two. cwnd is never transmitted. Only the sender’s own system knows it; on Linux, `ss -ti` shows it.
+### October 1986
+In 1986 the young Internet broke down repeatedly. Between two sites only a few hundred metres apart the rate fell from 32 000 to 40 bits per second. The computers had repeated lost packets at full speed, the repetitions caused further losses, and the lines were full of copies. This is called **congestion collapse**. Van Jacobson’s answer, published in 1988, still runs in every computer: whoever causes loss has to slow down.
+### Feeling the way
+At the beginning the sender knows nothing. The line may have 1 Mbit/s or 10 Gbit/s. So it tries:
+
+1. **Slow start.** Begin with about 10 segments (RFC 6928). Each confirmed segment permits one more. That *doubles* the window per round trip: 10, 20, 40, 80 … The name is misleading; only the beginning is slow.
+2. **Congestion avoidance.** From the threshold on, only about one segment more per round trip.
+3. **Loss.** After duplicate ACKs, TCP halves the window and continues carefully from there. After a timeout it starts again with one segment, for now nothing seems to get through at all.
+
+::cwnd line=20 rtt=50 buffer=50 | The line holds 86 segments. Find slow start, the first loss and the sawtooth. Then set “In the middle” to a lost segment and to a timeout and compare how deep the window falls.
+### What this means for short transfers
+Most web answers are finished before slow start ends. A file of 100 KB has about 70 segments: 10 + 20 + 40 = 70, so three round trips. At 20 ms that takes 60 ms, at 200 ms it takes 600 ms, **whether the line has 50 or 1000 Mbit/s**.
+
+That explains an observation that surprises many people: beyond a certain point, a faster line no longer makes web pages faster. Shorter distances do, for example a server nearby (CDN), and so does using a connection again, because its window is already open.
+@example The upgrade that nobody noticed
+A hotel chain upgrades its branches from 50 to 500 Mbit/s because “the booking system is slow”. Nothing changes. Each page consists of many small answers from a server with a round trip of 180 ms, mostly over new connections. Each of them goes through DNS, handshake, TLS and the first doublings. The line is used at 2 percent. The solution was a server in the region and connections that are kept open. The page load fell from six seconds to one, on the *old* line as well.
+@check
+? What does the receive window protect, and what does the congestion window protect?
++ The receive window the receiver, the congestion window the network in between
+- Both protect the sender
+- The receive window the router, the congestion window the receiver
+- Both protect the switch
+= Two dangers, two limits. The smaller one applies.
+?input A connection starts with 10 segments and doubles without loss. How many segments have been sent altogether after 4 round trips?
++ 150
+= 10 + 20 + 40 + 80 = 150 segments, about 219 KB.
+? Why does TCP fall to one segment after a timeout, but only to about half after three duplicate ACKs?
++ Duplicates prove that packets still arrive; after a timeout there is no sign of life at all
+- A timeout means that the receiver is angry
+- After duplicate ACKs nothing was lost :: Something was lost in both cases.
+- The RFC chooses the value at random
+= The less is known about the network, the more careful the new start.
+? Which change speeds up many small web answers from far away the most?
++ A server closer to the users
+- A line with ten times the bandwidth :: Slow start never fills it.
+- A larger receive window
+- More RAM in the router
+= Few segments, many round trips: here only the length of the round trip counts.
+@practice Experiment with the window | cwnd line=20 rtt=50 buffer=50
+Change one value at a time and read the table below the curve.
+?input Line 20 Mbit/s, round trip 50 ms: how many segments are on the way when the line is full (rounded)?
++ 86
+= 20 Mbit/s × 0.05 s = 1 Mbit = 125 000 bytes; divided by 1460 = 85.6.
+? Set the round trip to 100 ms and leave everything else. What happens to the number of segments that fit into the line?
++ It doubles
+- It halves :: The longer the way, the more fits on it.
+- It stays the same
+- It becomes zero
+= Bandwidth × RTT: twice the way, twice the amount.
+? Compare “One segment is lost by chance” with “timeout” in the middle of the curve. What is different?
++ After the timeout the window starts almost at zero and doubles again up to the threshold
+- After the timeout the window does not change
+- The single loss ends the connection
+- Both curves are the same
+= After a timeout comes slow start; after duplicate ACKs, TCP continues from half.
+
+== modern-congestion | CUBIC, BBR and full queues | 15
+@goals
+- Explain why Reno is too slow for long fast lines and what CUBIC changes
+- Describe the idea behind BBR
+- Recognise bufferbloat and name remedies
+@terms
+- CUBIC: congestion control whose growth depends on the time since the last loss; default in today’s common operating systems
+- BBR: a method that models bandwidth and round trip instead of waiting for loss
+- Bufferbloat: high latency because of queues that are too long
+- AQM: active queue management, the router acts before its queue is full
+- ECN: explicit congestion notification, a mark instead of a loss
+@theory
+### The problem with “one more per round trip”
+Take a line with 1 Gbit/s and 100 ms round trip. About 8560 segments fit on it. After a loss, Reno halves to 4280 and then adds *one* per round trip. To get back, it needs 4280 round trips of 0.1 s: about **seven minutes**. A single lost packet, and half the line is unused for minutes.
+### CUBIC: remember where it hurt
+CUBIC (RFC 9438) changes two things. It reduces only to 70 percent instead of 50. And it remembers the window at which the loss occurred. Growth then follows a curve of the third degree in *time*:
+
+1. Rise quickly, as the old limit is still far away.
+2. Become careful near the old limit.
+3. If nothing happens there, become faster again, as the line may have become free.
+
+In our example it needs less than 20 seconds to return to the old value. Since growth depends on time and not on round trips, connections with a long round trip are at less of a disadvantage.
+
+::cwnd line=1000 rtt=100 buffer=50 event=loss | Switch between Reno and CUBIC and compare “Average use of the line”.
+### BBR: measure instead of colliding
+Reno and CUBIC need loss as a signal. That has two disadvantages: they fill queues until they overflow, and they mistake a radio disturbance for congestion. **BBR**, developed at Google, goes another way. It estimates two values continuously, the highest delivery rate and the shortest round trip, and sends at just the rate at which the line is full but the queue stays short.
+
+On lines with random loss this can be much faster. How fairly it shares with CUBIC connections depends on the version and the queue, and is still being worked on. BBR is being described at the IETF as a draft; it is not a finished standard.
+
+Which one is used is decided by the **sender** alone. So for a download the server decides. Linux: `sysctl net.ipv4.tcp_congestion_control`.
+### The queue that is too long
+Memory became cheap, so manufacturers built large buffers. That sounds good, but it has a side effect: methods that react to loss fill *every* buffer before they slow down. If a 10 Mbit/s uplink has a queue of 1 MB, a packet waits up to 0.8 seconds in it. One upload, and the video call of everyone in the house breaks down. This is **bufferbloat**.
+
+Remedies:
+- **AQM**, such as CoDel or FQ-CoDel: the router watches how long packets wait and discards or marks early.
+- **ECN**: instead of discarding, the router sets a mark in the IP header. The receiver reports it back by the ECE flag, and the sender slows down. Nothing has to be repeated.
+- **Limit your own upload** to slightly below the line rate, so that the queue forms in your router, where you can control it.
+
+A simple test: run ping, start a large upload, and watch. If the time rises from 15 to 500 ms, the queue is the problem and not the distance.
+@example The cloud backup at three in the afternoon
+Every afternoon video meetings in an architecture office freeze. The line is fine, says the provider: no loss, no fault. A trainee runs `ping` all day and finds 14 ms, but between three and four o’clock 900 ms. At three the cloud backup starts. It is fair in the sense of TCP: it takes only what is free, including the entire queue of the router. Limiting the backup to 80 percent of the upload solved it at once. Later the router received FQ-CoDel, and the limit could be removed.
+@check
+? A single packet is lost on a line with 1 Gbit/s and 100 ms. Why does CUBIC recover so much faster than Reno?
++ Its growth depends on the time since the loss and aims at the last known window
+- It does not react to loss at all :: It does: it goes down to 70 percent.
+- It asks the router for the free bandwidth
+- It uses larger packets
+= Reno adds one segment per round trip, which means thousands of round trips here.
+? You want a faster method for *downloads* from your server. Where do you change it?
++ On the server, because the sender decides
+- On every client
+- On the switch
+- On the DNS server
+= Congestion control needs no agreement with the other side.
+? During an upload, ping rises from 12 ms to 700 ms, without loss. What is going on?
++ Packets are waiting in an overlong queue in front of the slow line
+- The server has moved to another continent
+- The cable is damaged :: Then you would see loss and errors.
+- The DNS cache is empty
+= High latency only under load is the signature of bufferbloat.
+? What is the advantage of ECN over discarding?
++ The sender learns of the congestion without having to repeat data
+- The queue becomes unlimited
+- The router no longer needs a queue
+- It encrypts the packets
+= Same message, smaller price. It requires support at both ends and on the router.
+@practice Reno against CUBIC | cwnd line=1000 rtt=100 buffer=50 event=loss pass=0.75
+Switch the method and read the table below the curve. Then experiment with the queue.
+? With which method is the average use of the line higher here?
++ CUBIC
+- Reno
+- Both are exactly the same
+- The tool does not show it
+= Reno halves and then climbs by one segment per round trip. CUBIC is soon back near the old limit.
+?input How many segments are on the way when this line is full, according to the table?
++ 8562
++ 8,562
+= 1000 Mbit/s × 0.1 s = 12.5 MB, divided by 1460 bytes.
+? Choose the line 20 Mbit/s, round trip 50 ms, Reno, nothing special, and compare a very short queue with “as much as fits into the line”. What does the longer queue bring?
++ The line is better used, because after halving there is still enough on the way
+- Nothing changes
+- The line is used less :: Look at the average use again.
+- There are no longer any losses at all
+= Some queue is useful. Far too much of it does not bring more use, only more waiting time.
+
+== challenge | Challenge: who is braking? | 12
+@text
+Four servers send a large file. Line 100 Mbit/s, round trip 40 ms. For each transfer you receive a short description of the capture. Find out what limits it.
+
+- **A:** window field constantly equal to 0 or nearly 0, sent by the receiver
+- **B:** rate rises, drops abruptly after duplicate ACKs, rises again; on average 85 Mbit/s
+- **C:** constant 13 Mbit/s, no loss, window 65 535 bytes without scaling
+- **D:** very fast and without loss, but all other users complain about 600 ms latency
+@tool cwnd line=100 rtt=40 buffer=50
+@quiz
+?match Match transfer and cause.
++ A -> The receiver does not read its data fast enough
++ B -> Ordinary congestion control at the limit of the line
++ C -> The receive window is too small for this distance
++ D -> An overlong queue in front of the line is being filled
+= Receiver, network, window, queue: four places, four pictures.
+?input Transfer C: what is window ÷ RTT in Mbit/s, rounded to one decimal place?
+~ Mbit/s, e.g. 1.5
++ 13.1
++ 13,1
+= 65 535 × 8 ÷ 0.04 s = 13.1 Mbit/s: exactly what is observed.
+? Transfer A: whom do you ask for help?
++ The team of the receiving server: program, disk or CPU too slow
+- The provider :: The line is waiting, not the other way around.
+- The sender’s administrator
+- Nobody, the network is overloaded
+= Window 0 is a statement by the receiver about itself.
+? Transfer D: which measure attacks the cause?
++ A queue that reacts early (AQM such as FQ-CoDel), or a limit for the upload
+- A larger buffer in the router :: It would make the waiting time even longer.
+- A larger receive window
+- Turning off acknowledgements
+= The problem is the waiting time in the queue, not the rate.
+? A manager reads about B: “85 instead of 100 Mbit/s and losses! The line is defective.” What is your answer?
++ A few losses are how TCP finds the limit; 85 percent for one connection is a normal value
+- True, the line has to be replaced
+- The server has to be restarted
+- TCP should be switched to half duplex
+= Without this probing, no sender could know how fast it may be.
+
 %% app-services | Application Services: DNS and DHCP at Work | Two services on which everything else depends.
 == dns-at-work | How a name becomes an address | 13
 @goals
@@ -1267,6 +1874,604 @@ Open the four packets and look at the DHCP layer.
 
 == challenge | Challenge: everyone has 169.254 | 18
 @lab dhcp-failure
+
+%% modern-transport | QUIC: a Modern Transport | Why a large part of the web no longer runs over TCP, and what that changes for network people.
+== head-of-line | One connection, many files | 14
+@goals
+- Explain multiplexing and head-of-line blocking
+- Explain why the problem cannot be solved inside TCP
+- Judge when one lost packet delays a whole page
+@terms
+- Multiplexing: several independent transfers share one connection
+- Head-of-line blocking: the first element in a queue holds up all behind it, although they could go on
+- Stream: an ordered sequence of bytes inside a connection
+- Ossification: a protocol can no longer be changed because devices on the way depend on its present form
+@theory
+### How browsers got around TCP
+A web page consists of dozens of files. With HTTP/1.1 one connection delivers one answer after another. If the first one is slow, all others wait. So browsers opened six connections per server at the same time. Six handshakes, six slow starts, six congestion windows that know nothing of each other: it worked, but it was a detour.
+
+**HTTP/2** (2015) solved this elegantly: one connection, many *streams*. Small pieces of all files travel mixed, each with a number. No file waits for another one any more, at least not in HTTP.
+### The blockage moves down
+Below HTTP/2 there is TCP, and TCP knows nothing of files. It promises **one** stream of bytes, complete and in order. If a packet is missing, TCP hands over *nothing* that comes after it, even if the following bytes belong to quite different files and arrived long ago.
+
+::seq id=hol | Compare the two variants. The same packet is lost in both. Count how many files are late.
+
+This is **head-of-line blocking** at the transport layer. On a good cable nobody notices it. On a mobile line with loss, a page over HTTP/2 can even be slower than over six old connections: there, one loss holds up only a sixth of the files.
+### Why not simply improve TCP?
+Two obstacles:
+
+1. **TCP lives in the operating system.** A change reaches all devices only after many years.
+2. **Devices on the way have got used to TCP.** Firewalls, NAT devices and accelerators read the TCP header, and some discard what they do not know. This *ossification* was measured in practice: new TCP options were removed or blocked on a noticeable part of all paths.
+
+So whoever wants to build something new needs a shell that every device lets through, and has to hide the content so that nobody can get used to it. The shell was already there: **UDP**.
+@example The shop on the train
+A shop measures its loading times. In the office HTTP/2 wins clearly. In the train, with two to three percent loss, the product pictures appear all at once after a long pause: first nothing, then everything. Exactly that is the picture of a blocked stream. The pictures had been on the phone for a long time, in TCP’s buffer, waiting for one missing packet of the style sheet. After the change to HTTP/3 the pictures appear one after another. The loss is still the same.
+@check
+? Over one HTTP/2 connection, files A, B and C arrive. A packet with data of A is lost. What happens to B and C?
++ They wait as well, since TCP hands over its bytes only in order
+- They are passed on at once, as HTTP/2 knows streams :: HTTP/2 does, but TCP below it does not.
+- They are sent again completely
+- They are discarded
+= The order applies to the whole connection, not per file.
+? Why did browsers open several connections per server at the time of HTTP/1.1?
++ So that a slow answer does not hold up all the others
+- Because a connection may contain only one packet
+- To hide from the server
+- Because TCP permits only 64 KB per connection
+= A workaround with a price: every connection begins with handshake and slow start.
+? What is meant by ossification?
++ Devices on the way depend on the known form of a protocol and hinder any change
+- Cables become brittle with age
+- Old TCP connections slow down
+- Servers no longer accept any new users
+= That is why new transport protocols hide as much as possible behind encryption.
+@practice Count the delay | seq id=hol
+Step through both variants to the end.
+?input TCP variant: how many files does the page receive only after the repetition?
++ 3
+= Style sheet, picture and script all wait for the one missing packet.
+?input QUIC variant: how many files are late there?
++ 1
+= Only the style sheet, whose packet was lost.
+? Without any loss: what advantage does QUIC have over TCP in this respect?
++ None; without loss, nothing is blocked
+- It is always three times as fast
+- It needs no acknowledgements
+- It sends each file twice
+= Independent streams pay off only when something goes missing. The saved round trip at the start is a different advantage.
+
+== quic-http3 | QUIC and HTTP/3 | 16
+@goals
+- Describe what QUIC takes over from TCP and TLS
+- Compare the number of round trips until the first byte
+- Recognise QUIC in the network and judge the consequences for firewalls and troubleshooting
+@terms
+- QUIC: an encrypted transport protocol with streams, carried in UDP (RFC 9000); the name is not an abbreviation
+- HTTP/3: HTTP over QUIC (RFC 9114)
+- Connection ID: a number by which the ends recognise a connection even if addresses change
+- 0-RTT: application data in the very first datagram on a repeated visit
+@theory
+### TCP, TLS and streams in one
+QUIC does the same job as TCP together with TLS: handshake, acknowledgements, repetition, flow control, congestion control, encryption. But it does it *above* UDP, mostly in the program itself instead of the operating system.
+
+| Task | HTTP/2 | HTTP/3 |
+|---|---|---|
+| Streams | HTTP/2 | QUIC |
+| Encryption | TLS 1.2 or 1.3 | TLS 1.3, built into QUIC |
+| Reliability, congestion | TCP | QUIC |
+| Ports | TCP | UDP |
+| Service | TCP 443 | UDP 443 |
+
+“UDP is unreliable” is still true for UDP. QUIC adds reliability itself. The statement “HTTP/3 loses data because it uses UDP” is therefore wrong.
+### One round trip less
+::seq id=quic | Count the round trips until the first byte of the page in all three variants.
+
+TCP must first open its connection before TLS can begin: two round trips before the request. QUIC does both in one. With a round trip of 100 ms that saves 100 ms with *every* new connection, no matter how fast the line is.
+
+On a repeated visit the request can already travel in the first datagram (**0-RTT**). Such data could be recorded and sent again by an attacker. So it may contain only requests that change nothing when they are repeated: loading a page, yes; a bank transfer, no.
+### A connection that moves house
+A TCP connection is its 5-tuple. If a phone changes from Wi-Fi to the mobile network, its address changes, and all TCP connections are dead. QUIC recognises a connection by its **connection ID**. The phone continues from its new address, and the server checks by a small question whether the client really can be reached there. The download continues.
+### How does the browser know that HTTP/3 is available?
+It cannot see it from the address. There are two ways:
+
+1. The server mentions it in an answer over TCP, by the header `Alt-Svc: h3=":443"`. Next time the browser tries QUIC.
+2. DNS says so in advance, in a record of type HTTPS (RFC 9460).
+
+If UDP 443 is blocked, the browser falls back to TCP. This usually works without anyone noticing.
+### What changes for you
+- **Firewall:** If you block UDP 443, nothing breaks, but you lose the advantages. Whoever permits it should know that filters that look only into TCP see nothing of it.
+- **Capture:** In Wireshark the filter is `quic`. Almost everything is encrypted, including acknowledgements and most of the header. You see addresses, ports, sizes, times and the handshake, but no window and no retransmissions.
+- **Troubleshooting:** “Website A works, B hangs” may be due to different transports. A simple test: `curl --http3 https://…` against `curl --http2 https://…`, if your curl supports it. Or switch off QUIC in the browser for a moment.
+- **NAT:** UDP entries are often deleted after a few minutes or less. QUIC copes, as the connection ID survives a new port.
+@example “Only the video site is slow”
+In a hotel everything works except one large video platform: it loads, stutters and loads. The technician compares. With QUIC switched off in the browser, the video runs perfectly. The cause is in the hotel’s router: a rule “limit UDP to 2 Mbit/s per guest”, written years ago against file sharing. At that time hardly anything important travelled by UDP. Today a large part of the web does. The rule was adapted, and the technician noted: *always test TCP and UDP separately*.
+@check
+? HTTP/3 uses UDP. What about lost data?
++ QUIC notices and repeats it
+- It remains lost, as with every UDP service :: UDP does nothing about it, but QUIC does.
+- The router repeats it
+- The user has to load the page again
+= Reliability has moved from the operating system into QUIC.
+?input Round trip 80 ms, server time neglected. How many milliseconds pass from the first packet until the first byte of the page with TCP and TLS 1.3?
+~ ms
++ 240
+= TCP, TLS, request: three round trips of 80 ms.
+?input The same with QUIC on a first visit?
+~ ms
++ 160
+= Handshake with encryption, then the request: two round trips.
+? A phone leaves the Wi-Fi during a download and continues in the mobile network. Why does QUIC keep the connection?
++ It is recognised by its connection ID and not by addresses and ports
+- The phone keeps its Wi-Fi address :: In the other network it receives another one.
+- UDP has no addresses
+- The mobile network forwards everything to the Wi-Fi
+= A TCP connection would be lost, since the 5-tuple changes.
+? A company blocks UDP 443 at the firewall. What do users notice?
++ Usually nothing; the browser falls back to TCP
+- Hardly any website works any more
+- DNS fails :: DNS uses port 53.
+- All pages are transmitted unencrypted
+= HTTP/2 over TLS and TCP remains available.
+@practice Count round trips | seq id=quic pass=0.75
+Step through the three variants and watch “Round trips so far”.
+?input TCP with TLS 1.3: how many round trips until the page arrives?
++ 3
+= One for TCP, one for TLS, one for request and answer.
+?input QUIC, first visit?
++ 2
+= Transport and encryption share one round trip.
+?input QUIC, repeated visit with 0-RTT?
++ 1
+= The request already travels in the first datagram.
+? Which request should never be sent as 0-RTT data?
++ “Transfer 100 euros”
+- “Show me the start page”
+- “Load the logo”
+- “Load the style sheet”
+= A recorded first datagram could be sent a second time. So only requests without consequences belong in it.
+
+== challenge | Challenge: TCP or QUIC? | 10
+@text
+You advise the operator of a ticket shop. Customers come from phones on trains, from offices with strict firewalls and from home. The operator wants to switch on HTTP/3 and has collected statements about it. Check them.
+@tool seq id=quic
+@quiz
+?sort Correct or incorrect?
++ Correct: HTTP/3 needs UDP 443 to be permitted; QUIC always encrypts; With QUIC a loss delays only the streams affected
++ Incorrect: HTTP/3 is unreliable because of UDP; Without HTTP/3 browsers cannot open the page; QUIC makes the line itself faster
+= QUIC saves waiting time. It does not create bandwidth.
+? Which customers benefit most?
++ Those on trains: long round trips, loss and changing networks
+- Those in the office with a strict firewall :: There UDP 443 is probably blocked.
+- Those who have the page in their cache
+- All exactly the same
+= Saved round trips, independent streams and the connection ID all help there.
+? What has to remain available for the offices with a strict firewall?
++ HTTP/2 or HTTP/1.1 over TCP 443
+- HTTP over port 80 without encryption
+- A telephone number
+- Telnet
+= HTTP/3 is an addition and not a replacement.
+? After the change, the monitoring that counts TCP retransmissions reports “all perfect”. What do you think of this?
++ It no longer sees the traffic over QUIC; values have to come from the server or the browser
+- Excellent, loss has been eliminated :: The line has not changed.
+- The monitoring is broken and has to be replaced
+- TCP has been switched off
+= An instrument measures only what it can see. Encrypted transport moves the measuring to the ends.
+? The purchase button sends an order. May this request be sent as 0-RTT?
++ No, as a copy of the datagram could trigger a second order
+- Yes, since everything is encrypted :: Encryption does not prevent a copy from being sent again.
+- Yes, but only at night
+- Only over IPv6
+= The server should accept only harmless requests in 0-RTT and answer others after the full handshake.
+
+%% packet-reading | Reading Packets | From raw bytes to a story: the skill behind every serious diagnosis.
+== decode-bytes | A packet by hand | 16
+@goals
+- Find the headers in a sequence of raw bytes
+- Read addresses, protocol, ports and flags without a program
+- Explain which value tells you where the next header begins
+@terms
+- Hex dump: display of bytes as pairs of hexadecimal digits with their position
+- Offset: distance from the beginning, counted from 0
+- Network byte order: the most significant byte comes first (big endian)
+- Encapsulation: every header says what comes behind it
+@theory
+### Why do by hand what Wireshark can do?
+Whoever has taken a packet apart *once* by hand understands for ever what programs like Wireshark do, and recognises when they are wrong. You also learn that there is no magic in a network: a packet is nothing but a row of numbers with a fixed meaning by position. Firewalls, routers and attack detection work exactly like this.
+### Reading a hex dump
+```
+0000  02 00 5e 00 00 01 02 00  5e 00 00 0a 08 00 45 00
+0010  00 3c 10 00 40 00 40 06  3e bd c0 a8 01 0a c6 33
+0020  64 19 c9 3a 01 bb 2f 3a  1c 00 00 00 00 00 a0 02
+```
+
+On the left is the **offset** in hexadecimal: the second line begins at byte 16 (0x10). Each pair of digits is one byte. Numbers of several bytes are written with the larger part first: `01 bb` = 1 × 256 + 187 = **443**.
+
+Two conversions are enough for the beginning: `c0 a8` is 192.168, and `0a` is 10.
+### The chain: every header points to the next
+You only need to know where the first header begins. Everything else follows:
+
+1. **Ethernet** is always 14 bytes long. Its last two bytes (offset 12) say what follows: `08 00` = IPv4, `08 06` = ARP, `86 dd` = IPv6.
+2. **IPv4** begins at offset 14. The first byte `45`: version 4, length 5 × 4 = 20 bytes. The tenth byte of the IP header (offset 23) is the protocol: `06` = TCP, `11` = UDP, `01` = ICMP.
+3. The **next header** begins at 14 + 20 = 34 (0x22). In TCP and UDP, the first four bytes are the two ports.
+4. In **TCP** the 14th byte holds the flags: here `02` = SYN.
+
+::bytes id=syn | The packet from above. Click on any byte and read its meaning. Follow the four steps of the chain.
+
+With this you can already read the packet above: from 192.168.1.10 to 198.51.100.25, TCP, from port 51514 to port 443, SYN. *A client opens a secure web connection.*
+### The flags as a number
+The flag byte is a sum: FIN = 1, SYN = 2, RST = 4, PSH = 8, ACK = 16. Therefore:
+
+| Byte | Calculation | Meaning |
+|---|---|---|
+| `02` | 2 | SYN |
+| `12` | 16 + 2 | SYN, ACK |
+| `10` | 16 | ACK |
+| `18` | 16 + 8 | PSH, ACK |
+| `11` | 16 + 1 | FIN, ACK |
+| `14` | 16 + 4 | RST, ACK |
+
+Remember that the byte is hexadecimal: `12` is 18 in decimal, which is 16 + 2.
+### When the chain breaks
+If the IP header contains options, its first byte is not `45` but for example `46` (24 bytes), and everything behind it moves by 4. With a VLAN tag (`81 00` at offset 12) everything moves by 4 as well. Whoever counts by fixed positions reads nonsense there. Whoever follows the chain does not.
+@example The filter that saw nothing
+A security team writes a small filter: “alarm if bytes 36 and 37 are `00 17`”, that is, port 23, Telnet. In the test it works, in operation it never reports anything. The reason: in the server room the traffic is recorded on a trunk. Each frame has a VLAN tag of 4 bytes, so the destination port is at 40 and 41. For months the filter compared half an IP address with 23. Since then the rule in the team has been: never count from the start, always follow the headers.
+@check
+?input At offset 12 there are the bytes `08 06`. Which protocol follows after Ethernet?
+~ name of the protocol
++ ARP
+= 0x0806 is the EtherType of ARP; 0x0800 would be IPv4.
+?input The bytes of a destination port are `00 35`. Which port is this in decimal?
++ 53
+= 0x35 = 3 × 16 + 5 = 53: DNS.
+? An IP header starts with `46`. Where does the TCP header begin in an ordinary Ethernet frame (offset in decimal)?
++ At 38
+- At 34 :: This is right only for an IP header of 20 bytes.
+- At 46
+- At 24
+= 14 bytes of Ethernet + 6 × 4 bytes of IP = 38.
+? The flag byte is `14`. What does the segment say?
++ RST, ACK: connection refused or broken off
+- SYN, ACK :: This would be `12`.
+- PSH, ACK :: This would be `18`.
+- FIN, ACK
+= 0x14 = 16 + 4.
+@practice Two unknown packets | bytes id=reset names=off pass=0.75
+First choose **Packet D**, later **Packet B**. The meanings are switched off; switch them on only to check yourself.
+?input Packet D: the flag byte is at offset 47 (0x2f). Which value does it have (two digits)?
++ 14
++ 0x14
+= `14` = 16 + 4: RST and ACK.
+?input Packet D: which port refuses the connection? It is the source port at offset 34.
++ 8443
+= `20 fb` = 32 × 256 + 251 = 8443.
+? Packet B: byte 23 is `11`. What is carried in the IP packet?
++ UDP
+- TCP :: This would be `06`.
+- ICMP :: This would be `01`.
+- ARP
+= 0x11 = 17, the protocol number of UDP.
+?input Packet B: what is the TTL (byte 22) in decimal?
++ 128
+= `80` = 128: the sender is probably a Windows system in the same network.
+
+== follow-conversation | From packets to a story | 15
+@goals
+- Put a capture in order by conversations
+- Answer five questions about every TCP connection
+- Formulate a finding that separates observation from assumption
+@terms
+- Conversation: all packets between the same two addresses and ports
+- Delta time: the time since the previous packet
+- Response time: the time between the end of the request and the start of the answer
+- Vantage point: the place where the capture was made
+@theory
+### Ten thousand packets are not a story
+A capture of a minute quickly contains ten thousand packets. Beginners scroll. Professionals reduce: first to one **conversation**, then to its turning points. In Wireshark: *Statistics › Conversations*, or right-click › *Conversation Filter*, or `tcp.stream == 3`.
+### Five questions for every TCP connection
+1. **Did it open?** SYN, SYN-ACK, ACK. If not: RST or silence?
+2. **How long is the way?** The time between SYN and SYN-ACK is one round trip, if you record at the client.
+3. **Who keeps whom waiting?** Look at the time between the request and the first data of the answer. If it is clearly longer than one round trip, the *server* was thinking.
+4. **Does the transfer run cleanly?** Repetitions, duplicate ACKs, window 0?
+5. **How did it end?** FIN on both sides, RST, or not at all?
+
+With these five answers you can sort almost every complaint into “network”, “server” or “client”.
+
+::capture id=web | A complete page view. Answer the five questions. The round trip is about 24 ms.
+### Network time and server time
+The most useful trick in daily work is a subtraction. Example, recorded at the client:
+
+| Event | Time |
+|---|---|
+| SYN | 0 ms |
+| SYN-ACK | 30 ms |
+| Request sent | 31 ms |
+| ACK for the request | 61 ms |
+| First data of the answer | 1261 ms |
+
+Round trip: 30 ms. The request was confirmed after 30 ms, so the network is healthy in both directions. The answer came 1200 ms later. These 1.2 seconds belong to the server. “The network is slow” has been refuted with five lines.
+### Where was it recorded?
+A capture shows what passed *there*, and nothing else. If a repetition is visible at the client but the original is not, the original was lost **before** the client. If you see both, the copy was lost **behind** you, or the acknowledgement was. So always note the vantage point, and capture on both sides if in doubt. Clocks of two computers are never quite equal; compare sequence numbers and not times.
+### Observation is not explanation
+Write findings in two parts:
+
+- **Observed:** “Four SYN from 10.1.1.5 to 10.9.9.9:443 within 7 seconds, no answer. Recorded at the client.”
+- **Suspected:** “Filter or unreachable host. Next test: capture at the server.”
+
+Whoever writes “the firewall is blocking” as an observation is often wrong, and loses the trust of the colleague who runs the firewall.
+@example 47 minutes of meeting, 3 minutes of capture
+The web team and the network team have been arguing about a slow order page for days. A trainee records a single page view at the client and filters for one conversation. Handshake 18 ms, request confirmed after 19 ms, then 4.2 seconds of nothing, then the answer at full speed without a single repetition. They show four lines. The network team is relieved, and the web team looks into its database and finds a missing index. What had been missing was not knowledge but a look at the right time difference.
+@check
+? SYN at 0 ms, SYN-ACK at 40 ms, request at 41 ms, its ACK at 81 ms, first data at 90 ms. Who makes the user wait?
++ Mainly the distance: the server needed only about 9 ms
+- The server, as the data come last :: 9 ms after the confirmation is quick.
+- The client’s DNS server
+- A switch in the client’s network
+= One round trip is 40 ms. Nearly all the time consists of round trips.
+? At the client you see a segment twice, both copies complete. What follows?
++ The data arrived the first time; probably the acknowledgement was lost or too late
+- The first copy was lost before the client :: Then you would see only one.
+- The server is infected
+- The cable is broken
+= What you can see has passed your vantage point.
+?order Put the working steps with an unknown capture in order.
++ Find out where and when it was recorded
++ Reduce it to the conversation concerned
++ Look at the opening and measure the round trip
++ Compare the response time with the round trip
++ Note observation, suspicion and the next test
+= From the place to the conversation to the time to the finding.
+? Which sentence is an observation?
++ “The server sends window 0 three times within 0.7 seconds.”
+- “The server is overloaded.” :: This is a conclusion, perhaps a right one.
+- “The firewall is probably blocking.”
+- “The network is too slow.”
+= An observation can be checked by everyone who opens the same file.
+@practice Ask a capture five questions | capture id=slow
+Somebody complains about slow pages. Use the filter `tcp` and look at the times and at the *Information* column.
+?input How many seconds pass between the confirmation of the request (packet 5) and the first data (packet 6), rounded to one decimal place?
+~ seconds
++ 2.9
++ 2,9
+= 2.9304 − 0.0604 = 2.87 seconds. The network had delivered the request long before.
+?input Which packet is the repetition of a lost segment? Give its number.
++ 14
+= Three duplicate acknowledgements (packets 9, 11 and 13) triggered a fast retransmit.
+? Does this loss explain the three seconds?
++ No: it cost only about 30 ms, one round trip
+- Yes, a repetition always takes three seconds :: The fast way takes about one round trip.
+- Yes, since packet 14 is the last one
+- That cannot be seen in a capture
+= Two findings, of very different weight. Whoever mentions only the loss sends the network team on a search.
+? What belongs in the report?
++ “Request confirmed after 30 ms, answer began after another 2.9 s: response time of the server.”
+- “The network loses packets, please repair.”
+- “TCP is broken.”
+- “The client is too old.”
+= With numbers, and with the place where the time was lost.
+
+== challenge | Challenge: packet C | 12
+@text
+In a log you find a single packet, without any explanation. Choose **Packet C** in the tool; first work without the meanings. All you know: it arrived at the PC 192.168.1.10.
+@tool bytes id=error names=off
+@quiz
+?input Which protocol number is at offset 23, in decimal?
++ 1
+= `01` is ICMP.
+?input Offsets 34 and 35 contain type and code of the message. What do they say? Write both digits, separated by a slash.
+~ type/code
++ 3/3
+= Type 3, code 3: destination port unreachable.
+? Who sent this message, and what does that prove?
++ The host 198.51.100.99 itself: it is reachable, only the port is closed
+- A router on the way: the host is switched off :: Code 3 comes from the target host, and the source address confirms this.
+- The own gateway: a route is missing
+- The DNS server
+= `c6 33 64 63` = 198.51.100.99. The way there and back works.
+? From offset 42 on there is `45` again. What begins there?
++ The IP header of the original packet, which is quoted in the message
+- A second, independent packet
+- The Ethernet checksum
+- Padding
+= So the sender can assign the error to its own packet.
+?input To which UDP port was the original packet addressed? It is at offsets 64 and 65 (0x40 and 0x41).
++ 33434
+= `82 9a` = 130 × 256 + 154 = 33434.
+? What was the PC probably doing?
++ A traceroute with UDP, which has just reached its target
+- Opening a web page
+- Requesting an address by DHCP
+- Sending an e-mail
+= Linux traceroute starts at UDP port 33434. “Port unreachable” from the target is the end of the measurement and not a fault.
+
+%% tcpip-troubleshooting | Troubleshooting with TCP/IP | The kind of failure names the layer, and the layer names the next step.
+== reading-failures | Refused, reset, silent, unreachable | 15
+@goals
+- Assign error messages of programs to events in the network
+- Conclude from a message which layers are working
+- Recognise messages that mislead
+@terms
+- Connection refused: the program’s translation of a RST to its SYN
+- Connection timed out: the program’s translation of silence
+- No route to host: the own system or a router could not deliver the packet
+- Positive evidence: a fact that proves that something works
+@theory
+### Programs translate
+A program does not see packets. It asks the operating system for a connection and receives a short answer: an error name. Every program phrases it a little differently, but behind it there are only a handful of events.
+
+| Message (curl, Linux, Windows) | What happened on the wire | Proven to work |
+|---|---|---|
+| “Could not resolve host” | DNS answered no, or did not answer | Nothing about the target |
+| “Network is unreachable” | The own computer has no route; **no packet left** | Nothing |
+| “No route to host” | No ARP answer, or ICMP host unreachable | At least the own stack |
+| “Connection refused” | RST to the SYN | Route there *and back*, host is running |
+| “Connection timed out” | No answer at all | Nothing for certain |
+| “Connection reset by peer” | RST in an existing connection | The connection *had* worked |
+| Certificate error | TLS alert or failed check | IP, TCP, port, service |
+| “404” or “500” | Answer by the web server | Everything up to HTTP |
+
+Read the table from bottom to top: the further down a message stands, the more is already working. **An HTTP error is good news for the network team.**
+### Every message excludes something
+Beginners ask “what is broken?”. Experienced people first ask: “what must be working for me to see *this* message?” With “connection refused” you can strike off cable, switch, ARP, routing in both directions and the server’s operating system. What remains is the service, its port, or a firewall that refuses actively.
+### Fast or slow?
+Time is the second piece of evidence:
+
+- **Less than a second:** somebody answered, either no or unreachable.
+- **About 1, 3, 7 seconds, then an end:** repeated SYNs. Nobody answers.
+- **Exactly 30 or 60 seconds, always the same:** a limit in a program, proxy or load balancer, not in the network.
+- **First quick, then stuck with larger amounts:** think of the MTU.
+### Three messages that mislead
+1. **“Refused” by a firewall.** Some firewalls do not discard but refuse, by a RST or ICMP. Then the host may be off in spite of a quick answer. Compare the TTL.
+2. **“Timed out” for a missing way back.** The server receives the SYN and answers, but its answer goes astray. At the client it looks exactly like a filter. Only a capture at the server shows the difference.
+3. **“Host not found” with a healthy DNS.** A search suffix was added to the name, or a proxy was asked instead.
+
+::terminal net=services dev=PC1 | Produce three different failures: `curl http://10.50.0.2:8080`, `curl http://10.50.0.77`, `curl http://wrong.netlab.test`. Read the message and name the event behind it. (The simulator reports an unanswered ARP request as a timeout.)
+@example Three colleagues, one server
+“The server is down!” report three people within ten minutes. The help desk asks each for the exact words on the screen. Colleague 1: “could not be resolved”. Colleague 2: “refused”. Colleague 3: “took too long to respond”. It would be easy to open one ticket. The help desk opens three. Colleague 1 had a typing error in the name. Colleague 2 had tried the old port. Colleague 3 was on the guest Wi-Fi, where the firewall discards. The server had been running without interruption for 200 days.
+@check
+?match Match the message and the event.
++ Connection refused -> RST in answer to the SYN
++ Connection timed out -> No answer at all
++ Connection reset by peer -> RST during the running connection
++ Could not resolve host -> No address for the name
+= Four messages, four events, four different next steps.
+? The browser shows “503 Service Unavailable”. What is proven?
++ Name, route, TCP and the web server work; the fault is in or behind the application
+- The network cable is broken
+- The server is switched off :: Then nobody could send this page.
+- DNS is down
+= 503 is a complete answer by HTTP, often from a load balancer without a healthy back end.
+? Every query breaks off after exactly 60.0 seconds. Where do you look first?
++ In the time limits of the program, proxy or load balancer
+- In the cabling :: Faults in cables do not watch the clock.
+- In the MTU
+- In the MAC table of the switch
+= Round, constant times are made by people.
+? `curl` reports “Network is unreachable” in 2 ms. What was sent onto the wire?
++ Nothing: the own system has no suitable route
+- Three SYNs
+- A SYN that was answered by a RST
+- A DNS query to the gateway
+= So look at the own address and the own default route.
+@practice Cause failures on purpose | terminal net=services dev=PC1 pass=0.75
+PC1 obtains its address automatically. SRV (10.50.0.2) offers web, DNS, SSH and DHCP. Try the commands from the lesson.
+? What does `curl http://10.50.0.2:8080` report?
++ Connection refused
+- Connection timed out
+- Could not resolve host
+- 404 Not Found
+= SRV is running and reachable, but nobody listens on 8080.
+? What does `curl http://wrong.netlab.test` report?
++ Could not resolve host
+- Connection refused
+- Connection timed out
+- 200 OK
+= The DNS server answers that the name does not exist. No web server was ever asked.
+? Which of the two results proves that the way to SRV works in both directions?
++ The refused connection: the RST came from SRV
+- The timeout
+- Neither
+- The closed terminal window
+= Of course the DNS answer also came from SRV here. But in other networks the DNS server is often a different machine.
+
+== layer-method | From symptom to layer | 15
+@goals
+- Apply a fixed order of tests that halves the search area each time
+- Choose the next test according to what it can exclude
+- Recognise when it is time for a capture
+@terms
+- Divide and conquer: start in the middle and exclude half with every test
+- Comparison: the same test from another place, or with another target
+- Blast radius: who is affected, and who is not
+- Smallest change: change one thing, test, undo if it was not the cause
+@theory
+### First ask, then type
+Three questions cost one minute and often save an hour:
+
+1. **Who** is affected, and who is not? One person, one floor, everybody?
+2. **What** exactly does not work, and what does?
+3. **Since when**, and what was changed shortly before?
+
+A fault that affects *one* person is almost never in the core of the network. A fault that affects *everyone* is almost never in one PC.
+### Start in the middle
+You need not begin at the cable. Begin with one test in the middle of the stack:
+
+`ping <target address>`
+
+- **Answer:** layers 1 to 3 are fine, in both directions. Continue upwards: port, TLS, application.
+- **No answer:** continue downwards: gateway, ARP, address, link. But beware: many hosts do not answer ping on purpose. If in doubt, test a port that should be open.
+
+With every test you exclude about half. Five well-chosen tests are enough for most faults.
+### Which command for which question?
+| Question | Windows | Linux |
+|---|---|---|
+| Is the address plausible? | `ipconfig /all` | `ip addr` |
+| Which route is used? | `Find-NetRoute -RemoteIPAddress 10.9.9.9` | `ip route get 10.9.9.9` |
+| Does the neighbour answer? | `arp -a` | `ip neigh` |
+| Does the name become an address? | `Resolve-DnsName name` | `dig name` |
+| Is the port open? | `Test-NetConnection host -Port 443` | `nc -vz host 443` |
+| What do the connections look like? | `Get-NetTCPConnection` | `ss -tan` |
+| What is really travelling? | Wireshark | `tcpdump -ni eth0 host 10.9.9.9` |
+
+`Find-NetRoute` and `ip route get` deserve more fame: they say which way the system *would* take, without sending a single packet.
+### A test is worth what it excludes
+“Restart the router” excludes nothing, for if it works afterwards, you still do not know why. Before every test, ask yourself: *What will I do if the answer is yes? What if it is no?* If you would do the same in both cases, skip the test.
+
+The strongest test is often a **comparison**: the same command from a neighbouring PC. If it works there, the route, the firewall and the server are excluded at once, and the difference between the two PCs is your search area.
+### When is a capture worth it?
+- Messages contradict each other.
+- Everything “should” work, and it does not.
+- Two teams blame each other.
+
+Then capture at **both** ends at the same time and look for the packet that leaves here and does not arrive there. The fault is in between. It is the most expensive test, but it ends discussions.
+@example The report with the three columns
+A team introduced a simple rule for all tickets: three columns, *tested, result, excluded*. Example: “ping 10.9.9.9 from PC7: answer, so routing and server are running. Port 443 from PC7: timeout. Port 443 from PC8: open. Excluded: server, service, route. Remaining: PC7 itself or a rule for PC7.” The colleague on the next shift continued at exactly this point and found a local firewall rule after two minutes. Before that, every shift had started again with “have you restarted it?”.
+@check
+? `ping 10.9.9.9` answers, `Test-NetConnection 10.9.9.9 -Port 443` fails. Where do you continue?
++ Above layer 3: service, port, firewall rules
+- At the cable
+- At the default gateway :: The ping went through it and back.
+- At the ARP cache of the PC
+= The ping has excluded the lower half.
+? The web page does not open on PC7, but on the neighbouring PC8 it does. Both are in the same VLAN. What is excluded?
++ Server, route and the web service in general
+- The configuration of PC7 :: This is exactly what remains.
+- A firewall on PC7
+- The proxy setting in PC7’s browser
+= The comparison reduces the search area to the difference between the two PCs.
+? Which test brings the least insight?
++ Restarting several devices at once
+- The same command from another PC
+- Asking for the exact wording of the message
+- Testing the port directly
+= If it works afterwards, you do not know why, and it may come back tomorrow.
+?order “The intranet is not opening.” Put the steps in a sensible order.
++ Ask who is affected and what the message says
++ Resolve the name and note the address
++ Test the address with ping and the port
++ Repeat the test from a neighbouring PC
++ Capture at both ends if the results contradict each other
+= From cheap to expensive, and each step narrows the area.
+@practice Exclude instead of guessing | terminal net=internet dev=PC1 pass=0.75
+This network is healthy. Run the tests and decide what each result excludes.
+? `ping 198.51.100.7` answers. What is thereby excluded as the cause of a page that does not open?
++ A missing route in either direction
+- A web service that is switched off :: Ping does not ask about services.
+- A wrong DNS record
+- An expired certificate
+= ICMP echo tests layers 1 to 3, there and back.
+? You want to test the web service without DNS. Which command does this?
++ `curl http://198.51.100.7`
+- `nslookup www.example.test`
+- `curl http://www.example.test`
+- `ping www.example.test`
+= With the address instead of the name, DNS is left out. If this works and the name does not, the fault is in the name.
+?input Which address does `nslookup www.example.test` return?
++ 198.51.100.7
+= Same address as in the direct test, so name and service belong together here.
+
+== challenge | Challenge: four tickets, one morning | 28
+@lab four-tickets
 
 %% end-to-end | End to End: The Whole Journey | Put everything together and prove it.
 == page-load | What happens when you open a web page? | 13
@@ -1472,3 +2677,40 @@ A technician hands over a branch: “It works, I could surf.” The customer ins
 + TCP opens the connection
 + HTTP requests the page
 = Configuration, next hop, name, connection, content. (Here the DNS server is reached through the gateway.)
+? A SYN contains window scale 7. Later the same side sends the window field 1000. How many bytes may the other side send without confirmation?
++ 128 000
+- 1000 :: The factor from the handshake is missing.
+- 7000 :: The value is an exponent and not a factor.
+- 65 535
+= 1000 × 2⁷ = 128 000 bytes.
+?input First measured round trip 60 ms: which retransmission timer does the formula SRTT + 4 × RTTVAR give, in milliseconds (without a lower limit)?
+~ ms
++ 180
+= SRTT = 60, RTTVAR = 30, so 60 + 120 = 180 ms.
+? What distinguishes congestion control from flow control?
++ It protects the network, and its window is never transmitted
+- It protects the receiver, and its window is in every segment :: This describes flow control.
+- It applies only to UDP
+- It is calculated by the routers
+= The congestion window exists only in the memory of the sender.
+? A page loads over HTTP/3. One packet with data of a picture is lost. What happens?
++ Only the picture is late, all other files go on
+- Everything waits until the packet has been repeated :: This would be the case with HTTP/2 over TCP.
+- The picture stays incomplete
+- The connection changes to TCP
+= Every file has its own stream with its own order.
+?input In an Ethernet frame without a VLAN tag, the IP header starts with `45`. At which offset (decimal) does the TCP header begin?
++ 34
+= 14 bytes of Ethernet and 5 × 4 = 20 bytes of IP.
+?match Match the error message and the next place to look.
++ Connection refused -> Service and port on the target host
++ Connection timed out -> Filters and routes, in both directions
++ Could not resolve host -> Name and DNS server
++ 500 Internal Server Error -> The application on the server
+= The message says how far the request got.
+? A database connection hangs every morning at the first query. Nobody works at night. What is the most likely cause?
++ A firewall has deleted the idle connection, and no end knows about it
+- The cable gets cold at night
+- The DNS name expires every night :: An existing connection does not ask DNS.
+- The congestion window is too large
+= Keepalives at intervals shorter than the idle limit solve this.

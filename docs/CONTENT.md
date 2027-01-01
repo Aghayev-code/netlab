@@ -53,11 +53,13 @@ Each submodule needs at least two lessons and ends with a challenge (a quiz or a
 |---|---|
 | `flow` | `net`, `from`, `to`, `ttl`, `op=http`, `table=<switch>` |
 | `terminal` | `net`, `dev` |
-| `seq` | `id` = arp, handshake, reliability, udp, dhcp, dns, nat, http, vlan, igmp, autoneg, ndp, slaac, ospf, bgp, tls, wpa, dot1x, relay, vpn, smtp |
+| `seq` | `id` = arp, handshake, reliability, udp, dhcp, dns, nat, http, vlan, igmp, autoneg, ndp, slaac, ospf, bgp, tls, wpa, dot1x, relay, vpn, smtp, quic, hol, tcpend |
 | `capture` | `id` = web, lan, lease, trouble, ipv6, slow, attack, morning, page, beacon; `filter="…"` without spaces |
 | `import` | `sample` = morning, page, beacon |
 | `zone` | `id` = clean, broken, empty; `name`, `type` |
 | `rules` | `id` = clean, shadow, grown; `compare=1`, `proto`, `src`, `dst`, `port` |
+| `cwnd` | `line` (Mbit/s), `rtt` (ms), `buffer` = 10, 50, 100, 300 (percent of what fits into the line), `algo` = reno, cubic, `event` = none, loss, timeout |
+| `bytes` | `id` = syn, query, error, reset; `names=off` hides the meanings for reading exercises |
 | `flowtable` | none |
 | `qos` | `line`, `load=voice,video,web,backup`, `buffer`, `mode` = fifo, priority, llq |
 | `fabric` | `servers`, `dual`, `speed`, `leaf`, `up`, `upspeed`, `spine` |

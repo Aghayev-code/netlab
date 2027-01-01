@@ -115,4 +115,49 @@ export const MORE_SEQUENCES: Record<string, Sequence> = {
       { from: 1, to: 3, label: 'SMTP, TCP 25', note: 'Server to server: EHLO, MAIL FROM, RCPT TO, DATA.' }, { from: 3, to: 2, label: 'SPF, DKIM, DMARC?', note: 'The recipient checks whether this server may send for the domain.' },
       { from: 3, to: 1, label: o.spf === 'ok' ? '250 accepted' : '550 rejected', note: o.spf === 'ok' ? 'The message goes to the mailbox, where the recipient reads it with IMAP.' : 'The sender’s address is not authorised. Depending on the DMARC policy the message is rejected or marked as spam.' }],
   },
+  quic: {
+    id: 'quic', title: 'Secure connection: TCP with TLS, or QUIC', actors: ['Browser', 'Server :443'],
+    options: [{ id: 'how', label: 'Transport', values: [['tcp', 'TCP with TLS 1.3'], ['quic', 'QUIC, first visit'], ['zero', 'QUIC, repeated visit (0-RTT)']] }],
+    build: (o) => o.how === 'tcp' ? [
+      { from: 0, to: 1, label: 'SYN', note: 'First round trip: TCP alone. Nothing is encrypted yet, and nothing has been requested.', fields: [['Transport', 'TCP 443']], state: [['Round trips so far', '0']] },
+      { from: 1, to: 0, label: 'SYN, ACK', note: 'The connection is open. The server knows nothing about TLS or about the page.', state: [['Round trips so far', '1']] },
+      { from: 0, to: 1, label: 'ACK, ClientHello', note: 'Second round trip: TLS 1.3 sends its key share together with the last step of TCP.' },
+      { from: 1, to: 0, label: 'ServerHello, certificate, Finished', note: 'From here on both sides have keys.', state: [['Round trips so far', '2']] },
+      { from: 0, to: 1, label: 'Finished, GET /', note: 'The request leaves after two round trips.' },
+      { from: 1, to: 0, label: '200 OK', note: 'The first byte of the page arrives after three round trips.', state: [['Round trips so far', '3']] }]
+      : o.how === 'quic' ? [
+        { from: 0, to: 1, label: 'Initial: ClientHello', note: 'The first UDP datagram already contains the TLS key share. It is padded to at least 1200 bytes, among other things so that QUIC is of little use for amplification.', fields: [['Transport', 'UDP 443'], ['Connection ID', '8b1f…']], state: [['Round trips so far', '0']] },
+        { from: 1, to: 0, label: 'Initial, Handshake: ServerHello, certificate', note: 'Transport and encryption are agreed in the same round trip.', state: [['Round trips so far', '1']] },
+        { from: 0, to: 1, label: 'Finished, GET /', note: 'The request leaves after only one round trip.' },
+        { from: 1, to: 0, label: '200 OK', note: 'The first byte of the page arrives after two round trips, one less than with TCP and TLS 1.3.', state: [['Round trips so far', '2']] }]
+        : [{ from: 0, to: 1, label: 'Initial: ClientHello + 0-RTT: GET /', note: 'The browser still has a ticket from its last visit and sends the request at once, encrypted with a key from back then.', fields: [['Transport', 'UDP 443']], state: [['Round trips so far', '0']] },
+          { from: 1, to: 0, label: 'ServerHello, 200 OK', note: 'The page arrives after a single round trip. The price: an attacker could send a copy of this first datagram again. So servers accept only requests in it that change nothing.', state: [['Round trips so far', '1']] }],
+  },
+  hol: {
+    id: 'hol', title: 'One lost packet, three files', actors: ['Server', 'Browser (transport)', 'Browser (page)'],
+    options: [{ id: 'over', label: 'The files travel over', values: [['tcp', 'One TCP connection (HTTP/2)'], ['quic', 'One QUIC connection (HTTP/3)']] }],
+    build: (o) => {
+      const tcp = o.over === 'tcp'
+      return [
+        { from: 0, to: 1, label: 'Part of the style sheet', lost: true, note: 'This packet is lost on the way.' },
+        { from: 0, to: 1, label: 'Part of the picture', note: 'The packet with the picture arrives undamaged.' },
+        ...(tcp ? [{ from: 1, to: 1, label: 'Wait', note: 'TCP promises one stream in the right order. It knows nothing about files, only that bytes are missing before these. So the finished picture stays in the buffer.', state: [['In the buffer', 'picture']] as [string, string][] }] : [{ from: 1, to: 2, label: 'Picture', note: 'In QUIC every file is a stream of its own with its own order. The picture is complete, so the page gets it at once.' }]),
+        { from: 0, to: 1, label: 'Part of the script', note: 'The packet with the script arrives undamaged as well.' },
+        ...(tcp ? [{ from: 1, to: 1, label: 'Wait', note: 'It waits too, although nothing is missing from it.', state: [['In the buffer', 'picture, script']] as [string, string][] }] : [{ from: 1, to: 2, label: 'Script', note: 'The script is passed on as well.' }]),
+        { from: 1, to: 0, label: 'Something is missing', note: 'The receiver reports the gap, and the sender repeats only what is missing.' },
+        { from: 0, to: 1, label: 'Style sheet, repeated', note: 'One round trip later the gap is closed.' },
+        { from: 1, to: 2, label: tcp ? 'Style sheet, picture, script' : 'Style sheet', note: tcp ? 'Only now does the page receive all three. One lost packet has held up everything.' : 'Only the file that was affected is late.' }]
+    },
+  },
+  tcpend: {
+    id: 'tcpend', title: 'TCP: when a connection dies', actors: ['Client', 'Firewall', 'Server'],
+    options: [{ id: 'why', label: 'What happens', values: [['crash', 'The program crashes'], ['restart', 'The server restarts'], ['idle', 'The firewall forgets the connection'], ['alive', 'The same, with keepalives']] }],
+    build: (o) => {
+      const on: SeqStep = { from: 0, to: 2, label: 'Data', note: 'An established connection. Both ends hold its state, and so does the firewall.', state: [['Client', 'ESTABLISHED'], ['Server', 'ESTABLISHED']] }
+      if (o.why === 'crash') return [on, { from: 2, to: 2, label: 'Program ends', note: 'The program crashes. The operating system is still running and cleans up after it.' }, { from: 2, to: 0, label: 'FIN or RST', note: 'The client hears about it at once: with FIN if everything had been read, with RST if unread data was left over.', state: [['Client', 'informed'], ['Server', 'CLOSED']] }]
+      if (o.why === 'restart') return [on, { from: 2, to: 2, label: 'Power failure', note: 'The whole server disappears. Nobody can send a FIN any more.', state: [['Client', 'ESTABLISHED'], ['Server', '–']] }, { from: 0, to: 0, label: 'Silence', note: 'The client notices nothing. A TCP connection without traffic sends nothing, so nothing can be missing.' }, { from: 0, to: 2, label: 'Data', note: 'Minutes later the client sends again. The server is back, but no longer knows this connection.' }, { from: 2, to: 0, label: 'RST', note: '“I know nothing of this connection.” The user reads “Connection reset by peer”.', state: [['Client', 'CLOSED'], ['Server', 'CLOSED']] }]
+      if (o.why === 'idle') return [on, { from: 1, to: 1, label: 'Entry deleted', note: 'Nobody has sent anything for an hour. The firewall deletes the entry to save memory and tells no one.', state: [['Client', 'ESTABLISHED'], ['Firewall', 'no entry'], ['Server', 'ESTABLISHED']] }, { from: 0, to: 1, label: 'Data', lost: true, note: 'The next packet belongs to no known connection and is discarded silently.' }, { from: 0, to: 1, label: 'Data, repeated', lost: true, note: 'TCP repeats with growing pauses. The program hangs, often for many minutes, before it reports a timeout.' }]
+      return [on, { from: 0, to: 2, label: 'Keepalive', note: 'After a quiet period the client sends a probe without new data. Its sequence number is one less than the next one, so the server has to answer.', fields: [['Len', '0']] }, { from: 2, to: 0, label: 'ACK', note: 'The server is alive, and the firewall has seen traffic: its clock starts again.', state: [['Firewall', 'entry renewed']] }, { from: 0, to: 2, label: 'Data', note: 'An hour later the connection still works. The interval must be shorter than the shortest idle limit on the way.' }]
+    },
+  },
 }

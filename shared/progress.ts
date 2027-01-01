@@ -2,13 +2,15 @@
  * Progression engine. It knows nothing about networking or about any particular lesson: it receives an ordered list of
  * stages, each with an ordered list of steps, plus the set of steps the learner has passed, and derives everything else.
  *
- *   stage unlocked   = stage already completed, or every earlier stage completed
+ *   stage unlocked   = the learner has already come this far, or every earlier stage completed
  *   step available   = stage unlocked and every earlier step of that stage passed (passed steps stay open for review)
  *   stage completed  = every step passed
  *
  * `openAll` lifts the locks for administrators; it never marks anything as completed.
  *
- * Because state is derived, content can be inserted or reordered without migrations and can never contradict itself.
+ * "This far" is the last stage in which at least one step was passed. Because of it, a lesson that is published before the
+ * learner's place is offered as open and never closes the lesson they are working on. Because state is derived, content
+ * can be inserted or reordered without migrations and can never contradict itself.
  */
 export type StepKind = 'theory' | 'check' | 'practice' | 'lab' | 'challenge' | 'exam' | 'field'
 export interface StepRef { id: string; kind: StepKind }
@@ -19,9 +21,10 @@ export interface StageState { id: string; module: string; sub: string; state: St
 
 export function deriveProgress(stages: StageRef[], passed: ReadonlySet<string>, openAll = false): { stages: Map<string, StageState>; current?: string; completed: number } {
   const out = new Map<string, StageState>()
-  let frontier = true, current: string | undefined, completed = 0
-  for (const s of stages) {
-    const done = s.steps.length > 0 && s.steps.every((x) => passed.has(x.id)), unlocked = done || frontier || openAll
+  const isDone = (s: StageRef) => s.steps.length > 0 && s.steps.every((x) => passed.has(x.id)), reach = stages.findLastIndex((s) => s.steps.some((x) => passed.has(x.id)))
+  let chainOpen = true, skipped: string | undefined, current: string | undefined, completed = 0
+  for (const [i, s] of stages.entries()) {
+    const done = isDone(s), unlocked = done || i <= reach || chainOpen || openAll
     let chain = unlocked
     const steps = s.steps.map((x): StepState => {
       const ok = passed.has(x.id), state: State = ok ? 'done' : chain ? 'open' : 'locked'
@@ -30,10 +33,10 @@ export function deriveProgress(stages: StageRef[], passed: ReadonlySet<string>, 
     })
     const some = steps.some((x) => x.state === 'done')
     out.set(s.id, { id: s.id, module: s.module, sub: s.sub, steps, state: done ? 'done' : !unlocked ? 'locked' : some ? 'started' : 'open' })
-    if (done) completed++
-    else { if (frontier) current = s.id; frontier = false }
+    if (done) { completed++; if (i >= reach) chainOpen = true }
+    else { if (i < reach) skipped ??= s.id; else if (!current) current = s.id; chainOpen = false }
   }
-  return { stages: out, current, completed }
+  return { stages: out, current: current ?? skipped, completed }
 }
 export function rollUp(states: State[]): State {
   if (!states.length || states.every((s) => s === 'locked')) return 'locked'

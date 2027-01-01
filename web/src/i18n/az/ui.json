@@ -546,5 +546,9 @@
  "English": "English",
  "Azərbaycanca": "Azərbaycanca",
  "This module has not been translated yet. Its texts are in English.": "Bu modul hələ tərcümə olunmayıb. Mətnləri ingiliscədir.",
- "{0} min": "{0} dəq"
+ "{0} min": "{0} dəq",
+ "Byte explorer": "Bayt tədqiqatçısı",
+ "Real packets as raw bytes: find out what every single one means.": "Real paketlər xam baytlar şəklində: hər birinin nə demək olduğunu tapın.",
+ "Congestion window": "Tıxanma pəncərəsi",
+ "How a TCP sender finds the speed of a line, and how it reacts to loss.": "TCP göndərəni xəttin sürətini necə tapır və itkiyə necə cavab verir."
 }

@@ -32,7 +32,13 @@ describe('progression engine', () => {
     expect(st('a1', 'a2')).toEqual(['done:dd', 'open:ol', 'locked:ll', 'b'])
     expect(st('a1', 'a2', 'b1', 'b2', 'c1', 'c2')).toEqual(['done:dd', 'done:dd', 'done:dd', '-'])
   })
-  it('keeps completed work open when new content is inserted before it', () => expect(st('b1', 'b2')).toEqual(['open:ol', 'done:dd', 'locked:ll', 'a']))
+  it('new content before the learner’s place is open and closes nothing', () => {
+    expect(st('b1')).toEqual(['open:ol', 'started:do', 'locked:ll', 'b'])            // halfway through a lesson when another one appears before it
+    expect(st('b1', 'b2')).toEqual(['open:ol', 'done:dd', 'open:ol', 'c'])           // the next lesson still opens
+    expect(st('b1', 'b2', 'c1', 'c2')).toEqual(['open:ol', 'done:dd', 'done:dd', 'a']) // at the end, the new lesson is what remains
+    expect(st('a1', 'b1', 'b2')).toEqual(['started:do', 'done:dd', 'open:ol', 'c'])
+  })
+  it('a new step in a finished lesson reopens that lesson only', () => expect(st('a1', 'b1', 'b2', 'c1')).toEqual(['started:do', 'done:dd', 'started:do', 'c']))
   it('rounds pass marks up', () => { expect(passMark(3, 0.66)).toBe(2); expect(passMark(20, 0.8)).toBe(16); expect(passMark(4, 0.75)).toBe(3) })
 })
 

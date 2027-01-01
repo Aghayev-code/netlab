@@ -245,3 +245,8 @@ input::file-selector-button { font: inherit; font-size: .88rem; color: var(--tex
 /* ---- language */
 .seg.lang { justify-self: start; align-self: flex-start; } .seg.lang button { padding: 4px 12px; font-size: .84rem; min-height: 32px; } .side .lang { margin: auto 10px 0; } .auth-top { display: flex; justify-content: space-between; align-items: center; }
 @media (max-width: 860px) { .side:has(.lang) { flex-direction: row; justify-content: space-between; align-items: center; } .side .lang { margin: 0; align-self: center; } }
+.load .mark { stroke: var(--muted); stroke-dasharray: 2 5; } .load .mark.limit { stroke: var(--amber); } .load .cap { paint-order: stroke; stroke: var(--sunk); stroke-width: 4px; } .load circle.lost { fill: var(--amber); }
+.hexmap { border-collapse: collapse; font-family: var(--mono, monospace); } .hexmap th { padding-right: 14px; color: var(--muted); font-weight: 400; } .hexmap td { padding: 1px; } .hexmap td:nth-child(10) { padding-left: 12px; }
+.hexmap button { min-width: 30px; height: 30px; padding: 0 4px; border: 1px solid var(--line); border-radius: 4px; background: var(--sunk); color: var(--text); font: inherit; cursor: pointer; } .hexmap button.on { outline: 2px solid #fff; outline-offset: -1px; }
+.hexmap .eth, .hexkey .eth { background: #24426f; } .hexmap .ip, .hexkey .ip { background: #1f5a4c; } .hexmap .l4, .hexkey .l4 { background: #6a4a16; } .hexmap .data, .hexkey .data { background: #55346b; } .hexmap .pad, .hexkey .pad { color: var(--muted); background: transparent; }
+.hexkey { display: flex; flex-wrap: wrap; gap: 6px 18px; } .hexkey span { display: inline-flex; align-items: center; gap: 7px; } .hexkey i { width: 14px; height: 14px; border: 1px solid var(--line-2); border-radius: 3px; }
