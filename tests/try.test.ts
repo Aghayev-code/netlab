@@ -40,7 +40,7 @@ describe('exercises under the theory sections', () => {
   it('stand in every submodule, with both programs in every module', () => {
     for (const m of course.modules) {
       const own = tries.filter((t) => t.at.startsWith(`${m.id}/`)); for (const tool of ['wireshark', 'powershell']) expect(own.filter((t) => t.tool === tool).length, `${m.id} ${tool}`).toBeGreaterThanOrEqual(2)
-      for (const s of m.subs) expect(own.some((t) => t.at.startsWith(`${m.id}/${s.id}/`)), `${m.id}/${s.id}`).toBe(true)
+      for (const s of m.subs) expect(own.some((t) => s.stages.some((x) => t.at.startsWith(`${x.id}: `))), `${m.id}/${s.id}`).toBe(true)
     }
     expect(shark.length).toBeGreaterThanOrEqual(140); expect(shell.length).toBeGreaterThanOrEqual(270)
     for (const t of tries) { expect(t.note.length, t.at).toBeGreaterThan(40); expect(new Set(t.commands.map((c) => c.text)).size, t.at).toBe(t.commands.length); expect(t.commands.length, t.at).toBeLessThanOrEqual(6) }

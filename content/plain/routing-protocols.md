@@ -112,3 +112,25 @@ The router at the exit says “everything else through me”, but only as long a
 Without a password, anyone who says the right words may draw on the map. || If anybody can write on the notice board, sooner or later something wrong is on it.
 Do not send the password itself, but a proof that you know it. || At the door you do not call out the PIN. You type it in covered by your hand.
 When changing the lock, both keys fit for a while, so that nobody stands outside. || New keys are handed out first. Only then is the old lock removed.
+
+
+== bgp-sessions/session-states
+First the line must be up, then both introduce themselves, and only then do they talk about routes. || A phone call: dialling, “hello, this is …”, and only then the actual matter.
+Only four kinds of message are needed: introduce, sign of life, news, and hanging up with a reason. || Hello. Still there? Here is the news. I am hanging up, because …
+The partner must sit right next to you, and a password keeps strangers away. || Money is handed over only at the counter, and only on showing the identity card.
+== bgp-basics/next-hop-and-reflectors
+BGP names a far-off door. How to get to this door, the router has to find out elsewhere. || The invitation says “entrance at the harbour”. For the way to the harbour you need a town map.
+Inside the company the address of the foreign door is passed on unchanged, and nobody knows it there. Better name your own gatekeeper. || Do not say “ask Mr Smith in the other firm”, say “ask at our reception”.
+Instead of everyone phoning everyone, all report to two people who pass it on. || A family has two aunts who know everything. Whoever tells them has told everybody.
+== bgp-security/prefix-filters
+Write down what may pass. Everything that is not on the list stays outside. || At a wedding there is a guest list, not a list of all the people who are not invited.
+What you believe and what you tell depends on who is standing in front of you. || You tell your family other things than your supplier.
+If somebody suddenly tells a thousand times more than usual, hang up first and ask later. || If the water meter spins like mad, you turn off the tap first and then look for the leak.
+== bgp-path-selection/comparing-paths
+A star means “usable”, an arrow means “chosen”. Without a star the way does not count. || On the job list, a tick means “suitable”, and a circle “hired”.
+Cross out step by step until one is left. What comes after that no longer matters. || In a knockout tournament nobody asks how well the loser would have played in the final.
+You compare wishes only if they come from the same partner. And everyone leaves by the door nearest to them. || The grades of two schools cannot be compared. In the theatre everybody takes the nearest exit.
+== bgp-path-selection/route-maps-and-communities
+A list of rules from top to bottom. The first one that fits applies, and whoever fits none stays outside. || The bouncer goes through his rules: member – come in; ticket – stamp, come in; everyone else – no.
+Stick a label on the route at the entrance. At the exit, one glance at the label is enough. || At the airport your suitcase gets a tag when you hand it in. Nobody asks you again after that.
+Some labels are addressed to your partner: “please do not pass on”, “please throw away”. || On a parcel it says “do not bend”. Whether the postman sticks to it is up to them.

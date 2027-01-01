@@ -114,3 +114,25 @@ Record on your own lab link between two IS-IS routers.
 = 10.0.12.2  True
 = 10.0.12.5  False
 ! The router does the same with the address of each interface. `True` means: this interface takes part in OSPF.
+
+
+== bgp-basics/next-hop-and-reflectors 3 | powershell | How many sessions?
+> foreach ($n in 5, 10, 50) { "$n routers: full mesh $($n * ($n - 1) / 2), two reflectors $(2 * ($n - 2) + 1)" }
+= 5 routers: full mesh 10, two reflectors 7
+= 10 routers: full mesh 45, two reflectors 17
+= 50 routers: full mesh 1225, two reflectors 97
+! The same formula as for the DR in OSPF: two speakers who know each other, and everyone else talks to both.
+
+== bgp-security/prefix-filters 1 | powershell | Does the length pass the filter?
+> foreach ($p in '203.0.113.0/24', '203.0.113.128/25', '0.0.0.0/0') { $len = [int]$p.Split('/')[1]; "$p  $($len -ge 8 -and $len -le 24)" }
+= 203.0.113.0/24  True
+= 203.0.113.128/25  False
+= 0.0.0.0/0  False
+! This is the line `WORLD` from the lesson: `ge 8 le 24`. A default route from a stranger does not pass either.
+
+
+== bgp-path-selection/attributes-in-order 1 | powershell | Who wins at which step?
+> $paths = [pscustomobject]@{ Name = 'A'; LocPrf = 100; AS = '64501 64510' }, [pscustomobject]@{ Name = 'B'; LocPrf = 200; AS = '64502 64505 64507 64510' }
+> ($paths | Sort-Object @{ e = 'LocPrf'; Descending = $true }, @{ e = { $_.AS.Split(' ').Count } })[0].Name
+= B
+! Sorting works like BGP: first by local preference, and only if this is equal by path length. Set both LocPrf values to 100, and A comes first.

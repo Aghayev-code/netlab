@@ -1698,8 +1698,8 @@ Translate into IS-IS with areas 49.0000, 49.0001 and 49.0002.
 - It is created automatically with number 0
 = The number of the area does not matter for the backbone.
 
-%% bgp-basics | BGP Fundamentals | The protocol that holds the Internet together.
-== as-and-policy | Autonomous systems and policy | 12
+%% bgp-sessions | BGP: Partners and Sessions | Who talks to whom, and how the conversation begins.
+== bgp-basics/as-and-policy | Autonomous systems and policy | 12
 @goals
 - Explain why BGP does not look for the shortest path
 - Distinguish customer, peer and provider
@@ -1735,29 +1735,159 @@ A company in Vienna notices that packets to an office two streets away take 38 m
 @check
 ? By what does BGP primarily decide in practice?
 + Policy and business relationships
-- Bandwidth
-- Number of routers
-- Distance in kilometres
+- The bandwidth of the lines on the way :: BGP does not know it.
+- The number of routers on the way :: BGP sees AS, not routers.
+- The measured delay to the destination :: BGP does not measure anything.
 = The shortest path is only one of several criteria.
 ? The path is “64501 64507 64510”. Which AS is the origin?
 + 64510
-- 64501
-- 64507
-- All three
+- 64501 :: This is the neighbour that passed the route on to you.
+- 64507 :: It only passed the route on.
+- It cannot be seen from the path :: It always stands at the far right.
 = It is on the far right.
 ? What do you announce to your provider?
 + Your own networks and those of your customers
-- All routes you know
-- Only the default route
+- All routes that you have learned from anywhere :: Then half the Internet would pass through your line.
+- Only a default route that points to your router :: The provider does not want to reach the Internet through you.
 - The routes of your other provider :: Then you would become a transit network for both.
 = Otherwise you would carry other people’s traffic.
 ? Which transport does BGP use?
 + TCP port 179
-- UDP port 520
-- IP protocol 89
-- Ethernet directly
+- UDP port 520 :: This is RIP.
+- IP protocol 89 :: This is OSPF.
+- IP protocol 88 :: This is EIGRP.
 = Reliability is left to TCP.
 
+== session-states | From Idle to Established | 13
+@goals
+- Follow a BGP session through its six states
+- Conclude the cause from the state in which it stops
+- Protect a session against strangers
+@terms
+- Established: the only state in which routes are exchanged
+- Hold time: after this time without a message the neighbour is considered lost
+- NOTIFICATION: message that names an error and ends the session
+- Multihop: eBGP session with a neighbour that is not directly connected
+@theory
+### Six states
+First TCP has to succeed, then the two sides introduce themselves, and only then do they exchange routes.
+
+| State | What is happening | If it stays like this |
+|---|---|---|
+| Idle | nothing yet | neighbour shut down, no route to it, or blocked after an error |
+| Connect | waiting for TCP | the other side does not answer |
+| **Active** | TCP failed, trying again | port 179 blocked, wrong address, neighbour not configured there |
+| OpenSent | own OPEN is on its way | wrong AS number, different password |
+| OpenConfirm | OPEN accepted, waiting for the first KEEPALIVE | rare |
+| **Established** | routes are exchanged | this is the aim |
+
+In practice you hardly ever see a wrong AS number as OpenSent: the session falls back at once and starts again. You see it jump between *Idle* and *Active*, and the log gives the reason.
+### Four messages
+| Message | Task |
+|---|---|
+| OPEN | AS number, router ID, hold time, capabilities such as IPv6 |
+| KEEPALIVE | “I am still here”, usually every third of the hold time |
+| UPDATE | announces and withdraws prefixes |
+| NOTIFICATION | “Error, I am hanging up”, with a code |
+
+Hold times need not match: the **smaller** value applies. Common defaults are 90 and 180 seconds. This is how long BGP may take to notice a silent failure. If the interface goes down, a directly connected eBGP neighbour is dropped at once.
+### Only with this partner
+An eBGP packet is normally sent with **TTL 1**. It does not survive a single router, so a neighbour must be on the same link. For a session to a loopback or across a device in between you need `ebgp-multihop 2`.
+
+Two more safeguards:
+
+- **TTL security**: both send with 255 and accept only 254 or more. A packet from far away has crossed more routers and cannot fake this.
+- **TCP-AO**, or the older MD5 password: each segment carries a checksum with a shared key. Otherwise somebody could tear down the session with a forged reset.
+@example Up for exactly 180 seconds
+A new session becomes Established, and after exactly three minutes it is gone, again and again. The log says “hold time expired”. A ping works. But the other side wants to send 900,000 routes, and its large packets disappear: on the way there is a tunnel with a smaller MTU, and a firewall discards the ICMP messages that would report this. The small KEEPALIVE packets wait behind the stuck UPDATE in the same TCP connection. With a correct MTU the table is complete in 50 seconds and the session stays.
+@check
+? A neighbour has been in Active for an hour. What do you check first?
++ Whether TCP port 179 reaches the neighbour
+- Which prefixes the neighbour is sending :: Without a session it sends none.
+- Whether the AS path contains a loop :: Paths are only exchanged in Established.
+- Nothing, Active is the normal state :: The aim is Established.
+= Active means that the TCP connection does not come about.
+?input One side has a hold time of 180 seconds, the other 90. Which value applies, in seconds?
++ 90
+= The smaller one applies on both sides.
+? An eBGP session to the loopback of a directly connected neighbour does not come up. The route exists. What is missing?
++ A higher TTL, e.g. `ebgp-multihop 2`
+- A smaller hold time on both sides :: It only matters once the session exists.
+- The same router ID on both sides :: The IDs must be different.
+- A route reflector between the two :: This is a matter of iBGP.
+= By default, eBGP expects the neighbour on the same link.
+?match Which message is it?
++ OPEN -> introduces itself with AS number and hold time
++ UPDATE -> announces or withdraws prefixes
++ KEEPALIVE -> shows that the partner is still alive
++ NOTIFICATION -> reports an error and ends the session
+= After NOTIFICATION the session starts again from Idle.
+@practice Follow the conversation | seq id=bgp
+Play all three settings to the end and watch how the AS path changes.
+? Normal announcement: what does AS 64502 read in the path?
++ 64501 64500
+- 64500 64501 :: The latest AS is always in front.
+- 64500 :: AS 64501 has added itself.
+- 64502 64501 64500 :: It adds itself only when passing the route on.
+= Neighbour first, origin last.
+? Loop prevention: why does AS 64500 reject the route?
++ It finds its own number in the path
+- The path is longer than two numbers :: The length only matters in a comparison.
+- It already has a session with AS 64501 :: Several sessions are quite normal.
+= This is why the path is carried along in full.
+? Withdrawal: when does AS 64502 learn that the prefix is gone?
++ As soon as AS 64501 passes the message on
+- At the same moment as AS 64501 :: There is no direct session with AS 64500.
+- When its hold time has expired :: The session itself is still up.
+= News travels from neighbour to neighbour.
+
+== challenge | Challenge: four sessions, four stories | 11
+@text
+Border router E1 of AS 64500 has a transit provider, a peer, a customer and an internal partner E2. After the maintenance you see:
+
+```
+E1# show bgp summary
+Neighbor        AS      Up/Down    State/PfxRcd
+198.51.100.1    64501   5d02h      951204          transit
+192.0.2.17      64510   00:00:09   Idle            peer
+192.0.2.33      64520   never      Active          customer
+10.255.0.2      64500   00:02:51   951190          E2, every 3 minutes new
+
+Log: 192.0.2.17 NOTIFICATION sent: bad peer AS (received 64511)
+```
+@quiz
+? The peer 192.0.2.17: what is wrong?
++ The AS number entered at E1 does not fit
+- The cable to the peer is interrupted :: An OPEN message has arrived, so TCP works.
+- The peer announces too many prefixes :: It never got as far as that.
+- The peer uses another router ID :: This is how it should be.
+= The peer introduces itself as 64511, but 64510 is configured.
+? The customer 192.0.2.33 is in Active. A ping works. Which causes remain? Choose all that apply.
++ An ACL blocks TCP port 179
++ E1 has not been entered as a neighbour at the customer
+- The cable is unplugged
+- The customer’s prefix is too long
+= Ping proves IP, but not TCP 179.
+? E2 comes up and is lost after every three minutes. What do you suspect?
++ Large packets are lost between E1 and E2
+- The AS number of E2 is entered incorrectly :: Then the session would not come up at all.
+- TCP port 179 is blocked towards E2 :: Then it would stay in Active.
+- E2 has the same routes as E1 already :: This would not end a session.
+= Three minutes are a hold time of 180 seconds: the KEEPALIVE packets are stuck behind large ones.
+?order In which order do you examine a session that does not come up?
++ Is there a route to the neighbour’s address?
++ Does TCP port 179 get through?
++ Do AS number and password fit?
++ Does it stay up longer than the hold time?
++ Do the expected prefixes arrive?
+= From IP over TCP and OPEN to UPDATE.
+? What may E1 announce to the peer 64511?
++ Its own prefixes and those of its customer
+- The full table of the transit provider :: Then the peer’s traffic would cross your paid line.
+- Only a default route to itself :: This is what you give to a customer.
+= Peering covers the two networks and their customers.
+
+%% bgp-basics | BGP: Announcing Networks | From the own prefix to the routing table of the world.
 == sessions-and-prefixes | Sessions and announcing prefixes | 13
 @goals
 - Establish eBGP and iBGP and explain the differences
@@ -1801,31 +1931,117 @@ It keeps the announcement stable even if internal parts fail. On the Internet, I
 ### Verifying
 Inside: `show bgp summary` (number = number of received prefixes; a word such as *Active* or *Idle* = no session), `show bgp neighbors … advertised-routes`. **Outside**: on a *looking glass*. Only what others see is really announced.
 ### The session does not come up
-Typing error in the AS number, TCP 179 blocked, missing route to the loopback, `update-source` forgotten, password different. *Active* does not mean “works”, but “actively trying”.
+Typing error in the AS number, TCP 179 blocked, missing route to the loopback, `update-source` forgotten, password different. The state names the direction in which to look, as in the lesson “From Idle to Established”.
 @example Announced, but nobody comes
 A company announces its new network. The session is established, but the looking glass shows nothing. Internally there are 203.0.113.0/25 and .128/25, but not a /24 in the routing table: the `network` command finds no exact match and remains silent. With the null route for the /24, the prefix appears on the looking glass 40 seconds later.
 @check
 ? show bgp summary shows “Active” for a neighbour. What does it mean?
-+ The session is not established, the router is trying
-- Everything works
-- The neighbour is the preferred one
-- The prefix is active
++ There is no session, the router is trying
+- The session is up and exchanging routes :: This would be shown by a number.
+- This neighbour is the preferred exit :: The summary says nothing about preference.
+- The neighbour has been switched off by hand :: This would be Idle (Admin).
 = An established session shows a number.
 ? The network command names a /24, but only two /25 are in the table. What happens?
 + Nothing is announced
-- Both /25 are announced
-- The /24 is announced anyway
-- The router restarts
+- Both /25 are announced :: The command names only the /24.
+- The /24 is announced anyway :: It would first have to be in the table, for example as a null route.
+- The router reports an error :: This is the treacherous thing: it stays silent.
 = An exact match is required.
 ? Why do iBGP networks need a full mesh or a route reflector?
 + Routes learned by iBGP are not passed on to other iBGP neighbours
-- TCP permits only two partners
-- iBGP has no next hop
-- For more bandwidth
+- Each iBGP router may only have sessions with directly connected neighbours :: Via loopback, they can be far apart.
+- OSPF cannot carry the addresses of the iBGP neighbours on its own :: This is exactly its task.
+- Otherwise the AS path would become longer with each router inside :: Within an AS it does not change.
 = Loop protection by AS path does not work within one AS.
 ?input What is the longest IPv4 prefix that is generally accepted on the Internet?
 + /24
 = Longer ones are filtered.
+
+== next-hop-and-reflectors | Next hop and route reflectors | 13
+@goals
+- Explain why a BGP route can be present but unusable
+- Decide when `next-hop-self` is needed
+- Replace a full mesh by route reflectors
+@terms
+- Recursive lookup: the next hop of a BGP route is itself looked up in the routing table
+- Full mesh: every iBGP router has a session with every other one
+- Route reflector: router that may pass iBGP routes on to other iBGP neighbours
+@theory
+### Two tables, one path
+BGP says: “203.0.113.0/24 via 198.51.100.1.” This address is often several routers away. So the router looks up a second time: how do I get to 198.51.100.1? The answer comes from **OSPF** or a connected network.
+
+```
+R3# show ip route 203.0.113.0
+  B 203.0.113.0/24 [200/0] via 198.51.100.1
+R3# show ip route 198.51.100.1
+  O 198.51.100.0/30 [110/2] via 10.0.13.1
+```
+
+If the second answer is missing, the BGP route is **unusable**. It is in the BGP table, but without the mark “valid”, and it does not reach the routing table.
+### Why iBGP causes this
+Over eBGP each router sets itself as the next hop. Over **iBGP** the next hop stays as it was: the address of the *foreign* router outside. Your inner routers do not know the link to the provider, since it is not in OSPF.
+
+| Remedy | Effect |
+|---|---|
+| `neighbor … next-hop-self` at the border router | inner routers see its loopback, which OSPF knows |
+| take the external link into OSPF as passive | the foreign address becomes known inside |
+
+The first way is the usual one: your OSPF remains free of foreign addresses.
+### From the full mesh to the reflector
+An iBGP route is not passed on to other iBGP neighbours. So everyone needs a session with everyone:
+
+| Routers | Sessions in the full mesh | With two route reflectors |
+|---|---|---|
+| 5 | 10 | 7 |
+| 10 | 45 | 17 |
+| 50 | 1,225 | 97 |
+
+A **route reflector** is allowed to break the rule. What it hears from one of its *clients*, it tells all others. A client only needs sessions with the reflectors, and does not even know that they are special.
+
+Instead of the AS path, two marks protect against loops: the reflector adds the **originator ID** (who brought the route in) and a **cluster list** (which reflectors it has passed). Use two reflectors. If the only one fails, all sessions are gone.
+
+One limit: a reflector passes on only its **own** best path. From its position, the nearest exit may be another one than from the client’s. So place reflectors near the centre, or let them send several paths (*add-path*).
+@example 950,000 routes, none of them usable
+A company connects a new router R3 by iBGP. `show bgp summary` proudly reports 950,000 prefixes, but no packet leaves R3 for the Internet. In `show bgp 8.8.8.0/24` it says “198.51.100.1 (inaccessible)”. The border router had been replaced, and the line `next-hop-self` forgotten. One line later, the routing table fills within 20 seconds.
+@check
+? R3 has received a prefix by iBGP, but it is missing from the routing table. What do you check first?
++ Whether R3 has a route to the next hop
+- Whether the session with the border router is up :: The prefix has arrived, so it is.
+- Whether the prefix has been signed with a ROA :: Without a ROA a route is usually accepted.
+- Whether the AS path is shorter than five :: The length decides only between several paths.
+= Step 0 of the selection: is the next hop reachable?
+? What does `next-hop-self` change?
++ Inner routers see the border router as the next hop
+- Inner routers no longer need OSPF to get there :: They find the loopback through OSPF.
+- The provider sees the company as the next hop :: This is always the case with eBGP.
+- The path becomes one AS longer for inner routers :: The AS path stays the same within an AS.
+= They know its loopback, but not the provider’s address.
+?input How many iBGP sessions does a full mesh of 8 routers need?
++ 28
+= 8 × 7 ÷ 2.
+? What may a route reflector do that an ordinary iBGP router may not?
++ Pass an iBGP route on to other iBGP neighbours
+- Forward user data for all its clients itself :: It distributes routes. The packets take their own way.
+- Speak with other AS without an eBGP session :: Another AS always requires eBGP.
+- Change the AS path of a route it has received :: Originator ID and cluster list protect it against loops.
+= This is the whole difference.
+@practice A next hop nobody knows | bestpath case=hop
+Three paths to the same prefix. The next hop of A is missing in OSPF.
+? A has by far the highest local preference. Which path wins, and why?
++ C, its AS path is shorter than that of B
+- A, local preference comes first :: Before that the next hop has to be reachable.
+- B, as it was learned by eBGP :: This step comes only after the path length.
+= An unusable path does not take part at all.
+? Now tick “Next hop reachable” for A, as `next-hop-self` would do. What happens?
++ A wins by local preference
+- C stays, as it was there first :: The router compares anew each time.
+- A and C share the traffic :: BGP chooses a single best path unless told otherwise.
+= 300 against 100 decides in the second step.
+? Make the next hop of all three unreachable. What does the router do?
++ It has no route to the prefix at all
+- It takes the one with the lowest router ID :: No candidate is left for this step.
+- It sends to the last known next hop :: The route is removed from the table.
+= Packets then follow a less specific route, or are discarded.
 
 == challenge | Challenge: connect to two providers | 12
 @text
@@ -1846,9 +2062,9 @@ Looking glass (AS 64599):
 @quiz
 ? Which session is not established?
 + iBGP between R1 and R2
-- eBGP to provider A
-- Both
-- None
+- eBGP to provider A :: The number 948211 shows that it is up.
+- eBGP to provider B :: R1 has none, this is the task of R2.
+- None of them, both are up :: Look at “never”.
 = Never, Active.
 ? What are likely causes? Choose all that apply.
 + update-source loopback0 is missing on one side
@@ -1858,30 +2074,207 @@ Looking glass (AS 64599):
 = Both affect only the internal session.
 ? What does the second line of the looking glass show?
 + Your company passes on routes from provider A to provider B
-- Provider B is your customer
-- Everything is right
-- The prefix 198.18.7.0/24 belongs to you
+- Provider B reaches the prefix directly without your company :: 64500 stands in the middle of the path.
+- The prefix 198.18.7.0/24 is announced by your company itself :: The origin is 64530, at the far right.
+- Provider A has lost its connection to the rest of the Internet :: The path via A to 64530 is intact.
 = The path 64502 **64500** 64501: you have become a transit network, a route leak.
 ? How do you remedy this?
 + An outbound filter that only permits 203.0.113.0/24
-- A longer AS path
-- Switching off provider A
-- A higher local preference
+- An inbound filter that only permits 203.0.113.0/24 :: Then you would no longer receive any routes.
+- A higher local preference for the routes of provider A :: It affects your own choice, not what you announce.
+- A longer AS path in the announcements to provider B :: The foreign routes would still go out.
 = Announce only what belongs to you.
 ? 203.0.113.0/24 is only visible via 64501. What do you check?
-+ Whether R2 has the prefix in its table and announces it to B
-- Whether provider A is faster
-- Whether the TTL is right
-- Whether the /24 is too short
++ Whether R2 has the prefix in its table and announces it
+- Whether provider B accepts prefixes as long as a /24 :: A /24 is generally accepted.
+- Whether provider A is a faster way than provider B :: A looking glass would still know both paths.
+- Whether the iBGP session uses the right port number :: It is always 179.
 = Without iBGP and a null route of its own, R2 may not know the prefix.
 ? What must also be registered so that others trust the announcement?
 + A ROA in RPKI: 203.0.113.0/24, origin AS 64500
-- A DNS entry
-- A MAC address
-- A VLAN
+- A ROA in RPKI: 203.0.113.0/24, origin AS 64501 :: The origin is you, not the provider.
+- A DNS record that points from the prefix to the company :: BGP routers do not ask the DNS.
+- A certificate for the website of the company :: It proves the name of a server, not an address block.
 = The next submodule deals with it.
 
-%% bgp-path-selection | BGP Path Selection and Policy | Decisions step by step.
+%% bgp-security | BGP: Trust and Filters | What you believe, and what you let out.
+== bgp-path-selection/leaks-hijacks-rpki | Leaks, hijacks and RPKI | 12
+@goals
+- Distinguish route leak and hijack
+- Explain origin validation with ROAs
+- State what RPKI does not protect against
+@terms
+- Route leak: passing on routes contrary to the agreement
+- Prefix hijack: announcing someone else’s prefix
+- RPKI: Resource Public Key Infrastructure, certificates for address blocks
+- ROA: Route Origin Authorization, signed statement which AS may announce a prefix
+@theory
+### A system built on trust
+BGP believes what neighbours say. Whoever announces 203.0.113.0/24 gets traffic for it, whether it belongs to them or not.
+
+- **Hijack**: AS 64666 announces your /24 as its origin. Part of the world goes there. If it announces two /25 (where accepted) or a /24 out of your /22, **everyone** goes there: the more specific prefix wins.
+- **Leak**: a customer passes on the routes of provider A to provider B. Suddenly a small line carries half the Internet. Usually no malice, but a missing filter.
+### RPKI
+The owner of a block signs a **ROA**: “203.0.113.0/24, max. length /24, origin AS 64500.” Routers compare each announcement:
+
+| Result | Meaning | Usual action |
+|---|---|---|
+| Valid | prefix, length and origin match | accept |
+| Invalid | a ROA exists, but contradicts | **discard** |
+| NotFound | no ROA exists | accept |
+
+For your own prefixes, create ROAs, with a **max length** equal to what you really announce. If you state /24 for a /20, an attacker could announce a /24 with a *forged origin* and would be valid.
+### What remains open
+RPKI only checks the **origin**, i.e. the last number in the path. An attacker can append your AS as a fake origin: `64666 64500`. Origin “valid”, path a lie. Against this there are filters by customer lists, **ASPA** (which providers does an AS have?) and in the long term signed paths.
+
+So, everyone needs three things: **outbound filters** (only your own prefixes), **inbound filters** (from customers only their prefixes, with a maximum number), and **RPKI**.
+@example The video platform that disappeared
+In February 2008, a national provider wanted to block a large video platform within its country and set up a more specific /24 route to nowhere. The route escaped to its international provider, which had no filter. Within minutes, the /24 attracted the traffic of large parts of the world, into nothing. The platform reacted with even more specific announcements, and after about two hours the leak was stopped. Today a ROA would mark the announcement as invalid.
+@check
+? AS 64666 announces 203.0.113.0/24. A ROA only permits AS 64500. Result?
++ Invalid
+- Valid :: For this the origin would have to match.
+- NotFound :: There is a ROA that covers the prefix.
+- It depends on the path length :: The validation does not look at the path.
+= The origin does not match.
+? What does RPKI origin validation not detect?
++ A forged path that ends with the correct origin
+- An announcement of your prefix by a foreign origin :: This is the main task, result Invalid.
+- An announcement longer than the max length permits :: This is Invalid as well.
+- A more specific prefix announced by a stranger :: Its origin does not match the ROA either.
+= Only the origin is checked.
+? How does a route leak differ from a hijack?
++ The routes are genuine but passed on contrary to the agreement
+- The routes carry a forged origin but reach the right network in the end :: A forged origin is the mark of a hijack.
+- It only concerns routes inside one AS and never leaves it :: The damage arises between networks.
+- It can be recognised by a validation result of Invalid :: Leaked routes are usually Valid.
+= Origin correct, path not intended.
+
+== prefix-filters | Filters for every neighbour | 13
+@goals
+- Write a prefix list with exact match and with a range
+- Choose the right filters for customer, peer and provider
+- Limit the damage with a maximum number
+@terms
+- Prefix list: ordered list of permitted and denied prefixes
+- ge / le: smallest and largest permitted length
+- Maximum prefix: limit above which the session is closed
+- Bogon: prefix that must never appear on the Internet
+@theory
+### Permit what you know
+Deny lists always lag behind. In BGP, therefore, you write down what is *permitted*, and everything else falls away by itself: every prefix list ends with an invisible “deny all”.
+
+```
+ip prefix-list OWN   permit 203.0.112.0/23
+ip prefix-list CUST  permit 198.51.100.0/22 le 24
+ip prefix-list WORLD permit 0.0.0.0/0 ge 8 le 24
+```
+
+| Line | Matches | Does not match |
+|---|---|---|
+| OWN | exactly 203.0.112.0/23 | 203.0.112.0/24 |
+| CUST | the /22 and every /23 and /24 inside it | 198.51.100.0/25 |
+| WORLD | every prefix from /8 to /24 | 0.0.0.0/0, 10.1.1.0/30 |
+
+Without `ge` and `le`, the length must match exactly. This is the most frequent surprise with prefix lists.
+### One plan per relationship
+| Neighbour | Inbound: what I accept | Outbound: what I announce |
+|---|---|---|
+| Customer | only the customer’s registered prefixes | everything, or just a default route |
+| Peer | its own prefixes and its customers’ | my own and my customers’ |
+| Provider | everything except bogons, invalid and my own | my own and my customers’ |
+
+*My own* prefixes inbound? Yes, discard them: nobody else should offer you the way to your own network.
+
+Bogons are private and reserved ranges such as 10.0.0.0/8, 192.168.0.0/16 or 127.0.0.0/8.
+### The emergency brake
+A customer with four prefixes suddenly announces 900,000: a leak. Filters by prefix would catch it. In case they are missing or wrong, there is a counter:
+
+```
+neighbor 192.0.2.33 maximum-prefix 20 80 restart 30
+```
+
+From 16 prefixes (80 %) there is a warning, above 20 the session is closed, and after 30 minutes the router tries again.
+
+Modern systems go one step further (RFC 8212): an eBGP neighbour **without** a policy neither receives nor sends routes. So a forgotten filter leads to silence and not to a leak. Check whether your devices do so; older ones let everything through.
+
+After a change, `clear bgp … soft` applies the new filter without interrupting the session.
+@example The filter that was one word short
+A provider enters `permit 198.51.100.0/22` for a customer. Two years later the customer splits the block and announces four /24, one per site. All four are refused, all sites are offline, and the customer swears that “nothing has changed on the line”. The correction is `le 24`. Since then the provider generates the filters every night from the public routing registry, where customers maintain their prefixes themselves.
+@check
+? `permit 203.0.112.0/22` is the only line. Which announcement passes?
++ 203.0.112.0/22 only
+- 203.0.112.0/22 and all parts of it :: For this `le` would be needed.
+- Every prefix with the length /22 :: The address must match as well.
+- All prefixes, as nothing is denied :: The end of each list denies the rest.
+= Without `ge` and `le` the match is exact.
+?sort Permitted by `permit 10.20.0.0/16 ge 20 le 24`?
++ Yes: 10.20.16.0/20; 10.20.5.0/24
++ No: 10.20.0.0/16; 10.21.0.0/20; 10.20.5.0/25
+= Inside the /16, and with a length of 20 to 24.
+? What do you accept from a customer?
++ Only the prefixes that belong to the customer
+- Everything except bogons, as the customer pays for it :: A leak of the customer would become your leak.
+- Only a default route to the customer’s network :: Then you would send the whole Internet to the customer.
+- Everything that has a valid ROA, whoever owns it :: Leaked routes are usually valid.
+= Here the list is short and known, so it can be exact.
+? Why `maximum-prefix` if there is already a prefix list?
++ It limits the damage if the list is wrong
+- It makes the list faster to process :: It counts, it does not accelerate.
+- It removes prefixes that are too long :: This is the task of `le`.
+- It replaces the check with RPKI :: Both are needed.
+= Two independent safeguards rarely fail together.
+@practice Compare with the signed list | rpki roa=203.0.112.0/22 max=23 prefix=203.0.112.0/22 origin=64500
+The owner AS 64500 has signed 203.0.112.0/22 with the max length 23. Enter the announcements one after the other.
+?sort What is the result?
++ Valid: 203.0.114.0/23 from 64500
++ Invalid: 203.0.113.0/24 from 64500; 203.0.112.0/22 from 64666
++ NotFound: 198.51.100.0/24 from 64500
+= Length and origin are checked only if a ROA covers the prefix.
+? The owner wants to announce a /24 in an emergency. What must be done beforehand?
++ Sign a ROA for exactly this /24
+- Raise the max length of the /22 to 24 :: It works, but permits all four /24 with a forged origin.
+- Delete the ROA so that all is NotFound :: Then the protection is gone for the whole block.
+= As narrow as possible, and prepared in time, as the signature takes a while to reach everyone.
+
+== challenge | Challenge: clean up after a leak | 12
+@text
+You take over AS 64500 (own block 203.0.112.0/22) with two providers, one peer and customer K (AS 64520, block 198.51.100.0/23). Yesterday K passed the table of its second provider on to you, and you passed it on to everyone. For 40 minutes your 10 Gbit/s line carried the traffic of half a country. This is the present configuration:
+
+```
+neighbor K        prefix-list ANY in        ANY:  permit 0.0.0.0/0 le 32
+neighbor PROV-A   (no filter)
+neighbor PROV-B   (no filter)
+neighbor PEER     prefix-list OUT out       OUT:  permit 203.0.112.0/22
+ROA: 203.0.112.0/22, max length /24, AS 64500
+```
+@quiz
+? Which single change would have prevented the leak at the best place?
++ At K inbound: `permit 198.51.100.0/23 le 24`
+- At K outbound: `permit 198.51.100.0/23 le 24` :: The foreign routes came in from K.
+- At PROV-A inbound: `deny 198.51.100.0/23` :: This does not stop anything that K sends.
+- At the own ROA: max length /22 :: The leaked prefixes belong to others, with ROAs of their own.
+= The closer to the source, the smaller the damage.
+? Why did OUT at PEER not harm anybody, but still is wrong?
++ It does not announce the block of customer K
+- It also announces the block of the peer :: It names only the own /22.
+- It permits the more specific /24 as well :: Without `le`, only the /22 matches.
+- It works inbound instead of outbound :: At the end of the line it says `out`.
+= Peers should learn your customers’ networks, too. That is what the customer pays for.
+?sort What do you announce to the providers?
++ Announce: 203.0.112.0/22; 198.51.100.0/23
++ Keep back: routes of the peer; routes of the other provider; 10.0.0.0/8
+= Own and customers’ networks, nothing else.
+? You announce only the /22. Why is the max length /24 in the ROA a weakness?
++ A forged origin with a /24 would be valid and win everywhere
+- Your own /22 becomes invalid, as it is shorter than /24 :: The max length only sets the upper limit.
+- Providers refuse blocks with more than one length in the ROA :: They check each announcement, not the ROA.
+= The max length should be what you really announce: /22.
+?input K announces at most 3 prefixes. To which number do you set `maximum-prefix` if K may double this and a reserve of 4 is planned?
++ 10
+= 3 × 2 + 4. Close to reality, but not so tight that normal growth cuts the line.
+
+%% bgp-path-selection | BGP: Path Selection and Policy | Decisions step by step.
 == attributes-in-order | Attributes in order | 13
 @goals
 - Determine the best path from a table
@@ -1931,21 +2324,21 @@ A company has prepended five times via the expensive provider B, but 40 % of the
 @check
 ? Path 1: local pref 150, AS path length 5. Path 2: local pref 100, AS path length 1. Which wins?
 + Path 1
-- Path 2
-- Both
-- The older one
+- Path 2 :: The shorter path is only looked at in a later step.
+- Both, in the ratio 3 to 2 :: Local preference is a ranking, not a share.
+- The older one :: Age counts only if everything before is equal.
 = Local preference comes before the path length.
 ? With what do you steer outbound traffic?
 + Local preference
-- MED
-- Prepending
-- The community of a provider
+- MED :: It is a hint to the neighbour about the way to you.
+- Prepending :: It makes your announcement less attractive to others.
+- The max length of a ROA :: It says what may be announced.
 = It applies in your own AS.
 ? Why can you only influence inbound traffic indirectly?
 + The decision is made by the other networks
-- BGP forbids it
-- Because of NAT
-- Inbound traffic uses other cables
+- Inbound traffic does not follow BGP routes :: It follows the routes of the others.
+- Your provider has to approve each change :: Prepending, for example, needs no approval.
+- Local preference can only be set once a day :: It can be changed at any time.
 = You give hints, they decide.
 ?order Put the criteria in the order in which they are checked.
 + Local preference
@@ -1955,57 +2348,169 @@ A company has prepended five times via the expensive provider B, but 40 % of the
 + Cost to the next hop
 = The first difference ends the comparison.
 
-== leaks-hijacks-rpki | Leaks, hijacks and RPKI | 12
+== comparing-paths | Reading a BGP table | 13
 @goals
-- Distinguish route leak and hijack
-- Explain origin validation with ROAs
-- State what RPKI does not protect against
+- Read the marks and columns of a BGP table
+- Find the step that decided
+- Recognise when MED is not compared at all
 @terms
-- Route leak: passing on routes contrary to the agreement
-- Prefix hijack: announcing someone else’s prefix
-- RPKI: Resource Public Key Infrastructure, certificates for address blocks
-- ROA: Route Origin Authorization, signed statement which AS may announce a prefix
+- Best path: the one path that is used and passed on
+- Hot potato: handing traffic over at the nearest exit
+- Multipath: using several equally good BGP paths at the same time
 @theory
-### A system built on trust
-BGP believes what neighbours say. Whoever announces 203.0.113.0/24 gets traffic for it, whether it belongs to them or not.
+### What the signs mean
+```
+R1# show bgp
+     Network          Next Hop       Metric LocPrf Weight Path
+ *>  203.0.113.0/24   198.51.100.1       50    200      0 64501 64510 i
+ *                    192.0.2.1           0    100      0 64502 64510 i
+ * i                  10.255.0.3          0    100      0 64503 64510 i
+     198.18.40.0/24   10.9.9.9            0    100      0 64503 64530 i
+```
 
-- **Hijack**: AS 64666 announces your /24 as its origin. Part of the world goes there. If it announces two /25 (where accepted) or a /24 out of your /22, **everyone** goes there: the more specific prefix wins.
-- **Leak**: a customer passes on the routes of provider A to provider B. Suddenly a small line carries half the Internet. Usually no malice, but a missing filter.
-### RPKI
-The owner of a block signs a **ROA**: “203.0.113.0/24, max. length /24, origin AS 64500.” Routers compare each announcement:
+| Sign | Meaning |
+|---|---|
+| `*` | valid: the next hop is reachable |
+| `>` | best: goes into the routing table and to the neighbours |
+| `i` in front | learned by iBGP |
+| `i`, `e`, `?` at the end | origin type: `network` command, historical, redistributed |
 
-| Result | Meaning | Usual action |
-|---|---|---|
-| Valid | prefix, length and origin match | accept |
-| Invalid | a ROA exists, but contradicts | **discard** |
-| NotFound | no ROA exists | accept |
+*Metric* is the MED. The last prefix has no `*`: R1 cannot reach 10.9.9.9, so the path is out before the comparison starts.
+### Going through the funnel
+Do not look for “the best values”. Go through the steps, cross out the losers, and stop as soon as one path is left. In the example, LocPrf 200 decides. MED 50 is worse than 0, but nobody asks any more.
 
-For your own prefixes, create ROAs, with a **max length** equal to what you really announce. If you state /24 for a /20, an attacker could announce a /24 with a *forged origin* and would be valid.
-### What remains open
-RPKI only checks the **origin**, i.e. the last number in the path. An attacker can append your AS as a fake origin: `64666 64500`. Origin “valid”, path a lie. Against this there are filters by customer lists, **ASPA** (which providers does an AS have?) and in the long term signed paths.
+::bestpath case=lp | Change one value at a time and watch which step decides.
 
-So, everyone needs three things: **outbound filters** (only your own prefixes), **inbound filters** (from customers only their prefixes, with a maximum number), and **RPKI**.
-@example The video platform that disappeared
-In February 2008, a national provider wanted to block a large video platform within its country and set up a more specific /24 route to nowhere. The route escaped to its international provider, which had no filter. Within minutes, the /24 attracted the traffic of large parts of the world, into nothing. The platform reacted with even more specific announcements, and after about two hours the leak was stopped. Today a ROA would mark the announcement as invalid.
+`show bgp 203.0.113.0/24` shows all paths of one prefix in detail, and on many systems also the reason for the choice, e.g. “best, Local Pref”.
+### Two steps that are often misread
+**MED** is a request of *one* AS that has several lines to you: “please use this one”. Values from different AS have nothing to do with each other, as everyone uses their own scale. So MED is only compared between paths with the same neighbouring AS.
+
+**Cost to the next hop** is the OSPF cost to the exit. It makes every router choose the exit nearest to *itself*: hot potato. That is why R1 and R9 in the same company can have different best paths, and both are right.
+
+A change of OSPF cost can therefore shift Internet traffic. Whoever takes a line out of service should think of this.
+@example The MED that nobody looked at
+Provider A asks for MED 10 on the line in Baku and 50 in Ganja, and it works. Later the company adds provider B, with MED 0 on all routes. The administrator expects everything to move to B, since 0 is the lowest. Nothing moves. Between A and B, MED is not compared; path length decides, and it is equal; then the nearest exit counts. Every site keeps its own provider, which is quite useful, but not what the plan said. Local preference settles it in two lines.
 @check
-? AS 64666 announces 203.0.113.0/24. A ROA only permits AS 64500. Result?
-+ Invalid
-- Valid
-- NotFound
-- It depends on the path length
-= The origin does not match.
-? What does RPKI origin validation not detect?
-+ A forged path that ends with the correct origin AS
-- An announcement by a foreign origin AS
-- A prefix that is too specific beyond the max length
-- An invalid origin
-= Only the origin is checked.
-? How does a route leak differ from a hijack?
-+ The routes are genuine but passed on contrary to the agreement
-- It only affects IPv6
-- It is always intentional
-- The origin is forged
-= Origin correct, path not intended.
+? A line in the BGP table has neither `*` nor `>`. What does it mean?
++ The next hop is not reachable
+- The path is valid, but another is better :: Then there would be a `*`.
+- The path was learned by iBGP :: This is shown by an `i`.
+- The prefix is announced by the router itself :: Its own prefixes are valid and best.
+= Without `*` the path does not take part.
+? Path A: via AS 64501, MED 50. Path B: via AS 64502, MED 0. All else is equal up to here. Who wins at the MED step?
++ Nobody, it is not compared here
+- B, as the lower MED wins :: Only among paths via the same neighbouring AS.
+- A, as the higher MED wins :: Lower is better, and only within one AS.
+- Both are dropped and the path is unusable
+= The comparison goes on with the next step.
+? Two routers of the same company prefer different exits for the same prefix. Is this a fault?
++ No, each takes the exit nearest to itself
+- Yes, all routers of an AS must agree :: They agree on the local preference. The distance differs.
+- Yes, the iBGP session between them is down :: Then one would not know the other exit at all.
+- No, as long as their router IDs are equal :: They must never be equal.
+= Step “cost to the next hop”.
+? Which path is passed on to eBGP neighbours?
++ Only the one marked `>`
+- All those marked `*` :: Neighbours only see the result.
+- The one with the shortest AS path :: Unless it has also won the selection.
+- All paths, so that the neighbour can choose
+= One prefix, one best path.
+@practice Three situations | bestpath case=length
+Choose the named situation each time and press “Reset” if you have changed something.
+? “Everything at default”: lengthen the path of B once. Who wins now, and by which step?
++ A, by router ID
+- A, by AS path length :: All three now have the length 3.
+- B, by AS path length :: It has lost its lead.
+- C, by router ID :: The lowest one wins.
+= When everything is equal, an arbitrary but fixed number decides.
+? “Two lines to the same provider”: who is dropped at the MED step?
++ Only A
+- Only C, as 100 is the highest value :: C comes from another AS and is not compared.
+- A and C :: This would be right if all three came from the same AS.
+- Nobody :: A and B have the same neighbour.
+= A (50) loses to B (10), both from AS 64501.
+?input “Three exits of the own network”: to which highest cost may you lower A so that A becomes the best path?
++ 5
+= With 5, all three are equal, and the lowest router ID belongs to A.
+
+== route-maps-and-communities | Route maps and communities | 13
+@goals
+- Read a route map line by line
+- Mark routes with communities and act on the mark later
+- Plan a policy that survives new customers
+@terms
+- Route map: numbered steps of the kind “if … then …” for routes
+- Community: label of the form 64500:100 that travels with the route
+- Well-known community: label with the same meaning everywhere, such as no-export
+@theory
+### If, then, next step
+A prefix list only says yes or no. A **route map** can also *change* a route:
+
+```
+route-map FROM-CUST permit 10
+ match ip address prefix-list CUST
+ set local-preference 200
+ set community 64500:100
+route-map FROM-CUST deny 20
+```
+
+| Part | Effect |
+|---|---|
+| `permit 10` / `deny 20` | steps in order of their number, the first match decides |
+| `match` | condition; without one, every route matches |
+| `set` | change, only in permit steps |
+| the end | everything not matched is denied |
+
+The last line catches many people out. Whoever only wants to *change* something for one prefix needs an empty `permit 20` at the end. Otherwise all other routes disappear.
+### Mark at the entrance, act at the exit
+With 30 customers, each outbound filter would need 30 lists, and each new customer a change at every border router. With communities you describe *where a route comes from* once, at the entrance:
+
+| Entrance | Label | Local preference |
+|---|---|---|
+| Customer | 64500:100 | 200 |
+| Peer | 64500:200 | 150 |
+| Provider | 64500:300 | 100 |
+
+All exits to peers and providers then have the same short rule: **announce only 64500:100 and the own prefixes**. A new customer gets a filter at the entrance, and everything else follows. And a leak becomes difficult: a route without a label does not get out.
+
+On some systems communities are only passed on if you configure `send-community` for the neighbour.
+### Labels for others
+| Community | Meaning |
+|---|---|
+| no-export | do not pass on beyond the neighbouring AS |
+| 65535:666 (blackhole) | discard traffic for this address, against an attack |
+| 64502:70 | an agreement of AS 64502, here: local preference 70 |
+
+Providers publish their lists. The first number names the AS that defines the meaning. For AS numbers above 65535 there are **large communities** with three parts, e.g. 4200000001:1:70.
+
+Remove labels of *your* AS at the entrance if they come from outside. Otherwise a stranger can set your local preference.
+@example Twelve minutes instead of an evening
+A regional provider had 41 prefix lists at six border routers. Each new customer took an evening, and twice a year one router was forgotten: the customer was reachable only from half of the Internet. After the change to three labels, a customer needs one prefix list and one session at one router. The next one is online after twelve minutes. Nobody had to touch the other five.
+@check
+? A route map has a single step: `permit 10`, match prefix X, set local preference 200. What happens to all other routes?
++ They are refused
+- They pass unchanged :: For this an empty `permit 20` would be needed.
+- They also get local preference 200 :: The `set` applies only to what matches.
+- They get local preference 0 :: They do not get as far as that.
+= At the end there is an invisible deny.
+? What is the main advantage of labelling routes at the entrance?
++ The exits need no change for a new customer
+- The AS path becomes shorter for everyone :: Communities do not touch the path.
+- No filters are needed at the entrance :: The entrance is where the filter and the label belong.
+- Other AS must follow the label :: They may ignore it.
+= The origin is described once and used everywhere.
+? A customer under attack announces a /32 with 65535:666. What does the customer want?
++ That the provider discards traffic to this address
+- That the provider prefers this route to all others :: This would bring even more of the attack.
+- That the address becomes reachable worldwide :: A /32 is not accepted on the Internet.
+- That the traffic is cleaned and then delivered :: This is another service with filters.
+= One address is sacrificed so that the line stays free for the others.
+?order What happens to a customer route on its way through your network?
++ The prefix list checks whether it belongs to the customer
++ The route map sets label and local preference
++ iBGP carries it to the other border routers
++ The exit permits it because of its label
+= Check, mark, carry, act.
 
 == challenge | Challenge: shift traffic to the cheaper provider | 11
 @text
@@ -2015,33 +2520,33 @@ A ROA exists: 203.0.112.0/23, max length /23, AS 64500.
 @quiz
 ? How do you move the outbound traffic to A?
 + Higher local preference for routes from A
-- Prepending towards A
-- MED towards A
-- Switch off B
+- Lower local preference for routes from A :: The higher value wins.
+- Prepending in the announcements to A :: This concerns inbound traffic, and would drive it away from A.
+- A MED in the announcements to A :: This is a request to A about inbound traffic.
 = Applies to all routers in your own AS.
 ? What is the best choice for inbound?
 + Announce the prefix to B with the community 64502:70
 - Do not announce the prefix to B at all :: Then there is no redundancy inbound.
 - Use the community 64502:0 :: Then the rest of the world would not reach you via B if A fails.
-- Prepending towards A
+- Announce the prefix to A with five times your own AS number :: This drives traffic to B.
 = B itself then prefers the way via its peers, and still knows you directly as a reserve.
 ? A colleague suggests announcing two /24 via A and only the /23 via B. What happens with the existing ROA?
-+ The /24 are invalid, as the max length is /23
-- They are valid
-- They become NotFound
-- Nothing changes
++ The /24 become Invalid
+- The /24 remain Valid :: The ROA permits only the length /23.
+- The /24 become NotFound :: The ROA covers them, so there is a verdict.
+- The /23 becomes Invalid too :: It still matches the ROA.
 = They would be discarded by many networks: a self-inflicted failure.
 ? A fails. How do packets from the Internet reach you?
-+ Via B, since the /23 is still announced there
-- Not at all
-- Via A with a longer path
-- Only from B’s customers
++ Via B, which still announces the /23
+- Not at all, until you change the community :: The preference 70 is low, but it is the only one left.
+- Only from the customers of provider B :: B passes your prefix on to the others as well.
+- Via A, but with a longer AS path :: The announcement via A has disappeared.
 = The announcement via A disappears, B’s remains.
 ? What do you test before you rely on it?
-+ Switch off the session to A in a maintenance window and measure in both directions
-- Nothing, the theory is right
-- Only a ping to B
-- The number of ROAs
++ Close the session to A in a maintenance window, measure both ways
+- Check in the configuration that both providers are entered correctly :: This does not show whether 1 Gbit/s is enough.
+- Ping the router of provider B from the inside once a day :: It proves the line, not the way back.
+- Nothing, as BGP changes over automatically in any case
 = And whether 1 Gbit/s is sufficient for the whole load.
 
 %% redistribution | Redistribution and Protocol Choice | When worlds meet.
