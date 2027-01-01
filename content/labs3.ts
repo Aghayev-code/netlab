@@ -477,4 +477,21 @@ export const REVISED_LABS: Lab[] = [
     ],
     debrief: 'No cable, swapped digits (87 instead of 78) and a mask that was too narrow: three faults, one complaint. STUDY was the hardest: with /25 it took only 192.168.78.128 to 255 for neighbours, and its own gateway .1 was not among them. The new router would have changed nothing.',
   },
+  {
+    id: 'replace-switch', title: 'Replace the failed switch', minutes: 20, quietFeedback: true,
+    scenario: 'SW-OG2 has died. The spare is in the rack, erased and cabled as on the photo. Last night’s backup says: fa0/1 and fa0/2 access VLAN 10, fa0/3 access VLAN 20, fa0/4 access VLAN 10, fa0/8 trunk with VLANs 10, 20 and 30. Change log of this morning, 09:15: “PRINTER has moved to VLAN 30, new address, port unchanged”. The core switch was not touched.',
+    objectives: ['Bring a spare to the state of the old device', 'Close the gap between backup and change log', 'Test one device from each VLAN'],
+    start: net().add('pc', 'PC-A', 80, 60, { ip: '10.90.10.11/24' }).add('pc', 'PC-B', 80, 160, { ip: '10.90.10.12/24' }).add('pc', 'PHONE', 80, 270, { ip: '10.90.20.11/24' }).add('server', 'PRINTER', 80, 380, { ip: '10.90.30.11/24' }).add('switch', 'SW-OG2', 290, 220).add('switch', 'CORE', 500, 220, { ports: { 'fa0/1': { vlan: 10 }, 'fa0/2': { vlan: 20 }, 'fa0/3': { vlan: 30 }, 'fa0/8': { mode: 'trunk', allowed: '10,20,30' } } })
+      .add('server', 'FILES', 710, 90, { ip: '10.90.10.5/24', services: { http: true } }).add('server', 'PBX', 740, 220, { ip: '10.90.20.5/24' }).add('server', 'PRINTSRV', 710, 350, { ip: '10.90.30.5/24' })
+      .wire('PC-A SW-OG2:fa0/1', 'PC-B SW-OG2:fa0/2', 'PHONE SW-OG2:fa0/3', 'PRINTER SW-OG2:fa0/4', 'SW-OG2:fa0/8 CORE:fa0/8', 'FILES CORE:fa0/1', 'PBX CORE:fa0/2', 'PRINTSRV CORE:fa0/3').done(),
+    palette: [], locked: ['PC-A', 'PC-B', 'PHONE', 'PRINTER', 'CORE', 'FILES', 'PBX', 'PRINTSRV'], tools: ['Device settings', 'Terminal', 'Packet view'],
+    tasks: [
+      { id: 't1', text: 'Look at the spare: show vlan brief on SW-OG2. In which condition is it?', options: ['It still has the settings of another site', 'All of its ports are in VLAN 1', 'Its ports are switched off', 'It already has the backup'], checks: [{ is: 'ran', dev: 'SW-OG2', cmd: '^sh(ow)?\\s+vlan' }, { is: 'choice', answer: 'All of its ports are in VLAN 1' }], explain: 'This is the factory setting: everything in VLAN 1, no trunk.' },
+      { id: 't2', text: 'The ports of PC-A, PC-B and PHONE are set as in the backup.', checks: [{ is: 'vlan', dev: 'PC-A', vlan: 10 }, { is: 'vlan', dev: 'PC-B', vlan: 10 }, { is: 'vlan', dev: 'PHONE', vlan: 20 }] },
+      { id: 't3', text: 'The link to CORE is a trunk with exactly the VLANs 10, 20 and 30.', hint: 'Port fa0/8, mode trunk, permitted VLANs 10,20,30.', checks: [{ is: 'trunk', a: 'SW-OG2', b: 'CORE', vlans: [10, 20, 30], not: [1] }] },
+      { id: 't4', text: 'One device from each VLAN is tested: PC-A reaches FILES, PHONE reaches PBX, PRINTER reaches PRINTSRV.', hint: 'Does the backup contain everything? Read the scenario to the end.', checks: [{ is: 'ping', from: 'PC-A', to: 'FILES' }, { is: 'ping', from: 'PC-B', to: 'FILES' }, { is: 'ping', from: 'PHONE', to: 'PBX' }, { is: 'ping', from: 'PRINTER', to: 'PRINTSRV' }] },
+      { id: 't5', text: 'What would have spared you the surprise with the printer?', options: ['A backup directly after every change', 'A faster switch with more memory', 'A longer name for the port of the printer', 'A second cable between switch and core'], checks: [{ is: 'choice', answer: 'A backup directly after every change' }] },
+    ],
+    debrief: 'The backup was nine hours old and already wrong in one line. Only the change log knew about the printer. The order was: look at the spare, restore the backup, add the changes, test one device per VLAN. In real life, two steps follow: save the configuration, and make a new backup.',
+  },
 ]

@@ -25,7 +25,9 @@ The data sheet tells you how many ports, how much power and how much total traff
 == routers/router-role
 A switch connects devices in one network. A router connects whole networks with each other. || The corridor connects the rooms of one flat. The stairwell connects the flats.
 The router unpacks the outer cover, reads the destination, counts down the life of the packet and packs it anew. || At the airport your suitcase is taken off one plane, its label is read, and it is put on the next one.
+The hub repeats, the switch reads the envelope, the router opens it and writes a new one. || A loudspeaker, a postman, and a customs office that repacks every parcel.
 Every interface of a router belongs to a different network. The same network twice would be confusing. || If two different exits had the same street name on the sign, no driver would know which one to take.
+
 == routers/routing-decision
 A route is known because it is directly connected, because someone entered it, or because it is the last resort. || You know your own street by living there, the way to work because someone showed you, and for the rest there is a sign “all directions”.
 If several routes fit, the most precise one wins, not the first. || Two signs: “France” and “Paris, 5th district”. If you want to go to that district, you follow the more exact one.
@@ -41,7 +43,9 @@ Use WPA3, or WPA2 with a long passphrase. Older methods are as good as no lock. 
 == firewalls/firewall-basics
 The rules are read from the top. The first one that fits decides, and nothing below it matters. || The doorman has a list: “Ms Brown: no entry”, below it “all employees: enter”. Ms Brown stays outside, employee or not.
 A modern firewall remembers who inside asked for something and lets only the answer back in. || The doorman saw you order a pizza. So the delivery is let in; a pizza nobody ordered is not.
+The firewall writes down who has called whom. Whoever is on the list gets in, everybody else is asked for the rule. || The porter lets you back in after lunch because he saw you leave. A stranger who says “I was only at lunch” stays outside.
 Networks are grouped by trust. Rules are written between groups, not for each single device. || At a concert there are the street, the hall and backstage. The staff check at the passages, not at each seat.
+
 == firewalls/security-appliances
 An ordinary firewall looks at address and port. A next-generation firewall also looks at what is really inside. || The first guard checks only the address on the parcel. The second one also puts it through the X-ray machine.
 An IDS watches and warns. An IPS stands in the way and stops, and can therefore stop the wrong thing too. || A smoke detector makes a noise. A sprinkler puts water on it, even if it was only burnt toast.
@@ -66,10 +70,14 @@ Change the password, install updates, use good encryption and switch off what yo
 From the desk, a flexible cable leads to the wall, a fixed one to the cabinet, and another flexible one to the switch. || The power in your home: the lamp has a flexible lead, the wall a fixed cable, and in the basement there is a panel.
 Label every socket and every cable at both ends. Otherwise a small fault becomes a long search. || Moving house with 40 boxes and no writing on them: the coffee machine is always in the last one.
 Cables suffer from sharp bends, squeezing, bad plugs and being too long. They often work a little, and that is worse. || A kinked garden hose still gives water, just less. You look at the tap for a long time before you look at the hose.
+Eight wires must sit in the same order at both ends, and each pair must stay a pair. || In a dance, it is not enough that all eight people are in the hall. The right partners must hold hands.
+
 == infrastructure/power-and-environment
 The network cable can also carry electricity for phones, cameras and access points. The switch must have enough power for all. || One extension lead can feed many lamps. But if you add the heater, the fuse blows.
 A UPS bridges a short power cut and gives time to shut down properly. It is not a power station. || The torch in the kitchen drawer is for finding the fuse box, not for reading all night.
 Cool air, dry rooms, order and locked doors keep devices alive. || Milk left beside the stove goes off. It is not the milk’s fault.
+First find out whether it is running at all. Only then ask what it has been told to do. || If the car does not start, you look at the battery before you argue about the route.
+
 == design/hierarchy
 One layer connects people, one gathers and sets rules, one moves everything quickly. || Village road, main road, motorway. Each is built for its own traffic, and nobody has a driveway onto the motorway.
 A small company combines the upper two layers, because three would only cost money. || In a small restaurant the owner is cook and boss. Only a hotel needs a kitchen manager.
@@ -79,3 +87,12 @@ Choose the device by its task: same network, different networks, rules, or radio
 A device can be reached by a direct cable or over the network. Use encrypted ways for daily work, the cable for emergencies. || You usually enter through the front door. The spare key at your neighbour’s is for the day the lock is stuck.
 If you change the device you are connected through, you can lock yourself out. Plan a way back first. || Before you lock the car from inside to test it, make sure that the key is not on the seat outside.
 Backups, logs, monitoring and updates are not extras. They are what keeps a network running. || A car needs oil and inspections. Whoever saves on them pays for the tow truck later.
+
+== device-access/console-and-cli
+A brand-new device has no address, so you plug a cable straight into it. || A new flat has no bell yet. You have to go to the door and knock.
+The sign in front of the cursor shows in which room you are. Each command works in one room only. || You can shout for a pancake in the bathroom as long as you like. Cooking happens in the kitchen.
+Ask the device who it is and what it is doing, before you give it orders. || A new doctor first asks and examines, and does not begin with the operation.
+== device-access/backup-and-replace
+Keep a fresh copy of the settings in another place, and keep it secret. || The spare key does not hang on the inside of the same door.
+Let the computer find the differences. It does not get tired. || In a puzzle with two pictures, it would be nice if somebody circled the five differences at once.
+Prepare the new device in peace, then exchange it quickly. || Actors change their costume behind the stage, not in front of the audience.

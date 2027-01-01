@@ -352,6 +352,24 @@ function probeRun() {
   }
   return x
 }
+/** The same change on a switch, made once over Telnet and once over SSH. Name and password are invented. */
+function twoLogins() {
+  const x = new Field(), A = host('10.20.99.10', 10), SW = host('10.20.99.2', 2), BSD = (t: string) => enc(t.replace(/\n/g, '\r\n'))
+  x.arp(A, SW, false, 0).arp(SW, A, true)
+  const t = new Conn(x, A, 50023, SW, 23, 0.8).open().down(Uint8Array.from([255, 251, 1, 255, 251, 3, 255, 253, 24, 255, 253, 31]), 4).up(Uint8Array.from([255, 253, 1, 255, 253, 3, 255, 252, 24, 255, 252, 31]), 2)
+  t.down(BSD('\n\nUser Access Verification\n\nUsername: '), 6)
+  const keys = (line: string, echo: boolean) => { for (const c of line) { t.up(enc(c), 130 + (c.charCodeAt(0) % 7) * 20, !echo); if (echo) t.down(enc(c), 1) } t.up(enc('\r\n'), 210, false) }
+  keys('netadmin', true); t.down(BSD('\nPassword: '), 2); keys('Lamp-4711', false); t.down(BSD('\nSW1#'), 30)
+  for (const [cmd, out] of [['configure terminal', '\nEnter configuration commands, one per line.  End with CNTL/Z.\nSW1(config)#'], ['interface g0/5', '\nSW1(config-if)#'], ['switchport access vlan 30', '\nSW1(config-if)#'], ['end', '\nSW1#'], ['write memory', '\nBuilding configuration...\n[OK]\nSW1#']]) { keys(cmd, true); t.down(BSD(out), 12) }
+  t.close(); x.at(60)
+  const s = new Conn(x, A, 50022, SW, 22, 0.8).open().down(enc('SSH-2.0-Cisco-1.25\r\n'), 5).up(enc('SSH-2.0-OpenSSH_9.6\r\n'), 1)
+  const pack = (body: Uint8Array) => { const pad = 8 - ((body.length + 5) % 8) + 4, n = pad < 8 ? pad + 8 : pad, q = n - ((body.length + 5 + n) % 8); return cat(d(body.length + 1 + q), [q], body, new Uint8Array(q)) }, str = (v: string) => cat(d(v.length), enc(v)), rnd = (n: number, k: number) => Uint8Array.from({ length: n }, (_, i) => (i * 73 + k * 41 + ((i * i * 7) >> 2)) & 255), bin = (b: Uint8Array) => cat(d(b.length), b)
+  const init = (k: number) => pack(cat([20], rnd(16, k), ...['ecdh-sha2-nistp256', 'rsa-sha2-256', 'aes256-ctr', 'aes256-ctr', 'hmac-sha2-256', 'hmac-sha2-256', 'none', 'none', '', ''].map(str), [0], d(0)))
+  const point = (k: number) => bin(cat([4], rnd(64, k)))
+  s.up(init(1), 2).down(init(2), 3).up(pack(cat([30], point(3))), 4).down(cat(pack(cat([31], bin(cat(str('rsa-sha2-256'), bin(cat([1, 0, 1])), bin(rnd(257, 4).map((v, i) => (i ? v : 0))))), point(5), bin(cat(str('rsa-sha2-256'), bin(rnd(256, 6)))))), pack(Uint8Array.from([21]))), 24).up(pack(Uint8Array.from([21])), 3)
+  for (let i = 0; i < 14; i++) { s.up(rnd(52 + (i % 3) * 16, 10 + i), 160 + (i % 5) * 30); s.down(rnd(52 + (i % 4) * 32, 40 + i), 3) }
+  s.close(); return x
+}
 function overlay() {
   const x = new Field(), L1 = host('10.255.0.1', 1), L2 = host('10.255.0.2', 2), a = host('172.16.5.10', 0xa1), b = host('172.16.5.20', 0xb2)
   const tunnel = (from: Host, to: Host, vni: number, tos: number, make: (i: Field) => void, ms: number) => { const i = new Field(); make(i); for (const f of i.frames) { const u = cat(w(49152 + (vni % 1000)), w(4789), w(16 + f.data.length), [0, 0], [8, 0, 0, 0], d(vni * 256), f.data); x.ipx(from, to, 17, u, ms, { tos, ttl: 64 }) } }
@@ -360,7 +378,7 @@ function overlay() {
   return x
 }
 export const FIELD_CAPTURES: Record<string, { module: string; make: () => Field }> = {
-  'first-look': { module: 'networking-fundamentals', make: firstLook }, 'hub-or-switch': { module: 'network-devices', make: hubSwitch }, 'five-stacks': { module: 'osi-model', make: stacks }, 'three-answers': { module: 'tcp-ip-model', make: handshake }, 'tcp-stories': { module: 'tcp-ip-model', make: tcpStories },
+  'first-look': { module: 'networking-fundamentals', make: firstLook }, 'hub-or-switch': { module: 'network-devices', make: hubSwitch }, 'two-logins': { module: 'network-devices', make: twoLogins }, 'five-stacks': { module: 'osi-model', make: stacks }, 'three-answers': { module: 'tcp-ip-model', make: handshake }, 'tcp-stories': { module: 'tcp-ip-model', make: tcpStories },
   'ethernet-mix': { module: 'ethernet-mac', make: ethernetMix }, 'igmp-joins': { module: 'ethernet-mac', make: igmpJoins }, 'fragments': { module: 'ipv4-addressing', make: fragments }, 'two-claims': { module: 'ipv4-addressing', make: twoClaims }, 'wrong-mask': { module: 'subnetting', make: wrongMask }, 'ipv6-join': { module: 'ipv6-addressing', make: ipv6Join }, 'dhcpv6': { module: 'ipv6-addressing', make: dhcp6 },
   'root-change': { module: 'switching', make: rootChange }, 'lacp-talk': { module: 'switching', make: lacpTalk }, 'two-ways': { module: 'routing-fundamentals', make: twoWays }, 'trunk': { module: 'vlans-trunking', make: trunk }, 'two-networks': { module: 'routing-fundamentals', make: twoNetworks }, 'ospf-hello': { module: 'routing-protocols', make: ospf },
   'two-servers': { module: 'dhcp', make: twoServers }, 'dns-mix': { module: 'dns', make: dnsMix }, 'dns-long': { module: 'dns', make: dnsLong }, 'inside-outside': { module: 'nat-pat', make: insideOutside }, 'mail': { module: 'network-services', make: mail }, 'aaa': { module: 'network-services', make: aaa }, 'tickets': { module: 'network-services', make: tickets }, 'join': { module: 'wireless-networking', make: join }, 'walk': { module: 'wireless-networking', make: walk }, 'eap': { module: 'wireless-networking', make: eap }, 'wifi': { module: 'wireless-networking', make: wifi },

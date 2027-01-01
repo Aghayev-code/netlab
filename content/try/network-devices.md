@@ -86,3 +86,19 @@
 == design/management 1 | powershell | Which ways into this device are open?
 > foreach ($p in 22, 23, 80, 443) { Test-NetConnection 192.168.1.1 -Port $p | Select-Object RemotePort, TcpTestSucceeded }
 ! Use your own router’s address. SSH (22) and HTTPS (443) are encrypted. An open Telnet port (23) should be switched off today.
+
+== device-access/console-and-cli 1 | wireshark:two-logins | Why nobody uses Telnet any more
+> telnet
+= 186
+> ssh
+= 35
+! Right-click a Telnet packet and choose *Follow › TCP Stream*: every key that was pressed is there, the password included. Do the same with an SSH packet: after the greeting there is only gibberish.
+
+== device-access/console-and-cli 2 | powershell | Is a console cable connected?
+> Get-CimInstance Win32_PnPEntity | Where-Object Name -like '*(COM*' | Select-Object Name
+! Every serial adapter appears with its number, for example “USB Serial Port (COM3)”. Type exactly this number into PuTTY. No line means: no adapter, or no driver.
+
+== device-access/backup-and-replace 2 | powershell | Your own small diff
+> (Compare-Object 'vlan 10','vlan 20' 'vlan 10','vlan 30').InputObject -join ', '
+= vlan 30, vlan 20
+! The line that is the same in both lists is missing from the answer. With `Get-Content old.cfg` and `Get-Content new.cfg` in place of the lists, you compare two real backups.

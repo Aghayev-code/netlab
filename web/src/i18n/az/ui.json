@@ -753,5 +753,14 @@
  "Does this document still count?": "Bu sənəd hələ qüvvədədir?",
  "Judge six documents by their head: valid, replaced, information, draft or joke.": "Altı sənədi başlığına görə qiymətləndirin: qüvvədə, əvəz olunub, məlumat, layihə, yoxsa zarafat.",
  "One download, three numbers": "Bir yükləmə, üç rəqəm",
- "Mbit/s, MB/s and MiB/s of a download you have measured, and the share of your contract.": "Ölçdüyünüz yükləmənin Mbit/s, MB/s və MiB/s qiyməti və müqaviləyə görə payı."
+ "Mbit/s, MB/s and MiB/s of a download you have measured, and the share of your contract.": "Ölçdüyünüz yükləmənin Mbit/s, MB/s və MiB/s qiyməti və müqaviləyə görə payı.",
+ "Devices": "Cihazlar",
+ "A frame inside the device": "Kadr cihazın içində",
+ "Hub, switch and router step by step: what is read, what is changed, what stays.": "Hub, switch və router addım-addım: nə oxunur, nə dəyişir, nə qalır.",
+ "A firewall takes notes": "Firewall qeyd aparır",
+ "Seven packets at a stateful and a stateless firewall, with the connection table.": "Vəziyyəti izləyən və vəziyyətsiz firewall-da yeddi paket, bağlantı cədvəli ilə.",
+ "Eight wires, five cables": "Səkkiz naqil, beş kabel",
+ "Read the lamps of a cable tester and find the fault that it does not see.": "Kabel testerinin lampalarını oxuyun və onun görmədiyi nasazlığı tapın.",
+ "Where am I in the command line?": "Əmr sətrində mən haradayam?",
+ "Modes of a switch: which command works where, and what survives a restart.": "Switch-in rejimləri: hansı əmr harada işləyir və yenidən başlayandan sonra nə qalır."
 }

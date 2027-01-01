@@ -39,16 +39,16 @@ What the colours stand for differs between manufacturers. When in doubt, check t
 A video editor’s workstation reaches only 11 MB/s when copying. The adapter shows “100 Mbit/s” although both sides support a gigabit. The patch cable was pinched under a desk leg and one pair is broken. Fast Ethernet needs only two pairs and keeps working; gigabit needs four. A new cable costs three euros and makes the copy ten times faster.
 @check
 ? On a hub, a frame reaches the adapter of PC C, but is addressed to the MAC of PC B. What does C’s adapter do in normal mode?
+- It forwards it to B, for whom it is meant :: An end device does not forward.
 + It discards the frame in hardware
-- It forwards it to B :: An end device does not forward.
-- It answers with an error message
-- It passes it to the browser
+- It answers with an error message to A :: Nobody is told about it.
+- It passes it to the browser all the same :: The browser only gets what is meant for this PC.
 = Only frames to the own MAC, broadcast and joined multicast groups are passed up.
 ? A gigabit PC on a gigabit switch negotiates only 100 Mbit/s. What do you check first?
-+ The cable, since a broken pair prevents gigabit but not 100 Mbit/s
-- The IP address :: Speed is negotiated long before IP plays a role.
-- The DNS server
-- The size of the hard disk
+- The IP address of the PC :: Speed is negotiated long before IP plays a role.
+- The DNS server of the network :: It knows nothing of cables.
++ The cable and its four pairs
+- The size of the hard disk :: It has no influence on the link.
 = 1000BASE-T uses all four pairs, 100BASE-TX only two.
 ?order Order the adapter’s steps when sending.
 + Take the packet from memory
@@ -91,22 +91,22 @@ The answer is not to ban them but to **separate** them: their own network segmen
 In a widely reported incident of 2017, attackers entered a casino through the networked thermometer of an aquarium, and from there reached internal data. The thermometer had no reason to talk to any internal system. A separate network with access only to the manufacturer’s service would have stopped them there.
 @check
 ? Why do servers usually get fixed addresses?
-+ Clients and DNS entries rely on finding them under the same address
-- Servers cannot use DHCP technically :: They can; reservations are even common.
-- Fixed addresses are faster
-- Only fixed addresses can be encrypted
+- Servers cannot use DHCP for technical reasons :: They can; reservations are even common.
+- Fixed addresses are faster than leased ones :: The address has no influence on the speed.
+- Only fixed addresses can be encrypted :: Encryption does not depend on the kind of address.
++ So that everybody finds them again
 = Whoever is supposed to be found must not move unexpectedly.
 ? A switch port shows 14 MAC addresses. A virtualisation host is connected. How do you judge this?
-+ Normal, since each virtual machine has its own MAC address
-- A clear sign of an attack :: Without the virtualisation host it would be suspicious.
-- The switch is defective
-- The adapter is broken
++ Normal: every virtual machine has a MAC of its own
+- An attack: no port ever has more than one address :: Without the virtualisation host it would be suspicious.
+- A defect: the switch mixes up the addresses of its ports :: It has learned them correctly.
+- A defect: the adapter of the host is sending random addresses :: They belong to machines that really exist.
 = Virtual machines appear on the network as separate hosts.
 ? Which measures suit twenty new IP cameras? Choose all that apply.
+- Granting access from the whole Internet :: Then strangers look through them, too.
 + A separate network segment
-+ Changing default passwords
-- Granting access from the whole Internet
-- Placing them in the same segment as the payroll server
++ Changing the default passwords
+- Placing them beside the payroll server :: A hijacked camera would then have a short way.
 = Separation limits the damage, and changed passwords prevent the simplest attacks.
 
 == challenge | Challenge: diagnose at the network socket | 8
@@ -125,16 +125,16 @@ You are called to four desks one after another. Before you change anything, form
 + Desk 4 -> No fault: the switch only delivers relevant frames
 = Working from the light to the address separates the physical layer from configuration.
 ? What is the quickest way to test the hypothesis for desk 2?
-+ Swap the patch cable and read the negotiated speed again
-- Reinstall the operating system
-- Assign a fixed IP address :: This does not influence link speed.
-- Restart the DNS server
+- Reinstall the operating system of the PC :: This takes an hour and does not touch the cable.
+- Assign a fixed IP address and restart it :: This does not influence link speed.
++ Swap the patch cable and read the speed
+- Restart the DNS server and try it again :: Names are not the problem.
 = Change one thing, then measure. The cable is the cheapest and most probable cause.
 ? A server has two adapters that are connected as a team, both to the same switch. Which failure is *not* covered?
+- Failure of one of the adapters :: The second adapter takes over.
+- A cable that has been cut :: The second cable takes over.
+- Failure of a single switch port :: The second port takes over.
 + Failure of the switch
-- Failure of one adapter :: The second adapter takes over.
-- A cut cable :: The second cable takes over.
-- Failure of one switch port
 = Redundancy only helps against failures that do not affect both paths. Better: two switches.
 
 %% hubs | Repeaters, Hubs and Collisions | Obsolete devices that explain why modern ones work as they do.
@@ -178,10 +178,10 @@ Under a conference table someone finds a small box with eight ports. As soon as 
 + 6
 = Each switch port is one: five for the PCs, plus one for the port with the hub and everything on it.
 ? What distinguishes a hub from a switch?
-+ A hub repeats signals without reading addresses
-- A hub has more ports
-- A hub works only with fibre
-- A hub encrypts the data
++ A hub repeats without reading
+- A hub has more ports than a switch :: There are both in all sizes.
+- A hub only works with optical fibre :: Most of them were made for copper.
+- A hub encrypts the data of the users :: On the contrary, everybody can read along.
 = The hub works at the level of signals (layer 1), the switch evaluates MAC addresses (layer 2).
 
 == csma | Listen before you speak: CSMA | 11
@@ -228,30 +228,30 @@ A camera link shows no problems when idle, but under load the counter for *late 
 + Try again
 = The random wait prevents both senders from colliding immediately again.
 ? Why does Wi-Fi avoid collisions instead of detecting them?
-+ A station cannot hear others while it is transmitting itself
-- Radio signals never collide :: They do; that is why access must be coordinated.
-- Wi-Fi uses a separate cable for detection
-- Wi-Fi devices always send in full duplex :: Wi-Fi is half duplex.
+- Radio signals pass through each other without colliding :: They do collide; that is why access must be coordinated.
++ While sending, a station is deaf to the others
+- A separate cable is used to detect the collisions :: There is no such cable.
+- Wi-Fi devices always send and receive in full duplex :: Wi-Fi is half duplex.
 = The own signal is far stronger than any received one. Missing acknowledgements replace detection.
 ? The port statistics of a switch show many *late* collisions. What do you suspect?
-+ Duplex mismatch or an overlong cable
-- Too many DNS queries
+- Too many DNS queries of the users :: They only take up a little bandwidth.
 - Normal operation at high load :: Late collisions are never normal.
-- A wrong default gateway
+- A wrong default gateway on a PC :: This is a matter of layer 3.
++ A duplex mismatch
 = Within a correctly built segment, collisions occur during the first 64 bytes or not at all.
 @practice Compare hub and switch | flow net=hub from=A to=C
 Send several pings through the hub. Then compare with the switch simulation you know from module 1.
 ? You send the ping from A to C twice. Does the hub deliver more selectively the second time?
-+ No, it always repeats to all ports, since it learns nothing
-- Yes, it has learned C’s address :: Learning is what a switch does.
-- Yes, but only for A
-- It no longer delivers at all
+- Yes, it has learned the address of C :: Learning is what a switch does.
+- Yes, but only the frames of A :: It does not distinguish between senders.
++ No, it never learns anything
+- No, it does not deliver anything now :: It repeats as before.
 = A hub has no memory and no table.
 ? How often does a frame appear on PC B’s cable when A pings C once (request and reply, ARP already done)?
-+ Twice, although B is not involved
++ Twice
 - Not at all :: It would be so with a switch that has learned the addresses.
-- Once
-- Four times
+- Only once :: The reply passes by, too.
+- Four times :: There are only a request and a reply.
 = B receives a copy of the request and a copy of the reply. Capacity is wasted, and B could read along.
 
 == challenge | Challenge: replace the last hub | 8
@@ -262,22 +262,22 @@ A print shop still runs 10 PCs on a 100 Mbit/s hub. The hub is connected to port
 + 5
 = One for port 1 with the hub and its ten PCs, plus four for ports 2 to 5.
 ? If all ten PCs copy at the same time, what does each get on average at best today?
-+ Less than 10 Mbit/s
 - 100 Mbit/s :: That is the total for all of them together.
-- 1 Gbit/s
-- 50 Mbit/s
+- 1 Gbit/s :: The hub only manages 100 Mbit/s.
++ Under 10 Mbit/s
+- 50 Mbit/s :: That would apply to two PCs.
 = 100 Mbit/s divided by ten, minus losses from collisions and waiting times.
 ? Which advantages does the switch bring? Choose all that apply.
+- Every PC receives a new IP address :: Addresses come from DHCP or by hand.
 + Full duplex for each PC
-+ Traffic between two PCs no longer reaches the others
-- Every PC receives a new IP address
-- Broadcasts no longer exist :: A switch still floods broadcasts within the VLAN.
+- Broadcasts no longer exist at all :: A switch still floods broadcasts within the VLAN.
++ Third parties no longer get the traffic of two PCs
 = Dedicated links remove collisions and shared capacity. Broadcasts remain; they are a matter for VLANs and routers.
 ? A colleague wants to keep the hub “for capturing packets”. When is that justifiable?
-+ Rarely; modern switches offer port mirroring for this purpose
-- Always, because hubs are more secure
-- Never, because hubs block analysis programs
-- Only if the hub has a password
+- Always, because a hub is more secure than a switch :: Everybody can read along on it.
+- Never, because a hub blocks programs for analysis :: It passes on everything.
+- Only if the hub is protected by a password :: Hubs do not have any settings.
++ Rarely: a switch can mirror a port
 = Port mirroring copies traffic to an analysis port without slowing down everybody.
 
 %% switches | Switches | The workhorse of every LAN: learning, forwarding, flooding.
@@ -318,42 +318,42 @@ If the *same* MAC address keeps jumping between two ports (**MAC flapping**), so
 An undocumented switch has 48 ports in use. You need the port of a printer with the IP 10.0.5.40. Ping it from your PC, read its MAC from `arp -a`, and then search for this MAC in the switch’s table: `show mac address-table`. The line shows port 31. Two commands instead of pulling 48 cables.
 @check
 ? A frame from A (port 1) to C arrives. The table contains only B on port 2. What does the switch do?
-+ It learns A on port 1 and floods the frame to all other ports
-- It learns C on port 1 :: It learns the source, not the destination.
-- It discards the frame because C is unknown :: Unknown destinations are flooded, not discarded.
-- It sends the frame to port 2, since only this one is known
+- It learns C on port 1 and floods the frame to all ports :: It learns the source, not the destination.
++ It learns A on port 1 and floods the frame to the others
+- It discards the frame, because C is not in its table yet :: Unknown destinations are flooded, not discarded.
+- It sends the frame to port 2, as only this one is known :: B is behind port 2, not C.
 = Learning uses the source, deciding uses the destination.
 ? From which field of a frame does a switch learn?
-+ The source MAC address
-- The destination MAC address
+- The destination MAC address :: It uses this one for the decision.
 - The source IP address :: An ordinary switch does not look at IP addresses.
-- The checksum
++ The source MAC address
+- The checksum at the end :: It only shows whether the frame is undamaged.
 = The sender is demonstrably at the port where the frame arrived.
 ? A switch keeps reporting that the same MAC address moves between ports 3 and 17. What does this suggest?
-+ A loop between switches or a duplicate MAC address
-- Normal ageing :: Ageing removes entries, it does not make them jump.
-- A wrong DNS entry
-- An empty printer
++ A loop or a duplicate MAC address
+- Normal ageing of the entries :: Ageing removes entries, it does not make them jump.
+- A wrong entry in the DNS server :: The switch knows no names.
+- A printer that has run out of paper :: It keeps its port nevertheless.
 = A device is normally on one port. Constant changes mean its frames arrive by two routes.
 @practice Fill the table yourself | flow net=lan from=A to=B table=SW1
 Start with **Clear tables**, so that the table is empty. Then send as described.
 ? After exactly one ping from A to B: how many entries does the table of SW1 have?
-+ 2
 - 1 :: B has answered, so it has been learned as well.
 - 4 :: C and D have not sent anything.
-- 0
+- 0 :: Every frame that passes teaches it something.
++ 2
 = A was learned from the ARP request, B from its reply. C and D received the broadcast but stayed silent.
 ? Send A → B a second time without a reset. How many PCs receive the frames of this ping besides B?
-+ None
 - 2 :: The switch knows both addresses, and the ARP cache is filled too.
-- 3
-- 1
++ None
+- 3 :: That would be a hub.
+- 1 :: There is no reason why one of them should get it.
 = Both addresses are in the table, so the switch forwards specifically.
 ? Now send C → A. What is the first thing that is flooded?
-+ C’s ARP request, because it is a broadcast
-- The ping, because A is unknown :: A is already in the table.
-- The ping reply from A
-- Nothing is flooded
+- The ping of C, because A is not known :: A is already in the table.
+- The reply of A, because C is not known :: C has just been learned.
++ The ARP request of C, a broadcast
+- Nothing, as all of the addresses are known :: The switch knows them, but C does not.
 = C has not yet resolved A’s MAC address. Its broadcast goes to all ports, even though the switch already knows A.
 
 == switch-types | Managed, unmanaged, Layer 3 | 11
@@ -394,18 +394,18 @@ A company connects 30 access points at 25 W each to a 48-port PoE switch with a 
 @check
 ? What does a managed switch offer that an unmanaged one does not? Choose all that apply.
 + VLANs
-+ Error counters per port
 - Learning of MAC addresses :: Every switch does this.
-- Full duplex :: Unmanaged switches support this too.
++ Error counters per port
+- Full duplex at every port :: Unmanaged switches support this too.
 = Learning, forwarding and full duplex are basic functions. Configuration and insight are the difference.
 ?input A PoE switch has a budget of 240 W. How many cameras with 15 W each can it supply at most?
 + 16
 = 240 ÷ 15 = 16. A reserve is advisable in practice.
 ? Two PCs are in different VLANs on the same switch, no router exists. Can they communicate?
-+ No, a VLAN behaves like a separate switch
 - Yes, because they are on the same device :: Physical proximity plays no role.
-- Yes, but only by broadcast :: Broadcasts in particular stay in their VLAN.
-- Only if they have the same IP address
+- Yes, but only by means of broadcast :: Broadcasts in particular stay in their VLAN.
+- Yes, if they have the same IP address :: That would only be one fault more.
++ No, not without a router
 = To move between VLANs, traffic needs a routing device.
 
 == challenge | Challenge: separate staff and guests | 16
@@ -444,22 +444,29 @@ The third row is an important difference in character. A switch that is unsure a
 6. Build a new frame and send it out of the chosen interface.
 
 ::flow net=two-subnets from=PC1 to=SRV1 | Follow these six steps in the log while a ping crosses R1.
+### Hub, switch and router from the inside
+Three grey boxes, and from the outside hardly any difference. The difference is how far they **read** and what they **change**:
+
+::framepath device=router | Go through the router step by step, then the switch and the hub. Changed values are coloured.
+
+The hub reads nothing. The switch reads the Ethernet header and leaves it as it is. The router removes it, decides by the IP header and writes a **new** Ethernet header. That is why you never see the MAC address of a distant server in your own network.
+
 ### One network per interface
 Beginners like to give two interfaces of a router addresses in the same network. A router refuses that: if 192.168.1.0/24 were on the left *and* on the right, it could not decide where to send a packet for 192.168.1.50. Different interfaces, different networks: this rule makes planning simple.
 @example Quiet in the building
 A university had its dormitory in one single network with 2000 devices. Every ARP request, every search for a printer reached all of them, and a loop caused by one student took down everyone. Routers now divide the building into networks of 200 devices each. Broadcasts and mistakes remain on one floor.
 @check
 ? A router receives a packet for a network that is not in its table, and it has no default route. What does it do?
-+ It discards the packet and normally informs the sender by ICMP
-- It floods the packet to all interfaces :: That would be how a switch reacts.
-- It sends it back unchanged
-- It keeps it until a route appears
+- It floods the packet to all of its interfaces :: That would be how a switch reacts.
++ It discards it and normally reports this
+- It sends it back unchanged to its sender :: The sender only gets a message.
+- It keeps it until a route appears :: Routers do not wait for routes.
 = Without a matching route there is no forwarding. The sender sees “destination net unreachable”.
 ? Which of these does a router change when forwarding (without NAT)? Choose all that apply.
-+ Source and destination MAC address
+- Destination IP address :: It names the goal of the journey.
++ Source and destination MAC
 + TTL
-- Destination IP address
-- Port numbers
+- Port numbers :: They belong to the programs at both ends.
 = The frame is rebuilt for the next link, the TTL decreases. Addresses and ports of the end points stay.
 ?input A router connects 4 networks with a switch in each. How many broadcast domains are there?
 + 4
@@ -507,22 +514,22 @@ Routing is decided anew for each packet and **for each direction**. If the way t
 A technician connects a new warehouse: the route to 172.16.2.0/24 is set at headquarters. Pings time out. An hour of cable testing follows. In fact every ping reached the warehouse; the router there knew nothing of the headquarters’ network and discarded the replies. One line on the second router was missing.
 @check
 ? Table: 0.0.0.0/0 → A, 172.16.0.0/16 → B, 172.16.8.0/24 → C. Where does a packet for 172.16.9.1 go?
-+ B
 - C :: 172.16.8.0/24 covers only 172.16.8.x.
 - A :: The default route is only used if nothing more precise matches.
-- It is discarded
+- Nowhere :: Two entries match.
++ B
 = Matches are /0 and /16. The /16 is more precise.
 ? How does a connected route come into being?
-+ Automatically, once an interface has an address and an active link
-- By an entry of the administrator with next hop :: That is a static route.
-- By receiving a broadcast
-- By DNS
++ From an interface with an address and a link
+- By an entry of the administrator with a next hop :: That is a static route.
+- By a broadcast of the other routers in the network :: Broadcasts do not create connected routes.
+- By a question to the DNS server about the network :: The DNS translates names.
 = The router belongs to the network and therefore knows it is directly reachable.
 ? A pings B. B receives the request, but A sees “timed out”. Which cause fits?
-+ A router on the way from B to A has no route to A’s network
-- A has no default gateway :: Then the request would not have left A.
-- B’s cable is cut :: Then B would not have received the request.
-- A’s router has no route to B
+- A has no default gateway for other networks :: Then the request would not have left A.
+- The network cable of B has been cut :: Then B would not have received the request.
++ A router behind B has no route back to A
+- The first router of A has no route to B :: The request has arrived.
 = The way there demonstrably works. The reply is lost.
 @practice Read a real table | terminal net=internet dev=R1
 Work on R1 with `show ip route` and `show ip interface brief`.
@@ -533,10 +540,10 @@ Work on R1 with `show ip route` and `show ip interface brief`.
 + 203.0.113.2
 = The static route points to R2’s address on the shared /30 link.
 ? What would R1 do with a packet for 8.8.8.8?
-+ Discard it, since neither a specific nor a default route matches
-- Send it to 203.0.113.2, because that is the only neighbour :: A router does not guess. Without an entry it does not forward.
-- Send it to all interfaces
-- Answer it itself
+- Send it to 203.0.113.2, its only neighbour :: A router does not guess. Without an entry it does not forward.
+- Send it out of all its interfaces :: Only switches flood.
+- Answer it itself in the name of the target :: It does not have this address.
++ Discard it: no route matches
 = This R1 has no entry 0.0.0.0/0. A default route would be the right addition in a real network.
 
 == challenge | Challenge: connect two subnets | 18
@@ -573,22 +580,22 @@ The “Wi-Fi router” at home combines several devices in one case: router, swi
 An employee brings his old Wi-Fi router from home for better reception and plugs it into the office network. Suddenly colleagues receive addresses such as 192.168.0.x and lose access to the server. The device brought its own DHCP server with it, and some PCs received its answer first. As a pure access point, without router and DHCP functions, it would have been harmless (though still not permitted).
 @check
 ? A laptop is connected to the Wi-Fi, the passphrase was accepted, but it has no IP address. Which stage is affected?
-+ IP configuration by DHCP, after a successful association
-- Discovery of the network name
-- The key exchange :: The passphrase was accepted, so this worked.
-- The radio signal is missing completely
+- The discovery of the network name :: The laptop has obviously found it.
++ The address by DHCP
+- The exchange of the keys :: The passphrase was accepted, so this worked.
+- The radio signal itself :: Without a signal there would be no connection.
 = The stages build on each other. What is reached proves that the ones before it worked.
 ? Three access points broadcast the SSID “Campus”. What distinguishes them for the client?
-+ Their BSSID
 - Their passphrase :: It is the same within one network.
-- Their default gateway
-- Nothing; the client cannot tell them apart
+- Their default gateway :: They bridge into the same network.
++ Their BSSID
+- Nothing at all :: Then no device could choose the nearest one.
 = The BSSID is the MAC address of the respective cell.
 ? What role does an access point play for a DHCP request from a phone?
-+ It passes the broadcast on to the wired network
-- It always answers itself :: Only if it is a combined device with its own DHCP server.
-- It blocks broadcasts
-- It converts it to a DNS query
++ It passes the broadcast on to the cable
+- It always answers the request by itself :: Only if it is a combined device with its own DHCP server.
+- It blocks the broadcasts of all phones :: Then no phone would ever get an address.
+- It converts the request into a DNS query :: These are two different services.
 = As a bridge it forwards broadcasts in both directions.
 
 == wireless-planning | Placing and controlling access points | 11
@@ -627,22 +634,22 @@ Hiding the SSID does not provide protection: devices that know the network revea
 An office with 90 people has two access points at full power, both on channel 6. At 9 a.m. nothing works. After the redesign there are five access points on 5 GHz, on different channels, at reduced power. The total transmit power is *lower* than before, the capacity several times higher.
 @check
 ? Two adjacent access points both use channel 6 at 2.4 GHz. What is the consequence?
-+ They share the airtime and slow each other down
-- They double the data rate
-- They automatically form a wired connection
-- None, since they have different BSSIDs :: The air is shared nevertheless.
+- They double the data rate for their users :: This would need two different channels.
+- They form a cable connection by themselves :: They do not cooperate at all.
+- None, since their BSSIDs are different :: The air is shared nevertheless.
++ They share the airtime
 = Same channel within hearing distance means: only one can send at a time.
 ? A phone shows full signal bars, but its uploads fail. The AP transmits at maximum power. What explains this?
-+ The phone’s weaker signal no longer reaches the access point
-- The SSID is too long
-- The phone does not have a MAC address
-- Wi-Fi does not support uploads
+- The name of the network is too long for it :: The name was already accepted.
++ The weaker signal of the phone does not get there
+- The phone does not have a MAC address at all :: Without one, it could not join.
+- Wi-Fi only supports downloads, not uploads :: It works in both directions.
 = Communication needs both directions. The bars only show the direction from the AP to the phone.
 ? Which measure really improves security? Choose all that apply.
-+ Using WPA3 or WPA2-AES with a long passphrase
-+ Putting guests into a separate network
-- Hiding the SSID :: The name can easily be observed when known devices connect.
-- Using WEP with a long key :: WEP is broken regardless of the key.
+- Hiding the SSID of the network :: The name can easily be observed when known devices connect.
++ WPA3 or WPA2 with a long passphrase
+- WEP with an especially long key :: WEP is broken regardless of the key.
++ A separate network for guests
 = Strong encryption and separation have an effect; secrecy of the name does not.
 
 == challenge | Challenge: bring the clinic online | 14
@@ -675,6 +682,16 @@ Order matters. If “permit any any” is at the top, all other rules are decora
 An older, **stateless** filter examines each packet on its own. So that replies get in, you would have to open the high ports permanently, for everybody.
 
 A **stateful** firewall keeps a list of permitted connections. If an inside PC opens a connection to a web server, the matching reply is let through automatically. The same packet without a preceding request is dropped. You therefore only write rules for the direction in which connections are *started*.
+### The connection table, packet by packet
+Every line of this table contains five values: protocol, both addresses and both ports. That is enough to recognise each packet of the conversation in both directions.
+
+::statetable mode=stateful step=0 | Let all seven packets arrive, then switch to “stateless” and compare packets 5 and 7.
+
+1. A packet arrives. Is it in the **table**? Then it may pass, without any look at the rules.
+2. If not, the **rules** decide. If one permits it, the connection is entered in the table.
+3. FIN, RST or a period of silence **remove** the entry.
+
+This explains three faults of everyday life. A connection that has been silent for an hour is suddenly dead, because its entry has expired. After a restart of the firewall all connections break off, because the table is empty. And if request and reply pass **two different** firewalls, the second one discards the reply: it has never seen the request.
 ### Zones
 Interfaces are grouped into zones with different levels of trust:
 
@@ -687,22 +704,22 @@ Typical policy: outside → DMZ only certain ports; inside → outside permitted
 For a service technician someone “temporarily” enters a rule: permit any → server, all ports, at position 1. The work takes an hour, the rule stays for two years. A review finds it because it has 40 million hits. Every exception needs an expiry date and a name.
 @check
 ? The list says: 1. permit tcp any → server port 80, 2. deny any any → server. What happens to SSH (port 22) to the server?
-+ Blocked by rule 2
 - Permitted by rule 1 :: Rule 1 only applies to port 80.
-- Permitted, as SSH is encrypted
-- Undecided; the firewall asks
+- Permitted, as SSH is encrypted :: The rules do not ask about that.
++ Blocked by rule 2
+- Undecided; the firewall asks :: A firewall always decides.
 = Rule 1 does not match, rule 2 does.
 ? An inside PC opens a web page. Why is the reply let through although there is no rule for “outside → inside”?
-+ The firewall remembers the permitted connection
-- Web pages are always harmless
-- The reply comes from port 443, which is always open :: A forged packet from port 443 without a matching connection would be dropped.
-- Replies do not pass the firewall
++ It belongs to a noted connection
+- Web pages are harmless in any case :: The firewall does not judge the content here.
+- Port 443 is always open for replies :: A forged packet from port 443 without a matching connection would be dropped.
+- Replies do not pass the firewall :: They come in the same way.
 = That is stateful inspection.
 ? Why should a web server be placed in a DMZ rather than inside?
-+ If it is compromised, the attacker does not automatically reach internal systems
-- It becomes faster there
-- It then needs no updates :: It needs them all the more.
-- Internal users could not reach it otherwise
+- It is much faster there than in the inside network :: Speed is not the reason.
+- It does not need any security updates there any more :: It needs them all the more.
+- The users inside could not reach it in any other way :: They could reach it even more easily.
++ If it is taken over, the inside network stays closed
 = The DMZ limits the damage by separating it from the internal network.
 
 == security-appliances | NGFW, IDS, IPS and proxies | 11
@@ -742,16 +759,16 @@ An attacker sends manipulated input to the login form of a web shop. The firewal
 + Forward proxy -> Fetches web pages on behalf of users
 = Position and task belong together: beside the path, in the path, in front of servers, in front of users.
 ? Why do many companies first run a new IPS in detection mode only?
-+ False alarms would otherwise interrupt legitimate traffic
-- Blocking requires a second Internet line
-- Detection is prohibited by law
-- An IPS cannot block at all
+- Blocking needs a second Internet line for the device :: It works in the existing path.
++ A false alarm would otherwise stop genuine work
+- Blocking is forbidden by law in the first few weeks :: There is no such law.
+- An IPS is not able to block anything by itself :: This is exactly what distinguishes it from an IDS.
 = First you learn what is normal in your network, then you let the device act.
 ? A classic packet filter permits TCP 443. What can it *not* decide?
-+ Whether the application behind it is wanted
-- Whether the port is 443
-- Which source address the packet has
-- Which protocol, TCP or UDP, is used
+- Whether it really is port 443 :: It reads exactly this.
+- Which source address the packet has :: It is in the header.
++ Which application is behind it
+- Whether TCP or UDP is being used :: This is part of every rule.
 = It only sees addresses, protocol and ports.
 
 == challenge | Challenge: publish a server, protect the office | 20
@@ -790,10 +807,10 @@ On a server, `ss` (Linux) or `netstat` (Windows, older Linux) lists open ports. 
 Some employees can work, others cannot. Those who left their PC on over the weekend are fine; those who switched it on this morning have a 169.254 address. The pattern gives it away: the DHCP server failed on Saturday. Existing leases still work, new ones are not granted. The question “*who* is affected and *since when*?” led to the cause faster than any tool.
 @check
 ? The DHCP server fails at 10 a.m. Leases last 24 hours, and all PCs are running. What do users notice in the next hour?
-+ Usually nothing, only newly connected devices are affected
-- All PCs lose their address immediately :: The lease remains valid until it expires.
-- Names can no longer be resolved
-- Files are deleted
+- All of the PCs lose their address at once :: The lease remains valid until it expires.
+- Names can no longer be resolved by anybody :: That is the task of the DNS server.
+- The files on the file server are deleted :: DHCP has nothing to do with files.
++ Nothing, apart from newly connected devices
 = A lease is valid for its whole term, even without the server.
 ?match Match service and port.
 + DNS -> 53
@@ -802,10 +819,10 @@ Some employees can work, others cannot. Those who left their PC on over the week
 + File service SMB -> 445
 = Well-known ports let clients find the service without any agreement.
 ? A user reports “no connection to the web server”. On the server, `ss` shows no entry for port 80. What do you conclude?
-+ The web service is not running; the network is not the first suspect
-- The firewall of the client is blocking
-- The DNS is wrong
-- The switch has not learned the server
++ The web service is not running
+- The firewall of the user blocks it :: Even without it, nobody would answer.
+- The DNS returns a wrong address :: You are already looking at the server itself.
+- The switch has not learned the server :: An unknown address would be flooded.
 = If nothing listens, even a perfect network cannot deliver a page.
 @practice Inspect a service server | terminal net=services dev=SRV
 You are on the server SRV. Use `ss`, `ip addr` and `hostname`.
@@ -813,10 +830,10 @@ You are on the server SRV. Use `ss`, `ip addr` and `hostname`.
 + 4
 = `ss` lists SSH, web, DNS and DHCP.
 ? Which of them use UDP?
-+ DNS and DHCP
 - SSH and web :: Both need a reliable connection and use TCP.
-- All
-- None
++ DNS and DHCP
+- All of them :: Two of the lines say tcp.
+- None of them :: Look at the first column.
 = The first column shows udp for ports 53 and 67.
 ?input Which IP address does SRV have?
 + 10.50.0.2
@@ -856,22 +873,22 @@ Both words are often used in the same breath. Capacity answers “how much at on
 At 10:00 the tickets for a concert go on sale. Four web servers share the load. At 10:04 one crashes. The load balancer notices after three failed health checks, 15 seconds later, and sends everything to the remaining three. Customers with a request at that very server have to reload the page. Everyone else notices nothing.
 @check
 ? What does a load balancer use health checks for?
-+ To send no more requests to servers that do not answer
-- To measure the health of the users
-- To update servers automatically
-- To encrypt connections
+- To measure the health of the users at work :: The servers are meant.
+- To install updates on all the servers :: It only asks whether they answer.
++ To leave out servers that do not answer
+- To encrypt the connections of the users :: This is a different function.
 = Failed servers are removed from distribution until they answer again.
 ? Three servers each run at 80 % load. One fails. What happens?
-+ The remaining two would need 120 % each and become overloaded
-- Nothing, since there are still two servers :: Do the sum: 240 % of work for two servers.
-- The load falls to 53 %
-- The load balancer creates a new server :: Only certain cloud environments do this automatically.
+- Nothing, since there are still two servers left :: Do the sum: 240 % of work for two servers.
+- The load of the others falls to about 53 % :: This would happen with more servers, not fewer.
+- The load balancer creates a new server at once :: Only certain cloud environments do this automatically.
++ The other two are overloaded: 120 % each
 = 3 × 80 = 240; divided by 2 = 120. Capacity without reserve is not availability.
 ? Users see a drive “Projects” with folders. The device has its own IP address and speaks SMB. What is it?
 + A NAS
 - A SAN :: A SAN offers blocks, not folders, and is addressed by servers.
-- A load balancer
-- A DHCP server
+- A load balancer :: It distributes requests and stores nothing.
+- A DHCP server :: It hands out addresses, not folders.
 = File services over the LAN are the typical task of a NAS.
 
 == challenge | Challenge: who is missing? | 9
@@ -891,22 +908,22 @@ Match failure patterns with failed services. The network itself is fine in all c
 + Pattern D -> Time service (NTP)
 = The pattern (who, when, how often) often gives away the service before you use a tool.
 ? Pattern C: what is wrong with the load balancer’s configuration?
-+ It keeps sending requests to a failed server because its health check is missing or too superficial
-- It uses the wrong IP address for users :: Then all attempts would fail.
-- It distributes by round robin, which is always wrong
-- It is too fast
+- It uses the wrong IP address for the users of the shop :: Then all attempts would fail.
++ Its health check is missing or looks too superficially
+- It distributes by round robin, which is always wrong :: Round robin is a usual method.
+- It is much too fast for the four web servers behind it :: Speed does not explain every fourth failure.
 = A check that only pings does not notice that the web service has crashed. It should request a page.
 ? In pattern A a user says: “But Google works!” How is this possible?
-+ The address of this name is still in the cache
-- Google does not need DNS :: Every name needs to be resolved.
-- Google runs on the local server
-- The user has a different cable
+- Google does not need the DNS at all :: Every name needs to be resolved.
+- Google runs on the local server as well :: It does not.
+- The user is connected by another cable :: The cable makes no difference to names.
++ The address is still in the cache
 = Caches keep some names working for a while. That does not contradict a DNS failure.
 ? You want to know on SRV whether the DNS service is running. Which command answers this directly?
-+ ss
 - ping 127.0.0.1 :: This only tests the IP software of the host.
-- arp -a
-- tracert
+- arp -a :: It shows neighbours, not services.
++ ss
+- tracert :: It shows the way through the network.
 = The list of listening ports shows whether port 53 is open.
 
 %% edge-devices | Modems, Gateways and Home Routers | How a site is connected to its provider.
@@ -939,22 +956,22 @@ At the **demarcation point** the provider hands over the line, for instance at t
 A flat with cable Internet reaches 400 Mbit/s in the morning, 60 in the evening. The router was exchanged twice. But the whole street shares the capacity of the coaxial segment and watches films at 8 p.m. No router can change that. Only a measurement directly at the modem, at different times, convinced the provider to split the segment.
 @check
 ? What is the difference between modem and router?
-+ The modem translates signals for the access line, the router forwards packets between networks
-- The modem is wireless, the router wired
-- The modem assigns IP addresses, the router MAC addresses
-- There is none :: They are often combined in one case, but have different tasks.
++ The modem converts signals, the router joins networks
+- The modem is always wireless, the router always has cables :: Both exist in both forms.
+- The modem assigns IP addresses, the router MAC addresses :: MAC addresses are in the adapters.
+- There is no difference, they are two words for one device :: They are often combined in one case, but have different tasks.
 = Signal conversion (layer 1/2) versus path selection (layer 3).
 ? A company wants to back up 2 TB per night to a remote data centre. Which property of the line matters most?
-+ The upstream rate
 - The downstream rate :: It matters for downloads, not for sending.
-- The number of telephone numbers
-- The colour of the socket
+- The number of telephone lines :: They have nothing to do with the backup.
+- The colour of the wall socket :: It tells you nothing.
++ The upstream rate
 = Backups are sent. With asymmetric lines the upstream is often the bottleneck.
 ? With the laptop connected directly to the ONT, the Internet is just as slow. Who is responsible now?
-+ The provider, since the own network has been excluded
-- The manufacturer of the laptop
-- The own access point :: It is not part of this test.
-- The DNS server of the company
+- The manufacturer of the laptop :: Other lines work with it.
++ The provider
+- The operator of the access point :: It is not part of this test.
+- The DNS server of the company :: It does not slow down a transfer.
 = The test at the demarcation point separates the two areas of responsibility.
 
 == home-router | Inside a home router | 12
@@ -994,36 +1011,36 @@ At home, all devices have **private** addresses such as 192.168.1.x, which are n
 A family buys a modern Wi-Fi router and connects it to the provider’s box, which is also a router. Now there is **double NAT**. Surfing works, but the game console reports “strict NAT”, and port forwarding does not work, since requests from outside get stuck at the first router. Solution: switch the provider’s box to bridge (modem) mode, or use the new device purely as an access point.
 @check
 ? PC on the cable: Internet works. Phone on Wi-Fi: connected, but no Internet. Which unit of the home router do you examine first?
-+ The access point and its connection to the internal network
 - The modem :: The PC uses it successfully.
 - The NAT function :: It works for the PC.
-- The provider’s line
++ The access point
+- The line of the provider :: The PC is online.
 = Everything the PC uses has been proven to work. What differs is the wireless part.
 ? Three devices at home open the same website at the same time. How does the router assign the replies?
-+ By the port numbers it noted for each connection
-- By the MAC addresses in the reply :: MAC addresses do not come back across the Internet.
-- By the name of the user
-- Every device receives all replies
++ By the port numbers it has noted
+- By the MAC addresses in the replies :: MAC addresses do not come back across the Internet.
+- By the names of the three users :: There are no names in the packets.
+- Every device receives all the replies :: They would only be able to use a third of them.
 = The translation table connects public port and private address plus port.
 ? Port forwarding on the new router does not work. It is connected behind the provider’s router. Why?
-+ Requests from outside end at the first router, which knows nothing of the forwarding
-- Port forwarding only works by Wi-Fi
-- The new router has too few ports
-- The provider prohibits private addresses
+- Port forwarding only works for devices on Wi-Fi :: Cable or Wi-Fi makes no difference.
++ The first router knows nothing of the forwarding
+- The new router does not have enough sockets for it :: Ports for forwarding are numbers, not sockets.
+- The provider prohibits private addresses at home :: Every home network uses them.
 = With double NAT, both devices would need a matching rule. It is better to remove one of the two.
 @practice Examine address translation | seq id=nat pass=0.66
 Step through all three variants of the tool.
 ? In the variant “Two PCs use the same source port”: which public port does the second PC’s connection receive?
-+ 50001
 - 50000 :: It is already taken by the first PC.
-- 443
-- 192
+- 443 :: This is the port of the web server.
+- 192 :: This is the beginning of an address.
++ 50001
 = The router chooses a free port, so that the replies remain distinguishable.
 ? What happens to an unsolicited packet from outside?
-+ It is dropped, as no table entry exists
-- It is delivered to all devices
-- It is sent back to the provider with a reply
-- It goes to the first PC in the list
+- It is delivered to all the devices :: Then the whole home would get it.
+- It is sent back with a reply :: Nobody has asked for it.
++ It is dropped
+- It goes to the first PC in the list :: There is no such rule.
 = Without an entry the router does not know who the packet is meant for.
 ?input What is the public address of the home router in the example?
 + 203.0.113.5
@@ -1039,22 +1056,22 @@ A small law firm reports “no Internet”. The set-up: fibre – ONT – router
 4. The ONT shows a red light labelled “LOS” (loss of signal).
 @quiz
 ? Where is the fault most likely?
-+ In front of or at the ONT, in the optical line
-- In the switch :: Test 1 worked across it.
+- In the switch of the firm :: Test 1 worked across it.
++ In the optical line
 - In the DNS server :: Without a WAN address, not even addresses are reachable.
-- In the PCs’ network cards
+- In the network cards of the PCs :: They reach each other.
 = Loss of the optical signal explains the missing WAN address and everything that follows.
 ? Who is responsible for repairing this?
-+ The provider, since the fault lies at or before the demarcation point
-- The firm’s electrician
-- The manufacturer of the switch
-- The user of the PC
+- The electrician of the firm :: The line does not belong to the building’s wiring.
+- The manufacturer of the switch :: The switch works.
+- The user of the first PC :: This PC reports the fault, it does not cause it.
++ The provider
 = The optical line up to the ONT is normally the provider’s responsibility.
 ? Which measure would have kept the firm online?
-+ A second access of a different kind, for example 5G, with automatic failover
-- A second switch :: The switch is not the problem.
++ A second access of another kind, such as 5G
+- A second switch in the cabinet of the firm :: The switch is not the problem.
 - A second DSL line in the same duct as the fibre :: A digger would cut both at once.
-- A larger file server
+- A larger file server with a second power supply :: It does not connect anybody to the Internet.
 = Redundancy helps when both paths do not share the same cause of failure.
 ?order Order the tests from inside to outside.
 + PC to PC
@@ -1094,6 +1111,26 @@ It sounds trivial, but it decides whether a fault takes five minutes or half a d
 - **Mixed pin assignment** T568A at one end, T568B at the other. This produces a crossover cable. Modern ports compensate for it (Auto MDI-X), old ones do not.
 
 A simple cable tester checks the wiring. A **certifier** measures whether the category is actually achieved.
+### Eight pins and a tester
+The plug (RJ45, correctly 8P8C) has eight pins. Two colour orders are standardised; what matters is that **both ends are the same**. In Europe and for new installations T568B is the most common, but it is the building’s existing plan that counts.
+
+| Pin | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| T568B | white-orange | orange | white-green | blue | white-blue | green | white-brown | brown |
+| T568A | white-green | green | white-orange | blue | white-blue | orange | white-brown | brown |
+
+Note the pair 3 and 6: it encloses the blue pair. Whoever simply sorts the wires by colour gets this pair wrong.
+
+::cablepins cable=cross | Five cables. Read the lamps, decide for yourself, and only then show the verdict.
+
+Proceed in the same order every time:
+
+1. **Look**: is the jacket inside the plug, are the pairs twisted right up to it?
+2. **Tester**: do the lamps light up in the order 1 to 8 at both ends?
+3. **Link**: does the port negotiate the expected rate?
+4. **Counters**: do CRC errors rise under load?
+5. For a new installation: **certifier**, with a record for each socket.
+
 @example Moving day
 Thirty desks move from floor 2 to floor 3. In building A, everything is labelled: a technician moves thirty patch cords in an hour, following a list. In building B nothing is labelled: two people work until night with a tone generator, tracing one cable at a time. The labels would have cost half a day, years ago.
 @check
@@ -1105,16 +1142,16 @@ Thirty desks move from floor 2 to floor 3. In building A, everything is labelled
 + Patch cord to the switch port
 = The permanent link ends at the socket and the panel; flexible parts are at both ends.
 ? Why are building cables terminated at a patch panel?
-+ Rigid cable must not be moved; changes are made with patch cords
-- The panel amplifies the signal :: A panel is passive.
-- The panel assigns IP addresses
-- Because switches have no sockets
+- So that the panel amplifies the signal :: A panel is passive.
+- So that the panel assigns IP addresses :: This is the task of a DHCP server.
++ Rigid cable must not be moved
+- Switches do not have any sockets :: They have rows of them.
 = The fixed installation remains untouched, which protects it and makes changes easy.
 ? A self-made cable works at 100 Mbit/s, but shows many errors at 1 Gbit/s. What is a typical cause?
-+ The pairs were untwisted too far at the plug
-- The cable has too many colours
-- The MAC address is wrong
-- The PC has two network cards
+- The cable has too many different colours :: There are always eight wires in four pairs.
+- The MAC address of the PC is wrong :: It has no influence on errors in the cable.
+- The PC has a second network card :: It does not disturb the first one.
++ The pairs are untwisted too far
 = Crosstalk at badly made plugs shows up at higher rates first.
 
 == power-and-environment | PoE, UPS and the rack | 10
@@ -1148,6 +1185,18 @@ Rough calculation: usable battery energy ÷ load. A UPS with 900 Wh usable and a
 - **Access**: a locked door. Whoever can touch a device can take it over.
 - **Water and dust**: not under a pipe, not in the cleaning cupboard.
 - **Rack**: heavy devices such as the UPS at the bottom, earthing connected.
+### When a device stays dark
+Before you look for faults in the configuration, answer one question: does the device work at all? Go from the socket to the port:
+
+| Observation | Look at |
+|---|---|
+| No lamp, no fan | Socket, power strip, power supply; try it at another socket |
+| Lamps flash for minutes, then all over again | Starts again and again: read along on the console, suspect the power supply or the software image |
+| Runs, but the fibre port stays dark | Transceiver: same type at both ends, permitted by the vendor, fibres TX and RX crossed |
+| Some cameras dark, others not | PoE budget exhausted: `show power inline` |
+
+The quickest test is always the exchange for something **known to work**: cable, socket, transceiver, one at a time.
+
 @example The summer fault
 Every hot afternoon a branch loses its network for ten minutes. Switches, cables and configurations are exchanged. Finally someone notices that the switch is in a cupboard with the coffee machine, at 48 °C. It switches itself off for protection and starts again. A fan grille ended a six-week search. The temperature had been in the switch’s log all along.
 @check
@@ -1156,16 +1205,16 @@ Every hot afternoon a branch loses its network for ten minutes. Switches, cables
 + 184
 = 12 × 7 + 4 × 25 = 84 + 100 = 184 W.
 ? An access point needs 22 W. Which is the minimum standard for the port?
-+ 802.3at (PoE+)
 - 802.3af (PoE) :: It delivers only 12.95 W to the device.
++ 802.3at (PoE+)
 - 802.3bt type 4 :: That works, but is more than the minimum.
-- Any port will do
+- Any port will do :: Many ports do not supply any power.
 = 802.3at provides 25.5 W at the device.
 ? What is the main purpose of a UPS for a server room?
-+ Bridging short failures and allowing an orderly shutdown
-- Supplying the building with power for a day
-- Accelerating the servers
-- Cooling the room
+- Supplying the building with power for a day :: The batteries are far too small.
+- Making the servers in the room faster :: It has no influence on that.
++ Time to shut down in an orderly way
+- Cooling the room when the power fails :: It even produces heat itself.
 = Batteries last minutes to a few hours at best. For longer periods a generator is needed.
 
 == challenge | Challenge: accept an installation | 9
@@ -1184,23 +1233,23 @@ PoE switch: budget 185 W. To be connected: 10 cameras at 12 W and 3 access point
 ? Which socket violates the length limit of the permanent link?
 + 3.02-A
 - 3.01-A :: 62 m is fine.
-- 3.03-A
+- 3.03-A :: At 41 m, it has a different fault.
 - None, since all are under 100 m :: The limit for the permanent link is 90 m; patch cords add up to 10 m.
 = 90 m apply to the part in the wall.
 ? What will a user at 3.04-A probably notice?
-+ The link comes up at 100 Mbit/s rather than 1 Gbit/s
-- Nothing at all
-- An address conflict
-- Double speed
+- Nothing at all in everyday work :: Large files take ten times as long.
+- A conflict with another address :: Cables do not assign addresses.
+- Twice the speed of the others :: One pair less never makes it faster.
++ Only 100 Mbit/s
 = Pair 4/5 is not needed for 100 Mbit/s, but gigabit needs all four pairs.
 ?input How many watts do all cameras and access points need together?
 + 195
 = 10 × 12 + 3 × 25 = 120 + 75 = 195 W.
 ? How do you proceed with the PoE switch?
-+ Choose a larger power supply or distribute devices, as 195 W exceeds 185 W
 - Connect everything, since each port supports PoE :: Support per port does not mean enough total power.
-- Halve the voltage
-- Operate the cameras only at night
++ Distribute the devices, or order more power
+- Halve the voltage, so that it lasts for all of them :: The voltage is fixed by the standard.
+- Operate the cameras at night and the others by day :: Cameras are needed all the time.
 = The budget applies to all ports together, and a reserve should be planned too.
 
 %% design | Choosing, Placing and Managing Devices | From individual boxes to a network that can grow and be operated.
@@ -1243,16 +1292,16 @@ A company has grown from 10 to 150 people. For every new room a switch was attac
 + Fast transport between buildings -> Core
 = Rules near the user and in distribution, pure speed in the core.
 ? A switch has 24 × 1 Gbit/s ports and 2 × 1 Gbit/s uplinks used together. What is the oversubscription?
-+ 12:1
 - 24:1 :: Both uplinks are used, so 2 Gbit/s are available.
-- 2:1
-- 1:12
+- 2:1 :: This only compares the uplinks with each other.
++ 12:1
+- 1:12 :: The ports have more, not the uplinks.
 = 24 ÷ 2 = 12.
 ? When does a collapsed core make sense?
-+ In medium-sized networks for which a separate core tier would be excessive
-- Only in networks with more than 10 000 users
-- When no redundancy is desired :: Collapsed cores are usually built redundantly.
-- When there is no switch
++ When a tier of its own would be too much
+- Only when there are more than 10 000 users :: Such networks need a core of their own.
+- When nobody wants any redundancy :: Collapsed cores are usually built redundantly.
+- When the network has no switches :: Then there would be no core either.
 = It saves a tier but keeps the clear structure and redundancy.
 
 == management | Configure, monitor, document | 11
@@ -1297,26 +1346,179 @@ Many devices distinguish between the **running** configuration and the one loade
 A technician sets up a VLAN for a new department in March. Everything works. In September the power fails for a minute. Afterwards the department is offline, and nobody remembers what had been configured. The change existed only in the running configuration. A nightly backup with comparison would have shown the difference between running and stored state the next morning.
 @check
 ? Why should Telnet no longer be used for administration?
-+ It transfers everything, including passwords, unencrypted
-- It is slower than the console
-- It only works with IPv6
-- It requires a graphical interface
+- It is much slower than the console cable :: Speed does not matter for a few letters.
+- It only works in networks with IPv6 :: It is older than IPv6.
+- It requires a graphical interface :: It is pure text.
++ Even the password is readable
 = SSH offers the same function with encryption.
 ? You change a firewall rule at a remote branch. Which precaution protects you from locking yourself out?
-+ Scheduling an automatic restart to the saved configuration before the change
-- Saving the change immediately :: Then the error would survive a restart.
-- Making the change at night
-- Closing the SSH session quickly
+- Saving the change at once, before testing it :: Then the error would survive a restart.
++ A scheduled restart into the saved state
+- Making the change only during the night :: At night, the branch is just as far away.
+- Closing the SSH session as quickly as possible :: This would be the moment when you are locked out.
 = If the connection is lost, the device restarts and loads the last saved, working state.
 ? After a power failure a switch has “forgotten” a VLAN that had worked for months. What is the most likely cause?
-+ The change was never saved to the startup configuration
-- VLANs expire after 300 seconds :: That is the ageing of MAC entries.
-- The cables were swapped by the power failure
-- The DHCP server deleted the VLAN
+- VLANs expire after 300 seconds without use :: That is the ageing of MAC entries.
+- The power failure has swapped the cables :: Cables do not move by themselves.
++ The change had never been saved
+- The DHCP server has deleted the VLAN :: It has no access to the switch.
 = Only the startup configuration survives a restart.
 
 == challenge | Challenge: design a small office | 30
 @lab small-office
+
+%% device-access | Device Access | Getting into a device, finding your way, and bringing it back after a failure.
+== console-and-cli | The first way in | 15
+@goals
+- Connect to a new device by console
+- Recognise from the prompt which mode you are in
+- Look before you change anything
+@terms
+- Prompt: the characters in front of the cursor, which show device and mode
+- CLI: command-line interface, operation by typed commands
+- Terminal program: shows on your PC what the device sends over the serial line
+@theory
+### When there is no address yet
+A new switch has no address, so there is no way in over the network. You need the **console port**: a cable from your laptop directly into the device. It also works when everything else is broken, and it shows the messages during the start.
+
+1. Connect the console cable: USB, or RJ45 with a serial adapter. An RJ45 console port looks like a network port, but is none.
+2. Find the port on your PC: `COM3` in the Device Manager, `/dev/ttyUSB0` on Linux.
+3. Open a terminal program such as PuTTY with **9600 baud, 8 data bits, no parity, 1 stop bit**. This is the usual value; the manual names exceptions.
+4. Press Enter. Nothing? Then check in this order: port number, rate, cable, power.
+
+Unreadable characters are good news: the cable is right, only the **rate** is wrong.
+
+Afterwards you give the device an address and switch on SSH. From then on the console is the emergency exit.
+### The prompt tells you where you are
+Cisco IOS and many others know several modes. Every command belongs to one of them, and the prompt changes with the mode:
+
+| Prompt | Mode | For what |
+|---|---|---|
+| `SW1>` | User | Looking at a few things |
+| `SW1#` | Privileged | All `show` commands, testing, saving |
+| `SW1(config)#` | Configuration | Changing the whole device |
+| `SW1(config-if)#` | Interface | Changing one port |
+
+::climodes | Name the port g0/5 “Printer” and make the change survive a restart. Try commands in the wrong mode, too.
+
+Most beginners’ errors are not wrong commands but right commands in the wrong mode. Two keys help everywhere: **?** lists what is possible here, and **Tab** completes the word.
+
+Other vendors name things differently (Juniper: `configure` and `commit`; Linux-based devices: a shell). The principle remains: looking and changing are separate.
+### Five questions to a strange switch
+Before you change anything on a device that somebody else has set up, ask it:
+
+| Question | Command |
+|---|---|
+| Who are you, and how long have you been running? | `show version` |
+| What is connected and how fast? | `show interfaces status` |
+| Who is behind which port? | `show mac address-table` |
+| Who are your neighbours? | `show cdp neighbors`, `show lldp neighbors` |
+| What has happened lately? | `show logging` |
+
+Save the answers in a file. This is your picture of “before”, and often the cause of the fault is already in it.
+@example The switch from the cellar
+In a storeroom lies a switch without a label. Nobody knows its address or its password. Ben connects the console and switches it on. The messages during the start reveal model and software version. Then a password is demanded. The manual of the model describes the recovery: hold down the button during the start. This only works for somebody standing in front of the device, and this is exactly why server rooms are locked.
+@check
+? The terminal program shows nothing but strange characters. What is probably wrong?
+- The IP address of the switch :: The console needs none.
+- The power supply of the device :: Then nothing at all would arrive.
++ The rate (baud)
+- The password for the console :: It is only asked for in readable text.
+= Something is arriving, so the cable works. Only the speed of reading is wrong.
+? You type `show interfaces status` and read “Invalid input”. The prompt is `SW1(config)#`. What do you do?
++ Leave the configuration mode first
+- Restart the switch, as it is faulty :: It answers correctly for this mode.
+- Type the command in capital letters :: IOS does not distinguish between them.
+- Look for the command in another manual :: It is the right command.
+= With `end` you get to `SW1#`. Alternatively `do show interfaces status` works from there.
+?match Which command answers which question?
++ Which device is behind port 7? -> `show mac address-table`
++ Has it restarted during the night? -> `show version`
++ Which port runs at only 100 Mbit/s? -> `show interfaces status`
+= `show version` also gives the time since the last start.
+@practice Name a port and save it | climodes
+Carry out the task in the tool until it says that nothing would be lost.
+?order Put the commands in the order that works from `SW1>`.
++ enable
++ configure terminal
++ interface g0/5
++ description Printer
++ end
++ copy running-config startup-config
+= Down step by step, back in one go with `end`, then save.
+? You have typed `hostname SW-OG2`, and the prompt changes at once. What does this show?
+- The change has been saved for good :: Only the running configuration has changed.
+- The switch has restarted very quickly :: It is still running.
+- All the other switches now know the name :: The name is only valid here.
++ Changes take effect immediately
+= There is no “Apply” button. That is why you think before pressing Enter.
+
+== backup-and-replace | Backing up and replacing a device | 15
+@goals
+- Create a backup that is useful in an emergency
+- Replace a failed switch in a fixed order
+- Find the difference between the backup and reality
+@terms
+- Factory setting: condition of a new device: every port in VLAN 1, no address, no password
+- Spare device: a device of the same type, ready in the cupboard
+- Diff: comparison of two texts that shows only the differences
+@theory
+### What belongs to a backup
+A configuration is a text file of a few kilobytes. Copying it costs nothing, and its absence costs a day. Three things decide whether it will help you:
+
+- **It is somewhere else.** A backup on the device burns together with the device.
+- **It is current.** Every night automatically, and additionally after each change.
+- **It is complete.** The software version and the model belong to it. On many Catalyst switches the list of VLANs is not in the configuration but in a separate file, `vlan.dat`.
+
+Treat the files as confidential: they contain the structure of the network and often passwords that are only weakly disguised.
+### Comparing instead of reading
+Two configurations of 600 lines each look the same to the eye. A **diff** shows only the lines that differ:
+
+```
+ interface g0/5
+- switchport access vlan 20
++ switchport access vlan 30
+```
+
+`-` was there before, `+` is there now. With this you answer the most important question in troubleshooting, “What has been changed?”, in seconds and without asking anybody.
+
+Three comparisons are worthwhile: running with stored (has somebody forgotten to save?), today with yesterday (what was done?), and one switch with its twin (why does only this one behave differently?).
+### Replacing in the right order
+The switch on floor 2 is dead, 30 people are waiting. Now a fixed order helps:
+
+1. **Photograph** the old one with all cables, before you pull out the first.
+2. **Prepare** the spare at the desk, without connecting it to the network: check model and software, load the backup, compare.
+3. **Read the change log**: what was changed after the last backup?
+4. **Exchange** it, cable by cable according to photo and labels.
+5. **Test** one device from each VLAN, and the uplink.
+6. **Save, and back up** the new state.
+
+Why not simply connect the spare and configure it on site? Because a switch that comes from somewhere else can carry old VLANs and a low Spanning Tree priority with it, and in the worst case disturbs the whole network. Erase it first.
+@example Forty minutes instead of a day
+After a thunderstorm two identical switches are dead, in two branches. Branch A has a spare and last night’s backup: prepare, exchange, test, forty minutes. In branch B nobody knows which port belonged to which VLAN. The technician phones his way from desk to desk until the evening, and the payment terminal is only remembered the next morning. The difference was a text file of 9 kB.
+@check
+? Where should the backup of a switch configuration *not* be kept as the only copy?
+- On the server for backups in the head office :: This is a good place.
++ On the switch itself
+- In a version control system with access rights :: This even shows the history.
+- On an encrypted drive in another building :: Separate and protected.
+= If the device fails, its copy is gone as well.
+? The diff between yesterday and today shows `- switchport access vlan 20` and `+ switchport access vlan 30`. What happened?
+- VLAN 20 has been deleted from the whole network :: Only one port is concerned.
+- The port now belongs to both of the VLANs :: The minus line no longer exists.
+- The switch has restarted and lost the setting :: Then the old value would be back.
++ One port moved to VLAN 30
+= Minus is before, plus is after. Now ask who did it, and why.
+?order Order the steps when replacing a failed switch.
++ Photograph the cabling
++ Erase the spare and load the backup
++ Add what the change log mentions
++ Move the cables
++ Test one device from each VLAN
+= Preparing at the desk shortens the outage to the time for moving the cables.
+
+== challenge | Challenge: replace the failed switch | 20
+@lab replace-switch
 
 %% exam | Network Devices: final assessment
 ?match Match device and basis of its forwarding decision.
@@ -1326,58 +1528,58 @@ A technician sets up a VLAN for a new department in March. Everything works. In 
 + Firewall -> Rules on addresses, ports and connection state
 = The further up the layers a device looks, the more it can decide.
 ? The MAC table of a switch contains A on port 1 and B on port 2. A frame from C (port 3) to B arrives. What happens?
-+ The switch learns C on port 3 and forwards the frame to port 2 only
-- The switch floods the frame, because C is unknown :: The destination decides, and B is known.
-- The switch learns B on port 3
-- The switch discards the frame
++ It learns C and sends the frame to port 2 only
+- It floods the frame, because C was unknown until now :: The destination decides, and B is known.
+- It learns B on port 3 and sends the frame back :: It learns the source, not the destination.
+- It discards the frame, as C has no permission yet :: An ordinary switch does not ask for permission.
 = Learning by source, forwarding by destination.
 ?input A router connects 3 switches, each in its own network. 10 PCs are attached to each switch. How many broadcast domains are there?
 + 3
 = Each router interface borders one broadcast domain. The number of PCs is irrelevant.
 ? A stateful firewall has a single rule: permit tcp inside → any port 443. Which traffic gets through? Choose all that apply.
+- An outside host opens SSH to an inside PC :: No rule, no entry in the table.
 + An inside PC opens an https page
 + The reply packets of that https page
-- An outside host opens SSH to an inside PC
 - An inside PC pings an outside host :: Ping is ICMP. No rule permits it.
 = Only the permitted service, plus the replies belonging to it. Everything else meets the implicit deny.
 ? Table: 10.0.0.0/8 → A, 10.20.0.0/16 → B, 0.0.0.0/0 → C. Where does a packet for 10.21.4.4 go?
-+ A
 - B :: 10.20.0.0/16 covers only 10.20.x.x.
 - C :: The default route only applies if nothing more precise matches.
-- To A and C alternately
++ A
+- To A and C alternately :: Only one entry wins.
 = /8 matches and is more precise than /0.
 ? A phone is associated with an access point and has the address 169.254.12.7. What is the most sensible next step?
-+ Check whether DHCP broadcasts get from the access point to the DHCP server
-- Enter the Wi-Fi passphrase again :: It was accepted, otherwise there would be no association.
-- Replace the phone’s antenna
-- Create a DNS record
+- Enter the passphrase of the Wi-Fi once again :: It was accepted, otherwise there would be no association.
+- Replace the antenna of the phone with a new one :: The radio link works.
+- Create a record for the phone in the DNS :: Names come after addresses.
++ Follow the way to the DHCP server
 = Association succeeded, DHCP did not. The path to the server, for example the VLAN of the AP’s port, is the next suspect.
 ?input A PoE switch supplies 15 devices with 13 W each. How many watts of the budget are used?
 + 195
 = 15 × 13 = 195 W.
 ? What is the strongest argument for connecting an access switch to two different core switches?
-+ The failure of one core switch does not cut off the access switch
-- It doubles the number of MAC addresses
-- It avoids the need for VLANs
-- It makes the cables shorter
++ One core switch may fail
+- It doubles the number of MAC addresses :: The table does not become better by that.
+- It makes VLANs unnecessary from then on :: These solve a different problem.
+- It makes the cables to the desks shorter :: They remain as they are.
 = Redundant paths via different devices remove the single point of failure.
 ? Which statement about load balancer and availability is correct?
-+ Remaining servers must be able to carry the load of a failed one
-- Two servers always double the availability, regardless of load :: At 90 % load each, one cannot replace the other.
-- A load balancer makes backups unnecessary
-- Health checks are only needed with more than ten servers
+- Two servers always double the availability :: At 90 % load each, one cannot replace the other.
++ The rest must be able to carry the load
+- A load balancer makes backups unnecessary :: It does not keep any data.
+- Health checks are needed only from ten servers on :: They are worthwhile from two.
 = Without a reserve, one failure causes the next.
 ? An administrator changes a remote router by SSH and loses the connection. After a power cycle on site everything works as before. What does this tell you?
-+ The faulty change was only in the running configuration
-- The router has no startup configuration :: It did load a working one.
-- SSH deletes configurations
-- The cable was the cause
+- The router has no startup configuration at all :: It did load a working one.
+- SSH deletes the configuration when it is closed :: It only transports commands.
++ The faulty change was not saved
+- The network cable on site was the cause of it :: A restart does not repair a cable.
 = The restart loaded the saved configuration, in which the change was not included.
 ? A user’s PC negotiates 1 Gbit/s, but transfers are slow and the switch port counts late collisions. What is the cause?
-+ Different duplex settings at the two ends of the link
-- Too many VLANs
-- A missing default gateway
-- An expired DHCP lease
+- Too many VLANs on the switch :: They do not cause collisions.
+- A missing default gateway :: Then distant targets would not be reachable at all.
+- An expired lease of the DHCP server :: Then the address would be missing.
++ Different duplex settings
 = Late collisions on a short cable are the signature of a duplex mismatch.
 ?order Order the units a packet passes from a wireless laptop at home to the provider.
 + Access point
@@ -1385,3 +1587,22 @@ A technician sets up a VLAN for a new department in March. Everything works. In 
 + Modem or ONT
 + Access line of the provider
 = The access point bridges to the LAN, the router translates and forwards, the modem converts the signals.
+
+? A reply arrives at a stateful firewall, but the request took another way. What happens?
+- It gets in, since replies always may :: Only replies to a noted request may.
++ It is discarded
+- The firewall asks the sender again :: It never asks.
+- It waits until the request comes :: The request will never pass here.
+= There is no entry in the table for it. Request and reply have to pass the same firewall.
+? All eight lamps of a cable tester light up in the right order, but at 1 Gbit/s the port counts thousands of errors. What is likely?
+- One of the wires is interrupted :: Then one lamp would stay dark.
+- The cable is a crossover cable :: Then the order would be different.
+- The PC has a wrong IP address :: It does not cause any errors at the port.
++ A split pair, or too long
+= The lamps only test whether the wires are connected, not how well they transmit.
+? Which two things do you need, in order to restore a dead switch to its state of today?
++ The last backup
+- The MAC addresses of all the PCs :: The new switch learns them by itself.
++ The changes made since then
+- The running configuration of the old one :: It was lost with the power.
+= Backup plus change log gives the present state.

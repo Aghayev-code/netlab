@@ -82,3 +82,114 @@ You read the memory of a switch while it fills.
 - No address at all until a restart
 - A new MAC address on the new port :: The address belongs to the PC, not to the port.
 = The last sighting counts.
+
+
+%% two-logins | Wireshark: the same change, twice | 25 | wireshark | two-logins
+An administrator moves a port into another VLAN. The first time over Telnet, a minute later over SSH. Somebody in the same network has recorded both. Name, password and keys are invented.
+@steps
+1. Open the file and look at *Statistics › Conversations › TCP*. There are two connections. Write down their ports.
+2. Filter for `telnet`, right-click a packet and choose **Follow › TCP Stream**. Read the session from the beginning to the end.
+3. In this window, choose at the bottom only the direction from 10.20.99.10. Why does every letter of the name appear twice in the full view, but not the password?
+4. Write down which port was changed and into which VLAN.
+5. Filter for `ssh` and follow this stream as well. What remains readable?
+6. Compare: what does an eavesdropper know after the first session, and what after the second?
+@plain With Telnet, everybody on the way reads along. With SSH, they only see that somebody is talking. || The first is a postcard, the second a sealed letter. On both you can read the address.
+@quiz
+?input Which password was typed in the Telnet session?
++ Lamp-4711
+= Every key travels in a packet of its own, unencrypted.
+?input How does the switch introduce itself in the SSH session? Write the first line of the server.
++ SSH-2.0-Cisco-1.25
+= The greeting is unencrypted, so that both sides can agree on a version.
+? In the Telnet session, the password is not shown on the screen. Why can Wireshark read it all the same?
+- Wireshark has decrypted it with a key :: Nothing was encrypted here.
+- The switch sends it back in clear text :: It is exactly this echo that is missing.
++ Only the echo was left out
+- The administrator typed it too slowly :: The speed does not matter.
+= The switch does not repeat the letters, but they have travelled to it nevertheless.
+
+%% compare-configurations | Terminal: watch a configuration change | 25 | terminal
+No switch is necessary for this: a configuration is a text file. With Git, a free program for versions, you build the nightly backup of a small company.
+@steps
+1. Install Git if `git --version` shows nothing. Create a folder and make it a repository:
+```
+mkdir config-backup
+cd config-backup
+git init
+```
+2. With a text editor, save this “backup” as `sw1.cfg`:
+```
+hostname SW1
+interface g0/4
+ switchport access vlan 10
+interface g0/5
+ switchport access vlan 20
+```
+3. Store it as Monday’s state: `git add sw1.cfg`, then `git commit -m "Monday"`. If Git asks for your name, set it with the two commands it shows.
+4. Now somebody “works” on the switch: in the file, change VLAN 20 into 30 and save it.
+5. Ask `git diff`. Which line is marked with `-` and which one with `+`?
+6. Store it as Tuesday’s state, then look at the history with `git log -p`.
+7. Get Monday’s file back into a second file: `git show HEAD~1:sw1.cfg > monday.cfg`.
+@plain Every night a photo of the settings. In the morning the computer tells you what is different. || Like the photos of a child on the door frame: nobody notices the growing, but in comparison it is obvious.
+@quiz
+?input How many lines does `git diff` mark with a single `+` at the beginning (without the line `+++`)?
++ 1
+= One line has changed: it appears once with `-` and once with `+`.
+? Why is the history worth more than one current copy?
+- The files become smaller with each version :: The history even grows a little.
++ It shows when something changed
+- The switch reads the history when it starts :: It knows nothing about it.
+- Passwords are removed automatically :: They remain in all the versions.
+= “Since Tuesday the printer does not work” plus the diff of Tuesday is usually the solution.
+? Somebody suggests publishing this repository on the Internet, “then it is safe”. What do you say?
+- Good idea, as Git encrypts every file :: It stores them in readable form.
+- Good idea, as long as nobody knows the name :: Search engines find it.
+- It does not matter, they are only settings :: They show structure and passwords.
++ No: they are confidential
+= Configurations show an attacker the way. They belong on a protected server.
+
+%% packet-tracer-replace-switch | Packet Tracer: replace a switch from its backup | 35 | packettracer
+You back up a switch to a server, let it “die” and bring a new one to the same state.
+@steps
+1. Place a **2960** switch, two PCs (*Fa0/1*, *Fa0/2*) and a server (*Fa0/24*). Server: `192.168.1.100`, mask `255.255.255.0`. Check under *Services › TFTP* that the service is on.
+2. On the switch, tab **CLI**: give it an address and a configuration:
+```
+enable
+configure terminal
+hostname SW-OG2
+vlan 10
+ name Office
+interface range fa0/1-2
+ switchport mode access
+ switchport access vlan 10
+interface vlan 1
+ ip address 192.168.1.2 255.255.255.0
+ no shutdown
+end
+copy running-config startup-config
+```
+3. Back it up: `copy running-config tftp:`, address `192.168.1.100`, name `sw-og2.cfg`. Look for the file at the server.
+4. Delete the switch from the workspace. Place a new 2960 and connect only the server to *Fa0/24*.
+5. The new one has no address. Give it `192.168.1.2` on VLAN 1 by console (tab CLI), then `copy tftp: running-config`.
+6. Check with `show running-config` and `show vlan brief`: are the ports in VLAN 10, and does the VLAN still have its name?
+7. Add what is missing, connect the PCs, test with ping and **save**.
+@plain The backup gives the new device the memory of the old one. But check what it has forgotten. || A new telephone with the old backup: the contacts are there, but one app wants the password again.
+@quiz
+? Why does the new switch need an address before it can load the backup?
+- Without one, its ports do not forward any frames :: Switching works without an address.
+- Without one, the console cannot be opened :: The console does not need an address.
++ TFTP runs over IP
+- The server would otherwise delete the file :: The server does not delete anything.
+= For loading over the network, both ends need an address.
+? After loading everything works, but you restart without saving. What happens?
++ The switch is empty again
+- The switch fetches the file again by itself :: It does not know about the server.
+- Nothing, as the backup was already loaded :: It was only loaded into the working memory.
+- Only the addresses of the PCs are lost :: They are not on the switch.
+= `copy tftp: running-config` changes the active configuration only.
+? What is the advantage of preparing the new switch before it is connected to the network?
+- It learns the MAC addresses in advance :: It learns them only from real frames.
+- It consumes less power in the cupboard :: This is not the point.
+- It gets a faster uplink afterwards :: The uplink remains the same.
++ Mistakes disturb nobody
+= At the desk you have time. On floor 2, thirty people are standing behind you.

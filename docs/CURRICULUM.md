@@ -33,6 +33,7 @@ What each box does to a frame or packet, and how to choose, place and configure 
 8. **Modems, Gateways and Home Routers**: Modems and access technologies · Inside a home router · Challenge: find the fault at the edge
 9. **Cabling, Power and Racks**: Structured cabling · PoE, UPS and the rack · Challenge: accept an installation
 10. **Choosing, Placing and Managing Devices**: Access, distribution, core · Configure, monitor, document · Challenge: design a small office
+11. **Device Access**: The first way in · Backing up and replacing a device · Challenge: replace the failed switch
 
 ## 3. OSI Model
 
