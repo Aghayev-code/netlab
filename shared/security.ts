@@ -32,3 +32,51 @@ export function synFlood(o: { rate: number; timeout: number; table: number; cook
   const wanted = o.cookies ? 0 : o.rate * o.timeout
   return { entries: Math.min(wanted, o.table), full: wanted >= o.table, after: o.table / o.rate }
 }
+
+// ---- Zones: how far does someone get from the one that was taken over?
+export const ZONES = ['Internet', 'DMZ', 'Servers', 'Users', 'Backup', 'Admin'] as const
+export type Zone = (typeof ZONES)[number]
+export const way = (a: Zone, b: Zone) => `${a}>${b}`
+const list = (o: Partial<Record<Zone, Zone[]>>) => Object.entries(o).flatMap(([a, bs]) => bs!.map((b) => way(a as Zone, b)))
+export const ZONE_PLANS: Record<string, { title: string; open: string[] }> = {
+  plan: { title: 'Planned matrix', open: list({ Internet: ['DMZ'], DMZ: ['Servers'], Users: ['DMZ', 'Servers'], Backup: ['DMZ', 'Servers'], Admin: ['DMZ', 'Servers', 'Users', 'Backup'] }) },
+  push: { title: 'Servers push their backups', open: list({ Internet: ['DMZ'], DMZ: ['Servers'], Servers: ['Backup'], Users: ['DMZ', 'Servers'], Admin: ['DMZ', 'Servers', 'Users', 'Backup'] }) },
+  flat: { title: 'Flat network', open: list({ Internet: ['DMZ'], DMZ: ['Servers', 'Users', 'Backup', 'Admin'], Servers: ['DMZ', 'Users', 'Backup', 'Admin'], Users: ['DMZ', 'Servers', 'Backup', 'Admin'], Backup: ['DMZ', 'Servers', 'Users', 'Admin'], Admin: ['DMZ', 'Servers', 'Users', 'Backup'] }) },
+}
+/** Number of systems that must fall one after the other until each zone is reached; zones that are missing cannot be reached. */
+export function spread(open: Iterable<string>, from: Zone): Map<Zone, { steps: number; via?: Zone }> {
+  const o = new Set(open), seen = new Map<Zone, { steps: number; via?: Zone }>([[from, { steps: 0 }]]), todo: Zone[] = [from]
+  for (const a of todo) for (const b of ZONES) if (b !== 'Internet' && !seen.has(b) && o.has(way(a, b))) { seen.set(b, { steps: seen.get(a)!.steps + 1, via: a }); todo.push(b) }
+  return seen
+}
+
+// ---- Certificates
+/** Does a name from the certificate apply to this host? A star stands for exactly one label. */
+export function nameFits(san: string, host: string): boolean {
+  const s = san.toLowerCase().split('.'), h = host.toLowerCase().split('.')
+  return s.length === h.length && s.every((x, i) => x === h[i] || (i === 0 && x === '*' && s.length > 2))
+}
+export interface CertCase { host: string; sans: string[]; daysLeft: number; clock: number; sent: boolean; rootKnown: boolean; program: boolean }
+export type CertCheck = { id: 'chain' | 'root' | 'time' | 'name'; ok: boolean }
+/** The checks a client performs. `clock`: days by which the client’s clock is wrong; the certificate is valid for 90 days. */
+export function certChecks(c: CertCase): { checks: CertCheck[]; message: string } {
+  const left = c.daysLeft - c.clock, chain = c.sent || !c.program, time = left >= 0 && left <= 90, name = c.sans.some((s) => nameFits(s, c.host))
+  const checks: CertCheck[] = [{ id: 'chain', ok: chain }, { id: 'root', ok: c.rootKnown }, { id: 'time', ok: time }, { id: 'name', ok: name }]
+  const message = !chain || !c.rootKnown ? 'UNKNOWN ISSUER' : left < 0 ? 'EXPIRED' : left > 90 ? 'NOT YET VALID' : !name ? 'NAME_MISMATCH' : 'OK'
+  return { checks, message }
+}
+
+// ---- Diffie–Hellman with numbers small enough to follow
+export const DH = { p: 23, g: 5 }
+export const powMod = (b: number, e: number, m: number) => { let r = 1; for (let i = 0; i < e; i++) r = (r * b) % m; return r }
+export function dh(a: number, b: number) { const A = powMod(DH.g, a, DH.p), B = powMod(DH.g, b, DH.p); return { A, B, atA: powMod(B, a, DH.p), atB: powMod(A, b, DH.p) } }
+/** How many bits differ between two hash values of equal length? */
+export const bitsApart = (a: Uint8Array, b: Uint8Array) => a.reduce((n, x, i) => { let d = x ^ b[i]; while (d) { n += d & 1; d >>= 1 } return n }, 0)
+
+// ---- Tunnel overhead in bytes
+/** ESP in tunnel mode with AES-GCM: outer IPv4 20, UDP 8 (only with NAT), ESP header 8, IV 8, padding to 4 bytes plus 2, check value 16. */
+export function espSize(inner: number, nat: boolean): number { return 20 + (nat ? 8 : 0) + 8 + 8 + Math.ceil((inner + 2) / 4) * 4 + 16 }
+/** WireGuard: outer IPv4 20, UDP 8, header 16, check value 16; data is padded to 16 bytes, but never beyond the MTU of the tunnel. */
+export const wgSize = (inner: number, mtu = 1500) => 60 + (inner <= mtu - 60 ? Math.min(mtu - 60, Math.ceil(inner / 16) * 16) : Math.ceil(inner / 16) * 16)
+/** Largest inner packet that fits into `mtu`. */
+export function innerMtu(kind: 'esp' | 'espnat' | 'wg', mtu: number): number { let n = mtu; while ((kind === 'wg' ? wgSize(n, mtu) : espSize(n, kind === 'espnat')) > mtu) n--; return n }

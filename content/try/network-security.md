@@ -92,6 +92,16 @@ As administrator, on a test PC.
 > Get-NetFirewallRule -Direction Inbound -Action Allow -Enabled True | Where-Object { -not $_.Group } | Format-Table DisplayName, Profile, Owner
 ! Rules without a group often come from programs or people. Is the game from three years ago still on the list? Disable first, delete later.
 
+== firewall-operations/stateful-inspection 2 | powershell | How long does your PC wait before it asks?
+> Get-NetTCPSetting -SettingName Internet | Format-List *KeepAlive*
+> Get-NetTCPConnection -State Established | Sort-Object CreationTime | Select-Object -First 5 CreationTime, RemoteAddress, RemotePort
+! The second line shows your oldest connections. Many firewalls forget a connection after an hour of silence. If a program is to survive this, it has to send something itself.
+
+== firewall-operations/application-control 1 | wireshark | Who is hiding behind port 443?
+Record for a minute while a few programs are open.
+> tls.handshake.extensions_server_name
+! Right-click on *Server Name* and choose *Apply as Column*. Every program on your PC reveals with whom it speaks, although the content is encrypted. This is what a firewall sees without TLS inspection.
+
 == vpn/ipsec 1 | wireshark | Recognise a VPN from outside
 Record while you connect your VPN.
 > isakmp or esp
@@ -145,6 +155,15 @@ As administrator.
 = netlaB  2be0a2007ae44e5a
 ! Nothing about the two results is similar. And no way leads from the result back to the word, except for guessing.
 
+== cryptography-for-networks/keys-in-practice 1 | powershell | Diffie–Hellman on your own PC
+> [bigint]::ModPow(5, 6, 23); [bigint]::ModPow(5, 15, 23)
+= 8
+= 19
+> [bigint]::ModPow(19, 6, 23); [bigint]::ModPow(8, 15, 23)
+= 2
+= 2
+! The first two numbers are sent, the last two are the same and were never sent. Try it with larger numbers: ModPow calculates with thousands of digits as well.
+
 == cryptography-for-networks/certificates-tls 1 | powershell | Follow the chain
 > $c = [Net.Sockets.TcpClient]::new('www.wikipedia.org', 443); $s = [Net.Security.SslStream]::new($c.GetStream()); $s.AuthenticateAsClient('www.wikipedia.org')
 > $x = [Security.Cryptography.X509Certificates.X509Chain]::new(); [void]$x.Build($s.RemoteCertificate); $x.ChainElements.Certificate | Format-List Subject, Issuer, NotAfter; $c.Close()
@@ -155,3 +174,19 @@ As administrator.
 > Get-NetTCPConnection | Export-Csv "tcp-$d.csv" -NoTypeInformation; Get-NetNeighbor | Export-Csv "arp-$d.csv" -NoTypeInformation; Get-Process | Export-Csv "proc-$d.csv" -NoTypeInformation
 > Get-FileHash *-$d.csv
 ! Connections, neighbours and processes are gone after a restart. Write the hash values into the record. Save to a USB stick, not to the affected disk.
+
+== pki-tls/trust-and-renewal 4 | powershell | How many days are left?
+> $c = [Net.Sockets.TcpClient]::new('www.wikipedia.org', 443); $s = [Net.Security.SslStream]::new($c.GetStream()); $s.AuthenticateAsClient('www.wikipedia.org')
+> ([datetime]$s.RemoteCertificate.GetExpirationDateString() - (Get-Date)).Days; $c.Close()
+! Run daily for your own servers, this is already a monitoring system. It asks over the network, so it sees what visitors see, not what lies on the disk.
+
+== vpn/esp-and-faults 1 | powershell | How large may a packet in your tunnel be?
+> Get-NetIPInterface -AddressFamily IPv4 | Format-Table InterfaceAlias, NlMtu, ConnectionState
+> ping -f -l 1372 9.9.9.9
+! 1372 plus 28 bytes of headers are 1400. With the VPN connected, increase the number until “needs to be fragmented” appears. The VPN adapter usually has a smaller MTU than the network card.
+
+== vpn-remote-access/wireguard 3 | wireshark | What does WireGuard look like from outside?
+Record while you switch on a WireGuard tunnel of your own.
+> wg
+> wg.type == 1
+! Type 1 is the initiation, type 2 the response. After these two packets you only see type 4, data. If type 1 repeats every five seconds without type 2, the gateway does not know your key or does not receive anything.

@@ -39,6 +39,8 @@ Someone who tries every handle quickly stands out. Someone who tries one a day o
 Divide the network so that one break-in does not reach everything. || Ships have closed-off chambers. One hole, and only one chamber fills up.
 Write down in a table who may go where. Everything else is forbidden. || In the school there is a list: who may enter the lab, the kitchen, the roof.
 VLANs without rules in between are only order, not protection. || Painting lines on the floor of the hall stops nobody.
+Do not ask only “who may go where?”, but “if this one falls, who falls next?” || Dominoes: the question is not how many pieces stand there, but where the gap is big enough.
+
 == segmentation/micro-and-ot
 Even inside a zone not everyone has to talk to everyone. || In the open-plan office there are lockers too, not only a lock on the door.
 In factories people and running machines come first. Attackers must be kept out by the surroundings. || You do not switch off a heart-lung machine to install an update. You guard the room.
@@ -52,6 +54,22 @@ In and out are always seen from the router, not from the PC. || On stage “left
 Ask until you know: who, where to, which service, why and until when. || “I need some money” – how much, for what, and when do I get it back?
 Over the years rules pile up that nobody needs, or that contradict each other. || In the cellar there are three keys of which nobody knows which door they open. Throw them away? Nobody dares.
 Do not delete at once. First switch off, wait, and only then remove. || Put the clothes you no longer wear in a box. If you do not miss them in a year, away with them.
+== firewall-operations/stateful-inspection
+Only the first packet has to explain itself. After that, the firewall knows the conversation. || The doorman asks you once. If you come back from the car with your coat, he waves you through.
+If nobody says anything for a long time, the firewall forgets the conversation. || You put the phone down on the table and go for a meal. When you return, the other person has hung up.
+If the question goes out by one door and the answer comes in by another, the doorman knows nothing about it. || The parcel is ordered by the father and delivered to the neighbour, who sends it back: “We did not order anything.”
+To strangers you say nothing. To colleagues you say “no”, so that they do not wait. || You do not pick up when an unknown number calls. But you tell your friend straight away that you have no time today.
+== firewall-operations/application-control
+Today almost everything comes through the same door. So one has to look at who comes, not only at the door. || The same delivery uniform is worn by the postman, the pizza courier and the burglar.
+Opening encrypted traffic is like opening letters: useful against danger, and only permitted if everyone knows about it. || In some companies every parcel is opened at the gate. This is stated in the contract, and private mail goes to your home.
+The word “permitted” in the log does not mean that it worked. || The letter was accepted at the post office. Whether anyone has read it is another question.
+
+== cryptography-for-networks/keys-in-practice
+Two people agree on a secret although everyone is listening, because each keeps one part to themselves. || Two cooks exchange their spice mixtures, and each adds their own secret spice. Both dishes taste the same, and the waiter does not know the recipe.
+A fingerprint shows that something was changed. Only with a secret or a signature does it also show by whom it comes. || A torn seal shows that the letter was opened. The stamp in the wax shows whose it was.
+Longer is only better within the same method. And what is changed often does not have to last for long. || A short key for a good lock beats a long key for a bad one. In hotels the card changes with every guest.
+Most break-ins do not happen because the lock is bad, but because the key is under the mat. || The best safe is of no use if the number is on a note on the monitor.
+
 == vpn/ipsec
 One part negotiates keys and rules, the other carries the encrypted data. || First you agree on the code and the messenger, and after that the letters go back and forth.
 The whole packet, address included, is packed into a new one. || You put the addressed letter into a neutral envelope to the branch. There it is unpacked and delivered.
@@ -100,6 +118,22 @@ A certificate is confirmed by another one, up to a root that your computer alrea
 The message tells you the fault: wrong name, expired, unknown issuer, missing link. || Passport: wrong person, expired, unknown country, or a page torn out.
 Only new versions, good methods, and always HTTPS. || You throw out the old locks, even though a visitor with the old key may complain.
 Certificates are valid for ever shorter times. So renewal has to happen automatically. || If the milk keeps only two days, you order a subscription instead of thinking of it each time.
+== pki-tls/trust-and-renewal
+The browser asks four things: who vouches for you, do I know them, is it still valid, and is this your name? || At the airport: a genuine passport, from a country that is recognised, not expired, and with the name on the ticket.
+For strangers you need an identity card that everyone knows. At home your own list is enough. || The state issues the passport. The sports club prints its own card, which is only valid at the club.
+Withdrawing something only helps if others ask. So it is better if it expires soon by itself. || A stolen day ticket is worthless tomorrow. A stolen annual ticket has to be blocked at every gate.
+What is needed every few weeks must not depend on anyone’s memory. || The water bill is paid by standing order. Nobody sets an alarm for it any more.
+== vpn/esp-and-faults
+Packing needs space. If the letter was already as big as the envelope, it no longer fits. || You put a parcel into a second box for safety, and suddenly it is too big for the locker.
+The router at home sorts by numbers on the packet. If there are none, it does not know whom it is for. || In the cloakroom every coat gets a number. A coat without a number does not find its owner.
+What has already arrived once is not accepted a second time. And what comes much too late is not either. || A concert ticket is torn at the entrance. Nobody gets in with the same one again.
+Ask in order: does anyone answer, do we speak the same language, do we trust each other, and does the goods traffic flow? || Two companies: first the phone call, then the contract, then the signature, and only then the lorries.
+== vpn-remote-access/wireguard
+Each has a lock and a key. You only give away the lock. || You hand out open padlocks to your friends. Anyone can close a box with them, but only you can open it.
+One list says both: what do I send to you, and what do I believe coming from you? || The secretary’s office only passes on letters for Ms Kaya to Ms Kaya, and from her only accepts letters with her name on them.
+If someone unknown knocks, nobody answers. So you do not know whether anyone is at home. || The house without a name plate: no bell, no light. Only those who know the knock get in.
+WireGuard knows devices, not people. You have to take care of the people yourself. || A car key starts the car for anyone who holds it. Who may drive is up to you.
+
 == incident-response/phases
 Prepare, detect, contain, remove, restore, learn. In this order. || Fire: know the exits, notice the smoke, close the door, put it out, clean up, and then buy an extinguisher.
 In an emergency mail and phone may be dead. So have the important things on paper. || If your phone is stolen, you no longer have the number to block it. Write it down beforehand.

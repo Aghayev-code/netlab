@@ -77,6 +77,10 @@ say why they are wrong. Azerbaijani uses one word for one thing; the same file h
 | `outage` | `detect` = link, hello, bfd; `dead`, `interval`, `prefixes`, `spare=on` |
 | `portscan` | `from` = internet, office, self; `firewall=off`, `delay`, `window` |
 | `flood` | `kind` = volume, syn; `own`, `factor`, `line`, `shield` = none, firewall, provider |
+| `zonemap` | `plan` = plan, push, flat; `from` = Users, DMZ … |
+| `certcheck` | – |
+| `crypto` | `kind` = hash, dh |
+| `tunnel` | `mtu`, `size` |
 | `mtree` | `tree` = unicast, shared, source; `receivers=R4,R5` |
 | `bytes` | `id` = syn, query, error, reset; `names=off` hides the meanings for reading exercises |
 | `flowtable` | none |

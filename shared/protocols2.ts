@@ -52,6 +52,34 @@ export const MORE_SEQUENCES: Record<string, Sequence> = {
         : { from: 1, to: 0, label: 'Answer, unchanged', note: 'A changed byte would break the connection. With a certificate of their own, the attacker would trigger a warning in the browser. The protection ends where somebody clicks it away.' },
     ],
   },
+  stateful: {
+    id: 'stateful', title: 'A firewall that remembers', actors: ['PC 10.1.0.10', 'Firewall', 'Web server 198.51.100.7'],
+    options: [{ id: 'fw', label: 'Filter', values: [['state', 'Stateful'], ['acl', 'Without memory']] }, { id: 'path', label: 'The request passes', values: [['same', 'through the firewall'], ['other', 'by another path']] }],
+    build: (o) => {
+      const rule: [string, string][] = [['Rule', 'permit tcp 10.1.0.0/24 any 443']], st = (v: string): [string, string][] => [['Connection table', v]]
+      if (o.path === 'other') return [
+        { from: 0, to: 2, label: 'SYN, past the firewall', note: 'A second router leads to the same server. The firewall sees nothing of this packet.', fields: [['Ports', '50112 → 443']] },
+        { from: 2, to: 1, label: 'SYN, ACK', note: o.fw === 'state' ? 'The answer comes back through the firewall. It looks for the connection in its table and finds nothing.' : 'The answer comes back through the filter, which checks it against the rules alone.', fields: [['Ports', '443 → 50112']], ...(o.fw === 'state' ? { state: st('empty') } : {}) },
+        { from: 1, to: 1, label: 'Discarded', note: o.fw === 'state' ? 'An answer without a question: “no matching session”. The PC waits, although all rules are correct. This is the sign of an asymmetric path.' : 'No rule permits packets from outside to port 50112.' }]
+      return [
+        { from: 0, to: 1, label: 'SYN', note: 'The firewall checks the rules from top to bottom. The connection is permitted.', fields: [['Ports', '50112 → 443'], ...rule], ...(o.fw === 'state' ? { state: st('10.1.0.10:50112 ↔ 198.51.100.7:443') } : {}) },
+        { from: 1, to: 2, label: 'SYN', note: 'The packet goes on to the server.' },
+        { from: 2, to: 1, label: 'SYN, ACK', note: o.fw === 'state' ? 'The firewall finds the connection in its table. The rules are not consulted any more.' : 'The filter knows nothing about the question. It only sees a packet from outside to port 50112.', fields: [['Ports', '443 → 50112']] },
+        o.fw === 'state' ? { from: 1, to: 0, label: 'SYN, ACK', note: 'The answer passes without a rule of its own.' } : { from: 1, to: 1, label: 'Discarded', note: 'No rule permits it. A filter without memory needs a second rule for the way back, and this rule is also open to strangers.' },
+        ...(o.fw === 'state' ? [{ from: 2, to: 1, label: 'SYN to port 22', note: 'Now the server itself opens a connection. There is no entry and no rule: discarded. Only the side that is allowed to begin may begin.', lost: true }] : [])]
+    },
+  },
+  wireguard: {
+    id: 'wireguard', title: 'WireGuard: a tunnel after one round trip', actors: ['Laptop 10.99.0.2', 'Gateway 203.0.113.1:51820', 'Server 10.1.0.20'],
+    options: [{ id: 'key', label: 'The key of the laptop is', values: [['yes', 'Known to the gateway'], ['no', 'Unknown']] }, { id: 'net', label: 'The laptop', values: [['no', 'Stays in the Wi-Fi'], ['yes', 'Changes to the mobile network']] }],
+    build: (o) => [
+      { from: 0, to: 1, label: 'Handshake initiation, 148 bytes', note: 'The laptop already knows the public key of the gateway. Its own key is contained in encrypted form.', fields: [['Transport', 'UDP 51820']] },
+      ...(o.key === 'no' ? [{ from: 1, to: 1, label: 'Silence', note: 'The gateway discards the packet without an answer. So a scan does not even reveal that WireGuard is running. But it also means: a wrong key looks exactly like a broken line.' }] : [
+        { from: 1, to: 0, label: 'Handshake response, 92 bytes', note: 'After one round trip both have session keys. They are renewed every two minutes.', state: [['Laptop', '198.51.100.20:41000'], ['AllowedIPs', '10.99.0.2/32']] as [string, string][] },
+        { from: 0, to: 1, label: 'Data: 10.99.0.2 → 10.1.0.20', note: 'The gateway decrypts and checks whether the sender inside matches the AllowedIPs of this key. Anything else is discarded.' },
+        { from: 1, to: 2, label: '10.99.0.2 → 10.1.0.20', note: 'Inside, it is an ordinary packet again. Here the rules of the firewall apply.' },
+        ...(o.net === 'yes' ? [{ from: 0, to: 1, label: 'Data, from a new address', note: 'The laptop is now in the mobile network. The gateway recognises the key, not the address, and simply remembers the new address. No new login, the connections inside survive.', state: [['Laptop', '100.64.7.9:52311']] as [string, string][] }] : [])])],
+  },
   autoneg: {
     id: 'autoneg', title: 'Auto-negotiation: how two ports agree', actors: ['PC', 'Switch'],
     options: [{ id: 'peer', label: 'The switch port is', values: [['auto', 'Automatic'], ['fixed', 'Fixed to 100 Mbit/s, full duplex']] }],

@@ -572,5 +572,13 @@
  "Port scan from three places": "Üç yerdən port skanı",
  "What a scan sees from outside, from the LAN and on the server, and when an alarm notices it.": "Skan çöldən, LAN-dan və serverin özündə nə görür və həyəcan siqnalı onu nə vaxt hiss edir.",
  "Overload": "Yüklənmə",
- "Fill a line or a connection table, and find out where a filter helps.": "Xətti və ya bağlantı cədvəlini doldurun və filtrin harada kömək etdiyini tapın."
+ "Fill a line or a connection table, and find out where a filter helps.": "Xətti və ya bağlantı cədvəlini doldurun və filtrin harada kömək etdiyini tapın.",
+ "Zone matrix": "Zona matrisi",
+ "Permit and forbid connections between zones, and see how far an intruder gets.": "Zonalar arasında bağlantılara icazə verin və ya qadağan edin, müdaxilə edənin nə qədər irəli getdiyini görün.",
+ "Certificate check": "Sertifikat yoxlaması",
+ "Name, date, chain and root: which check fails, and with which message?": "Ad, tarix, zəncir və kök: hansı yoxlama keçmir və hansı mesajla?",
+ "Hash and key exchange": "Hash və açar mübadiləsi",
+ "Compare real SHA-256 values, and follow Diffie–Hellman with small numbers.": "Həqiqi SHA-256 qiymətlərini müqayisə edin və Diffie–Hellman-ı kiçik ədədlərlə izləyin.",
+ "Packet size in the tunnel": "Tuneldə paket ölçüsü",
+ "Calculate the overhead of IPsec and WireGuard, and the right MSS.": "IPsec və WireGuard-ın əlavə yükünü və düzgün MSS-i hesablayın."
 }

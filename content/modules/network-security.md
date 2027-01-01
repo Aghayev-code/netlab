@@ -796,27 +796,48 @@ Two things stand out:
 2. The backup **fetches** the data (pull). No other zone may initiate a connection *to* it. If the servers *send* data there, whoever has the server also has the backup.
 ### VLANs are not yet security
 A VLAN only separates if a **firewall** or access list controls traffic *between* them. A layer 3 switch with ten VLANs and no rules is one big network with more administration.
+### How far does someone get?
+Do not read the matrix row by row, but follow it like an intruder: from the zone that was taken over to the next one, and from there onwards.
+::zonemap plan=plan from=Users | Take over the users, then the DMZ. Then choose the plan in which the servers push their backups.
+A tick means: a connection is permitted, perhaps only on one port. For an intruder this is a chance, not a certainty. But without a tick there is no chance at all.
 @example 14 minutes versus one room
 Two companies, the same malware in the same week. Company A, flat network: 14 minutes until the domain controller, 400 PCs, production and the backup were encrypted. Four weeks at a standstill. Company B: PC-to-PC blocked, servers behind a firewall, backup fetches. Seven PCs in one room affected, the malware reached nothing else. They were reinstalled the same afternoon.
 @check
 ? What decides about the zone of a system?
 + Protection requirement and trustworthiness
-- The floor it is on
-- The brand
-- The age of the switch
+- The floor of the building it is on :: Malware does not use the stairs.
+- The brand of its operating system :: Two Windows servers can need completely different protection.
+- The switch it happens to be plugged into :: VLANs are independent of this.
 = The same requirements, the same zone.
 ? Why should the backup system fetch the data itself?
 + Then no other zone needs access to it
-- It is faster
-- It saves storage
-- Because of DNS
+- It is faster than sending the data :: The speed is the same.
+- It saves half of the storage space :: The amount of data does not change.
+- It makes encryption unnecessary :: Backups should be encrypted as well.
 = Whoever has taken over a server does not reach the backup.
 ? Ten VLANs, routing on the switch, no rules. How is this to be judged?
 + Hardly any protection: all VLANs reach each other
-- Very secure
-- As secure as ten firewalls
-- Not possible
+- Very secure, since ten VLANs cannot see each other’s broadcasts :: Broadcasts end, routed packets do not.
+- As secure as ten separate firewalls in front of ten networks :: There is not a single rule.
+- This is not possible without a router from another manufacturer :: A layer 3 switch does it itself.
 = The rules are what makes it a separation.
+@practice Follow the intruder | zonemap plan=plan from=Users
+Start with the planned matrix.
+?input A user PC was taken over. How many other zones are within reach?
++ 2
+= DMZ and servers, but not the backup.
+? Choose “Servers push their backups”. How does the intruder get from the users to the backup?
++ Through a server
+- Directly from the PC :: This cell still has a cross.
+- Through the Internet :: It is not a stop on this path.
+- Not at all :: Look at the list below the table.
+= One tick for a convenient script, and the last rescue is within reach.
+? Take over the zone “Admin”. What follows from the result?
++ The administrators’ PC needs the strongest protection
+- The administrators need fewer VLANs than the others :: Their number does not matter here.
+- The matrix is wrong, as administrators must not reach anything :: Then nobody could manage the systems.
+- The backup should also be allowed to reach the administrators :: This would open a further path.
+= It reaches everything. So use it for nothing else: no mail, no browsing.
 
 == micro-and-ot | Microsegmentation, OT and IoT | 12
 @goals
@@ -863,21 +884,21 @@ A casino had an aquarium with a networked thermometer. Attackers came in through
 @check
 ? What is a sensible first step towards microsegmentation?
 + Observing connections and only logging violations
-- Blocking everything on Friday evening
-- A new address plan
-- Switching off VLANs
+- Blocking everything on Friday evening and waiting for complaints on Monday :: Then you learn the relationships from angry people.
+- Giving all servers new addresses first :: The rules do not depend on this.
+- Switching off all VLANs, as they are no longer needed :: The coarse separation remains useful.
 = First know, then enforce.
 ? Why must you not simply scan an OT network with a vulnerability scanner?
 + Sensitive controllers can crash
-- Scanners do not support IPv4
-- OT has no gaps
-- It is too slow
+- Scanners cannot handle IPv4 addresses :: They were made for them.
+- There are no gaps in OT devices :: There are many, often old ones.
+- The result would arrive too late :: Time is not the problem.
 = Availability and safety come first there.
 ? How do you protect a controller for which there have been no updates for 12 years?
 + Isolate it and permit only the necessary connections
-- Install a virus scanner on it
-- Put it on the Internet for updates
-- Not at all
+- Install the latest virus scanner for Windows on it :: It usually runs on a different system and has hardly any memory.
+- Connect it to the Internet so that it finds updates by itself :: There are none, but attackers find it.
+- Not at all, since nobody knows such old devices any more :: Attack programs for old devices are public.
 = Protection around the device.
 
 == challenge | Challenge: one infected PC and the backup | 28
@@ -929,42 +950,43 @@ Note: a router with a stateless ACL on *one* direction and a firewall on the oth
 @check
 ? A list only contains “deny tcp any any eq 23”. What happens to web traffic?
 + It is blocked by the implicit deny
-- It is permitted
-- It is permitted if Telnet is blocked
-- It depends on the port speed
+- It is permitted, since only Telnet is mentioned :: What is not permitted is forbidden.
+- It is permitted as soon as Telnet has been blocked once :: Lines do not depend on earlier packets.
+- It depends on the speed of the port :: Rules do not know speed.
 = Without a permit, nothing goes through.
 ? Where do you place an extended list best?
 + Close to the source
-- Close to the destination
-- On every switch
-- On the DNS server
+- Close to the destination :: This is the advice for standard lists.
+- On every switch along the way :: One place is enough and easier to maintain.
+- On the DNS server :: It does not forward packets.
 = Unwanted traffic is stopped early.
 ? Why does a stateful firewall need no rule for replies?
 + It remembers permitted connections
-- Replies are always permitted
-- Replies use ICMP
-- It trusts the ACK flag
+- It lets all packets with an ACK flag pass :: This is the old makeshift solution, and it can be forged.
+- It permits everything from outside to high ports :: Then strangers could get in as well.
+- It answers itself on behalf of the server :: A proxy does this.
 = State table.
 @practice Test packets | rules id=clean src=10.1.9.4 dst=10.1.5.3 port=443
 Work with the rule set.
 ? Which line decides about 10.1.9.4 → 10.1.5.3, TCP 443?
 + 4
-- 5
-- 7
-- 2
+- 5 :: It would fit, but it stands below.
+- 7 :: It only decides if nothing above fits.
+- 2 :: Its destination is another server.
 = deny ip 10.1.9.0/24 → 10.1.0.0/16.
 ? Change the destination to 198.51.100.7. Which line decides now?
 + 5
-- 4
-- 7
-- None
+- 4 :: Its destination is only 10.1.0.0/16.
+- 7 :: Line 5 fits earlier.
+- None :: Line 7 fits every packet, so there is always a match.
 = The destination no longer matches line 4.
 ? Test 10.1.0.10 → 172.16.0.80, port 22. What happens?
 + Permitted by line 3
-- Denied by line 7
-- Permitted by line 2
-- Permitted by line 5
+- Denied by line 7 :: This would happen to any other PC.
+- Permitted by line 2 :: This line only permits port 443.
+- Permitted by line 5 :: This line only permits port 443 as well.
 = Only this one administration PC may do so.
+@lab rule-never-hit
 
 == policy-and-review | Building and reviewing a policy | 13
 @goals
@@ -1018,15 +1040,15 @@ After a merger, a firewall has 1,140 rules. An analysis: 310 shadowed or redunda
 @check
 ? Which finding is more dangerous?
 + A deny rule that is shadowed by an earlier permit
-- A duplicate permit
-- A rule without a comment
-- A deny any any at the end
+- A permit that is listed twice, in lines 14 and 60 :: Untidy, but without any effect.
+- A permit whose comment has been missing since last year :: Annoying, but it does what it says.
+- A deny any any at the end of the list :: This is how it should be.
 = Protection that exists only on paper.
 ? A rule has had no hits for 90 days. What do you do?
 + Ask the person responsible, disable it, observe, then delete
-- Delete immediately
-- Leave it for ever
-- Move it to the first place
+- Delete it immediately, as it is obviously superfluous :: It may be for the annual accounts or an emergency.
+- Leave it for ever, as it does no harm in its place :: It grants access that nobody watches over.
+- Move it to the first place so that it finally gets hits :: This changes the effect of all others.
 = It could be for the annual accounts.
 ? Which details belong to each rule? Choose all that apply.
 + Reason or ticket
@@ -1048,30 +1070,633 @@ Hint: start with the lines reported as superfluous. Then look for pairs that can
 = Web 80, web 443, mail 25, admins → DMZ 22, block .50, staff 443, DNS.
 ? The two rules for 10.3.0.0/17 and 10.3.128.0/17 can be combined to …
 + 10.3.0.0/16
-- 10.3.0.0/15
-- 10.3.0.0/18
-- 10.0.0.0/8
+- 10.3.0.0/15 :: This also includes 10.2.0.0/16.
+- 10.3.0.0/18 :: This is only a quarter.
+- 10.0.0.0/8 :: This permits far too much.
 = Two halves make a whole.
 ? Which rule never worked, although someone probably wanted it?
 + permit tcp 10.3.50.8 any 443
-- permit udp 10.3.0.0/16 9.9.9.9 53
-- permit tcp any 172.16.0.25 25
-- deny ip 10.3.50.0/24 any
+- permit udp 10.3.0.0/16 9.9.9.9 53 :: It works for everyone outside 10.3.50.0/24.
+- permit tcp any 172.16.0.25 25 :: It is the first line for mail.
+- deny ip 10.3.50.0/24 any :: It works, and that is precisely the problem.
 = The block for the whole network stands above it.
 ? What do you do with this rule?
 + Ask: does the host need access? Then move it up, otherwise delete it
-- Simply move it up
-- Leave it as it is
-- Delete the block
+- Move it up without asking, as somebody obviously wanted it at some time :: Perhaps the block was added later on purpose.
+- Leave it as it is, since nothing has happened in ten years :: The contradiction will confuse the next person, too.
+- Delete the block for the whole network so that this rule works :: This would open all other hosts in it.
 = The tool shows the contradiction, a person decides what is right.
 ? “deny tcp any any 23” is superfluous. Why might someone nevertheless want to keep it?
 + To log or count Telnet attempts separately
-- Because it accelerates the firewall
-- Because the implicit deny does not apply to TCP
-- Because port 23 is open otherwise
+- Because it makes the firewall faster :: One more line makes nothing faster.
+- Because the implicit deny does not apply to TCP :: It applies to everything.
+- Because port 23 would otherwise be open :: Without a permit it is closed.
 = The same effect, but with its own counter. Then a comment belongs with it.
 
-%% vpn | VPN Technologies | Private paths across public networks.
+%% firewall-operations | Firewalls in Operation | What the firewall remembers, recognises and writes down.
+== stateful-inspection | The memory of the firewall | 14
+@goals
+- Explain the connection table and its limits
+- Recognise an asymmetric path by its symptoms
+- Choose between discarding and rejecting
+@terms
+- Connection table: list of all permitted connections with a timer for each
+- Asymmetric path: the way there and the way back are different
+- Idle timeout: after this much silence, the entry is deleted
+@theory
+### Only the first packet asks the rules
+::seq id=stateful | Follow a connection with both types of filter. Then let the request take another path.
+
+The first packet of a connection passes through the rule set. If it is permitted, the firewall writes an entry: addresses, ports, protocol, state. All further packets only need the table. This is faster and safer than a rule for the way back.
+
+Two consequences surprise many people:
+
+1. A **new deny rule** does not end connections that already exist. Delete their entries, or wait.
+2. After a **restart** the table is empty, and all connections break off. A pair of firewalls therefore synchronises its tables.
+### Silence ends the connection
+Entries cost memory, so each has a timer. The values depend on the product; typical are:
+
+| Connection | Deleted after silence of |
+|---|---|
+| TCP, established | 30 to 60 min |
+| TCP, only half open | 20 to 30 s |
+| UDP | 30 s to 3 min |
+
+Typical fault: a program opens a database connection in the morning and next uses it after lunch. Neither side knows that the firewall has forgotten it. The program hangs, and after a restart everything works. **Keepalives** every few minutes solve this better than an endless timer.
+### Two paths, one memory
+A stateful firewall has to see **both** directions. With two routers, two providers or two firewalls, this is quickly no longer the case:
+
+- Ping works sometimes, TCP never. The log says “no matching session”, “out of state” or “first packet is not SYN”.
+- All rules are correct, and the hit counter of the permit even increases or stays at zero, depending on which half is visible.
+
+Look for the second path with a trace from *both* sides. Do not “solve” it with a broad permit.
+### Discard or reject?
+| | Discard (drop) | Reject |
+|---|---|---|
+| Answer | none | RST or ICMP “prohibited” |
+| Program | waits until it gives up | reports the error at once |
+| Suitable | towards the Internet | inside, towards your own users |
+
+Towards strangers every answer is a gift. Towards colleagues, a quick error saves a telephone call.
+@example Every day after lunch
+At a dentist’s, the appointment program freezes every day at about 13:30. The manufacturer has replaced the server, the service provider has replaced the switch. Then somebody writes down the times: it only happens on workstations where nobody has clicked for over an hour. The new firewall between practice and server room forgets idle TCP connections after 60 minutes. The program now sends a keepalive every 5 minutes. Cost of the solution: one line. Cost of the search: three weeks.
+@check
+? You add a rule that forbids SSH. A colleague’s session continues to run. Why?
++ It is still in the connection table
+- The rule only applies after 24 hours :: Rules apply at once, to new connections.
+- SSH cannot be blocked, as it is encrypted :: The port is visible to everyone.
+- The firewall only checks incoming packets :: It checks every new connection.
+= Only the first packet asks the rules. Delete the entry.
+? The log shows “TCP packet out of state: SYN, ACK”. What do you suspect?
++ The request took another path
+- The server has sent a wrong certificate :: The firewall complains about the order, not the content.
+- A permit for the port is missing :: Then the SYN would have been denied.
+- The line between the two is too slow :: Slowness does not change the order of the states.
+= An answer without a question.
+? A database connection breaks after every long break. What is the best solution?
++ Keepalives in the program
+- Entries that never expire :: Then the table fills up with forgotten connections.
+- A rule that permits everything between the two :: The rules are not the problem.
+- A faster connection to the server room :: Silence is not caused by bandwidth.
+= One small packet every few minutes keeps the entry alive.
+? Your users may not use an internal port. Why do you reject instead of discarding?
++ The program reports the error immediately
+- Rejecting is safer against attackers :: It reveals more, not less.
+- Rejected packets are not recorded in the log :: Both can be logged.
+- Discarding only works with UDP :: It works with every protocol.
+= Nobody waits for 30 seconds and then calls you.
+@practice Question and answer | seq id=stateful
+Use both options of the sequence.
+? Filter without memory, request through the firewall. Where does it end?
++ The answer is discarded
+- The request is discarded :: It is permitted by the rule.
+- Everything arrives :: Play it to the end.
+= The rule only covers the direction from inside to outside.
+? Stateful filter, request by another path. Which packet does the firewall see first?
++ The SYN, ACK of the server
+- The SYN of the PC :: It goes past the firewall.
+- None at all :: The way back leads through it.
+= Therefore there is no entry in the table.
+? Stateful, through the firewall: why does the last SYN of the server fail?
++ It starts a connection of its own
+- The entry has already expired :: The entry belongs to another connection.
+- The server has used up its ports :: It has thousands.
+= Who may begin is decided by the rules, not by the table.
+@lab one-way-firewall
+
+== application-control | Recognising applications, and where it ends | 13
+@goals
+- Explain what a firewall recognises beyond the port
+- Weigh up opening TLS: benefit, risk, law
+- Read a log line to the end
+@terms
+- Application control: rules by program instead of port
+- TLS inspection: the firewall decrypts, checks and encrypts again
+- SNI: name of the server, readable at the start of most TLS connections
+@theory
+### Port 443 says almost nothing
+In the past the port told you the program. Today banking, video, remote control and malware all use 443. So modern firewalls look for further characteristics:
+
+| Sign | Example | Limit |
+|---|---|---|
+| server name (SNI) | `update.vendor.example` | disappears with Encrypted Client Hello |
+| fingerprint of the handshake | this is not a browser | can be imitated |
+| pattern of sizes and times | video call, file transfer | only a guess |
+| known addresses | cloud provider | thousands of services share one address |
+
+To recognise a program, the firewall has to let the first packets through. So combine both: “application X, **and only** on port 443”.
+### Opening TLS: a deliberate decision
+With **TLS inspection**, the firewall ends the connection, checks the content, and builds a second one to the server. For this, it issues certificates of its own, and every client has to trust the company’s CA.
+
+| In favour | Against |
+|---|---|
+| finds malware in downloads | all content lies open at one point |
+| sees data leaving the company | some programs refuse (pinning), and need exceptions |
+| rules by page instead of name | costs computing power, often more than half the throughput |
+
+Technically it is the same as a man in the middle, only with consent. So clarify **beforehand**: data protection law, works council, information for the staff. Banking and health are left out. And the firewall must check the genuine certificate strictly, since the user can no longer see it.
+
+Protection on the end device often sees the same without opening anything.
+### Reading a log line
+```
+14:07:31 allow rule=12 TCP 10.1.4.22:50112 -> 198.51.100.7:443 app=ssl    sent=3180  rcvd=74112 end=fin
+14:07:40 deny  rule=99 TCP 10.1.4.22:50120 -> 198.51.100.7:25  app=-      sent=60    rcvd=0     end=-
+14:09:02 allow rule=12 TCP 10.1.4.22:50131 -> 203.0.113.9:443  app=ssl    sent=180   rcvd=0     end=timeout
+```
+
+- Line 1: permitted, data in both directions, closed properly.
+- Line 2: denied by the last rule. A PC that wants to send mail directly: wrong setting or malware.
+- Line 3: **permitted and still broken.** `rcvd=0` says: nothing came back. So do not search in this rule set, but behind it: the server, the way back, another firewall.
+
+“Allow” in the log only means: *I* was not the problem.
+@example The exception that became the rule
+A company switches on TLS inspection for everyone on a Monday. By noon the accounting software, the mobile phones and the video conferences fail. Under pressure, somebody enters “no inspection: any”. It stays that way for two years, while the annual report says “TLS inspection: active”. The second attempt goes differently: first one department, a list of exceptions with reasons, a notice to the staff, and a monthly figure: 61 % of the traffic is inspected.
+@check
+? The log says “allow … sent=180 rcvd=0 end=timeout”. Where do you continue to search?
++ Behind this firewall, and on the way back
+- In rule 12, which is too strict :: It has permitted the connection.
+- On the PC, which has sent nothing :: 180 bytes have left it.
+- Nowhere, as the connection was successful :: No single byte came back.
+= Permitted is not the same as answered.
+? Why does TLS inspection need its own CA on every client?
++ The firewall presents certificates it has issued itself
+- The servers on the Internet demand it :: They know nothing about it.
+- Otherwise the connection would not be encrypted :: It is, twice even.
+- It makes the connection faster :: It becomes slower.
+= Without trust in this CA, every page would show a warning.
+? What do you clarify before switching on TLS inspection? Choose all that apply.
++ What data protection law permits
++ Which services have to be excluded
++ How the staff is informed
+- Which port the browser uses as its source
+= It is a question for the whole company, not only for the firewall.
+? Why is the rule “permit application video conference” still combined with a port?
++ The application is only recognised after a few packets
+- Applications without a port cannot be encrypted :: The two are unrelated.
+- Each application has exactly one port worldwide :: Most of them share 443.
+- The log could not otherwise record a time :: It always does.
+= Until then, packets would pass on all ports.
+
+== challenge | Challenge: the morning after the change | 12
+@text
+Yesterday evening a new firewall was put into operation. Three tickets this morning, with the matching log lines:
+
+```
+A “The stock program freezes when I come back from the break.”
+  09:12 allow rule=8  TCP 10.5.1.20:51000 -> 10.5.9.4:1433 sent=8120 rcvd=99310 end=aged-out (1800 s)
+  09:47 deny  rule=99 TCP 10.5.1.20:51000 -> 10.5.9.4:1433 flags=PA reason=no-session
+
+B “The branch cannot open the intranet any more.”
+  09:20 deny  rule=99 TCP 10.5.9.80:443 -> 10.20.3.7:50544 flags=SA reason=no-session
+
+C “Our customer portal is offline.”
+  09:31 deny  rule=99 TCP 198.51.100.44:60112 -> 203.0.113.10:443 flags=S reason=policy
+```
+@quiz
+?match Assign the cause.
++ A -> The entry expired after 30 minutes of silence
++ B -> The request of the branch takes another path
++ C -> A permit for the portal is missing
+= PA without a session, SA without a session, S without a rule.
+? What gives away ticket B at first glance?
++ The first packet seen is an answer
+- The destination port is unusually high :: This is normal for the way back to a client.
+- The source is in the server network :: So it is in every answer of the intranet.
+- The line contains the last rule, number 99 :: All three denials do.
+= Flags SA: SYN and ACK. Where was the SYN?
+? How do you solve ticket A for good?
++ Keepalive in the program, or a longer timer for this rule only
+- Permit port 1433 from everywhere, so that no session is necessary :: This opens the database to everyone.
+- Tell the staff not to take breaks longer than half an hour :: The technology has to adapt.
+- Restart the firewall every night :: This would end all other connections too.
+= The old firewall had a timer of 8 hours. Nobody had written this down.
+? Which rule do you add for C?
++ permit tcp any 203.0.113.10 443
+- permit ip any 203.0.113.10 :: This would open every port of the server.
+- permit tcp 198.51.100.44 any 443 :: Customers come from everywhere, not from one address.
+- permit tcp 203.0.113.10 any 443 :: This is the opposite direction.
+= Everyone, one server, one port.
+? What was missing in the plan for the changeover?
++ A list of connections to be tested afterwards
+- A faster internet line for the night :: None of the tickets is about speed.
+- A second administrator of the same name :: Names do not help.
+- The newest firmware for all switches :: They are not involved.
+= Ten connections, tested at 22:00, would have found B and C before the staff did.
+
+%% cryptography-for-networks | Cryptography for Network Engineers | Enough to choose correctly.
+== building-blocks | Ciphers, hashes, signatures | 13
+@goals
+- Assign the right tool to each goal
+- Explain symmetric and asymmetric procedures
+- Name current and outdated methods
+@terms
+- Symmetric: the same key for encrypting and decrypting
+- Asymmetric: key pair, public and private
+- Hash: fingerprint of fixed length, not reversible
+- AEAD: encryption with integrated integrity check
+- Diffie–Hellman: agreeing on a key in public
+@theory
+### Four tools
+| Goal | Tool | Today | No longer |
+|---|---|---|---|
+| Nobody reads along | symmetric cipher | **AES-GCM**, ChaCha20-Poly1305 | DES, 3DES, RC4 |
+| Nothing was changed | hash / MAC | **SHA-256**, SHA-384, HMAC | MD5, SHA-1 |
+| Agree on a key | (EC)DH | **X25519**, P-256, groups 19–21 | groups 1, 2, 5 |
+| Proof of origin | signature | **ECDSA**, Ed25519, RSA ≥ 2048 | RSA 1024 |
+### Why two kinds of encryption?
+**Symmetric** is fast (gigabytes per second), but how do you get the key to the other side? **Asymmetric** solves this, but is a thousand times slower. So all practical protocols (TLS, IPsec, SSH) combine:
+
+1. Asymmetric: prove identity and agree on a common key.
+2. Symmetric: encrypt all data with it.
+### Diffie–Hellman with paint
+Both mix a public colour with their *secret* colour and exchange the mixtures. Each adds their secret colour to the mixture received: both have the *same* result. A listener has only the mixtures and cannot separate them.
+
+With **ephemeral** keys (DHE, ECDHE: new for each connection), recordings remain unreadable even if the server key is stolen later: *forward secrecy*.
+
+But DH alone does not say *with whom* you are talking. That is why a signature is added.
+### Hash and password
+A hash is not encryption: there is no way back. For passwords, fast hashes are *bad* (billions of attempts per second); there, deliberately slow ones are used (Argon2, bcrypt).
+### Quantum computers
+Could break RSA and ECDH, hardly AES-256. Since data recorded today could be decrypted later, TLS already uses **hybrid** key exchange (X25519 + ML-KEM). For you: keep software up to date and avoid fixed algorithms in devices with a service life of 20 years.
+@example Base64 is not encryption
+In a configuration, a supplier writes: “Password stored encrypted: `U3VtbWVyMjAyNQ==`”. A copy into any decoder produces `Summer2025`. Base64 is a *notation*, without a key, for everyone. Even “type 7” on routers is only a disguise. The test question is: *Which key is needed to undo it, and who has it?* If the answer is “none”, it is not encryption.
+@check
+?match Assign the tool.
++ Protect data from reading -> AES-GCM
++ Prove that a file is unchanged -> SHA-256
++ Agree on a key in public -> X25519
++ Prove who sent something -> Ed25519 signature
+= Every goal has its tool.
+? Why does TLS not encrypt all data asymmetrically?
++ It would be far too slow
+- Asymmetric methods can be broken easily :: They are used for the start.
+- The law forbids it :: There is no such law.
+- The keys would have to be secret on both sides :: One half is public.
+= Asymmetric only for the start.
+? What does forward secrecy achieve?
++ A key stolen later does not open old recordings
+- Messages arrive before they can be intercepted by anyone :: Recording is always possible.
+- The receiver remains unknown to the sender :: Anonymity is something else.
+- Certificates no longer have to be renewed :: They expire as before.
+= By ephemeral keys.
+
+== keys-in-practice | Keys: agree, use, renew | 14
+@goals
+- Calculate a key exchange with small numbers
+- Assess key lengths and lifetimes
+- Recognise typical mistakes in the use of good algorithms
+@terms
+- Session key: key for one connection, then thrown away
+- Nonce: number that is used only once with a key
+- HMAC: fingerprint that only someone with the key can calculate
+@theory
+### Agreeing on a number in front of everyone
+Diffie–Hellman with numbers that fit on a sheet of paper: public are p = 23 and g = 5.
+
+1. A chooses 6 in secret and sends 5⁶ mod 23 = **8**.
+2. B chooses 15 in secret and sends 5¹⁵ mod 23 = **19**.
+3. A calculates 19⁶ mod 23 = **2**, and B calculates 8¹⁵ mod 23 = **2**.
+
+A listener knows 23, 5, 8 and 19, but not the 2. With these small numbers they could try everything. With real sizes, no computer can.
+
+::crypto kind=dh | Choose other secret numbers. Do both sides always get the same result?
+### Fingerprints, with and without a key
+::crypto kind=hash | Change a single letter. How much of the fingerprint changes?
+
+A hash protects against *accidents*. Against an *attacker* it is not enough: whoever changes the file also calculates a new hash. So you need something the attacker does not have:
+
+| Tool | Who can create it | Who can check it |
+|---|---|---|
+| Hash | everyone | everyone |
+| **HMAC** | only those with the common key | only those with the common key |
+| **Signature** | only the owner of the private key | everyone with the public key |
+### How long, and for how long?
+| Method | Strength comparable to | Assessment |
+|---|---|---|
+| AES-128 | 128 bits | sufficient |
+| RSA 2048 | about 112 bits | still permitted, plan the replacement |
+| RSA 3072 | about 128 bits | good, but slow |
+| X25519, P-256 | about 128 bits | good and fast |
+
+You cannot compare lengths between methods: 256 bits with elliptic curves correspond to 3072 bits with RSA.
+
+And the shorter a key is used, the less is lost with it. VPN gateways therefore renew their keys every hour, TLS for each connection.
+### Good algorithm, wrong use
+- **Nonce used twice** with AES-GCM: an attacker can draw conclusions about both messages and even forge new ones.
+- **Encrypted, but not checked**: then changes remain unnoticed. AEAD methods such as AES-GCM do both.
+- **The same key on 500 devices**: one stolen camera opens all of them.
+- **Private key sent by e-mail**: it then lies in two mailboxes and all backups. It should never leave the device on which it was created.
+- **Invented yourself**: a cipher is good when thousands have tried in vain to break it.
+@example 8,000 doors, one key
+A manufacturer delivers door controllers with “AES-256 encryption, military grade”. During a test, someone buys a used device for €30 and reads out the memory: the key is identical in every device ever sold. AES-256 was never broken. It did not have to be. The question for each supplier is therefore not “which algorithm?”, but “who creates the key, where is it stored, and how do I change it?”
+@check
+? Why does a hash next to a download not protect against an attacker who controls the website?
++ They replace the file and the hash
+- A hash can be calculated back into the file :: There is no way back.
+- SHA-256 is no longer considered secure :: It is.
+- Hashes only work with small files :: The size does not matter.
+= Only a signature proves the origin.
+? Which has about the same strength as RSA with 3072 bits?
++ X25519 with 256 bits
+- RSA with 256 bits :: This can be broken on a PC within minutes.
+- AES with 3072 bits :: This does not exist.
+- SHA-1 with 160 bits :: It is a hash and outdated.
+= Lengths are only comparable within the same method.
+? Both partners calculate the HMAC with a common key. What can they *not* prove to a third person?
++ Which of the two has written it
+- That the message has been changed :: They notice this at once.
+- That they know the key :: The correct value shows this.
+- That the value fits the message :: Anyone with the key can recalculate it.
+= Both could have created it. A signature can only come from one.
+? Where should the private key of a server be created?
++ On the server itself
+- At the certificate authority :: Then it knows the secret of your server.
+- On the administrator’s PC, and then sent by mail :: Each copy is a risk.
+- On a website that offers this for free :: You would give your key to a stranger.
+= Only the request with the public key leaves it.
+@practice Calculate along | crypto kind=dh
+Set the secret numbers to 3 for A and 5 for B.
+?input Which number does A send?
++ 10
+= 5³ = 125, and 125 mod 23 = 10.
+?input Which common number do both get?
++ 19
+= 20³ mod 23 and 10⁵ mod 23 give the same.
+? Switch to “Hash values”. The two texts differ in one character. How many of the 256 bits are different?
++ About half
+- One or two :: Then you could recognise similar texts.
+- All of them :: Then the one could be calculated from the other.
+= It looks as if both had been rolled with dice.
+
+== challenge | Challenge: five promises | 11
+@text
+You compare offers for a remote maintenance system. The suppliers write:
+
+| | Promise |
+|---|---|
+| A | “All passwords are stored encrypted with Base64.” |
+| B | “TLS 1.3 with X25519, one key pair per device, created on the device.” |
+| C | “AES-256. For your convenience, all devices use the same key.” |
+| D | “Our own secret algorithm, which nobody knows.” |
+| E | “Each firmware file comes with an MD5 value.” |
+@quiz
+? Which promise is convincing?
++ B
+- A :: There is no key at all.
+- C :: The algorithm is good, its use is not.
+- D :: Secrecy of the method replaces no examination.
+= Examined algorithms, and a key that never leaves its device.
+? What is wrong with A?
++ Base64 can be reversed without a key
+- Base64 is slower than AES :: Speed is not the point.
+- Base64 only works with short passwords :: It works with any data.
+- Base64 was replaced by Base128 :: This is not a successor.
+= A different notation, nothing more.
+? A single device of C is stolen. What is affected?
++ All devices of this supplier
+- Only the stolen device :: The key is the same everywhere.
+- Nothing, as AES-256 is unbroken :: Nobody needs to break it.
+- Only connections on the day of the theft :: The key does not change.
+= One key, one leak, all doors.
+? What should E offer instead?
++ A signature that the device checks before installing
+- SHA-256 values on the same website :: Whoever replaces the file replaces the value too.
+- Two MD5 values instead of one :: Twice outdated.
+- Firmware files packed with a password :: This does not prove the origin.
+= Only the manufacturer can sign, everyone can check.
+? Which question do you still ask supplier B?
++ How keys and algorithms are replaced in ten years’ time
+- Why they do not use Base64 in addition :: It adds no security.
+- Whether the key can be sent to you by mail :: It should never leave the device.
+- Whether they can keep the algorithm secret :: Openness is an advantage.
+= Devices outlive algorithms. An exchange has to be possible.
+
+%% pki-tls | Certificates, PKI and TLS | Who vouches for whom?
+== cryptography-for-networks/certificates-tls | Certificates, PKI and TLS settings | 14
+@goals
+- Follow a certificate chain and find the broken link
+- Assess a scan report
+- Organise renewals
+@terms
+- CA: Certificate Authority, confirms names
+- Chain: server certificate → intermediate → root
+- SAN: list of names for which it applies
+- Revocation: declaring invalid before expiry (CRL, OCSP)
+- Cipher suite: combination of algorithms
+@theory
+### A chain of signatures
+::seq id=tls | Try a certificate for another name and an expired one.
+
+```
+Root CA                 in the operating system / browser (self-signed)
+ └ signs Intermediate CA         supplied by the SERVER
+     └ signs www.firm.test       supplied by the SERVER
+```
+
+The browser checks:
+
+1. Is the **name** in the SAN list?
+2. Is **today** between “not before” and “not after”?
+3. Does each **signature** match, up to a trusted root?
+4. **Revoked**?
+5. Does the server prove possession of the **private key**?
+### Typical faults
+| Message | Cause |
+|---|---|
+| `NAME_MISMATCH` | wrong site, missing name, access by IP |
+| `EXPIRED` / `NOT YET VALID` | renewal failed, or the *client’s* clock |
+| `UNKNOWN ISSUER` | internal CA not distributed, or **intermediate missing** |
+| `SELF SIGNED` | device with factory certificate |
+| works in the browser, not in programs | missing intermediate: browsers fetch it themselves, programs do not |
+
+The last case is so common that you should memorise it. Test: `openssl s_client -connect host:443 -servername host` → `verify error:num=20/21`.
+### Choosing settings
+- **TLS 1.3** and **1.2** on. 1.0 and 1.1, SSL off.
+- For 1.2 only ECDHE with AES-GCM or ChaCha20.
+- *HSTS*: “only ever with HTTPS”.
+- Before switching off old versions: check in the log *who* still uses them. An old payment terminal?
+### Validity periods
+Public certificates are becoming ever shorter: since March 2026 at most 200 days, from 2027 on 100, from 2029 on 47. Manual renewal is therefore finished. **ACME** (e.g. Let’s Encrypt) automates it. Internally: your own CA with automatic distribution. And always: **monitoring** that queries the certificate over the network and warns 14 days in advance.
+@example One certificate, 900 tills
+On a Saturday morning, all tills of a chain refuse card payments. The certificate of an internal interface expired at midnight. The colleague who used to renew it by calendar entry has been retired since August. Damage: a six-figure sum. The new process: automatic renewal, monitoring from outside, and a list of all certificates found by a *scan*, not by asking around. It contained 60 that nobody had known about.
+@check
+? The website works in the browser, but a program reports “unable to get local issuer certificate”. What is missing?
++ The intermediate certificate on the server
+- The root certificate on the server :: It has to be on the client.
+- An A record for the name :: The connection has already been established.
+- A cookie from the last visit :: It has nothing to do with the certificate.
+= Browsers often help themselves, programs do not.
+? A certificate has www.firm.test in the SAN. You open https://10.0.0.5. What happens?
++ Name error, as the address is not on the list
+- It works without a warning, since DNS points to this address :: The browser compares what is in the address line.
+- The certificate expires early, as it is used incorrectly :: The date does not change.
+- TLS is switched off, and the page opens with HTTP :: There is no automatic fallback.
+= The name in the address line is compared.
+? What must you clarify before switching off TLS 1.0?
++ Which clients still use it
+- Which colour the padlock has :: It is the same for all versions.
+- How long the key of the root is :: It does not depend on the version.
+- How high the TTL in the DNS is :: The name does not change.
+= Otherwise old devices fail unexpectedly.
+
+== trust-and-renewal | Trust, revocation and renewal | 14
+@goals
+- Predict which check fails with which message
+- Decide between a public and your own CA
+- Set up renewal so that nobody has to think of it
+@terms
+- Root store: list of CAs that a system trusts
+- ACME: protocol by which a server gets and renews certificates itself
+- CAA: DNS record that states which CA may issue for a domain
+@theory
+### Four questions before the first byte
+::certcheck | Create each of the four error messages once. Which one depends on the client, and not on the server?
+
+Two traps that even experienced people fall into:
+
+- `*.firm.test` stands for **exactly one** part of the name. It fits `mail.firm.test`, but neither `firm.test` nor `a.b.firm.test`.
+- The **clock** belongs to the check. A device whose battery is empty starts in the year 2000 and considers every certificate “not yet valid”.
+### Public CA or your own?
+| | Public CA | Your own CA |
+|---|---|---|
+| Trusted by | all devices | only those on which you install the root |
+| Suitable for | websites, mail, guests | internal servers, device certificates, 802.1X |
+| Effort | small | root offline, backup, documentation, succession |
+| Note | every name appears in a public log | whoever steals the key can imitate any server |
+
+The private key of the root CA belongs on a system without a network connection. Daily work is done by an *intermediate* CA, which can be replaced if something happens.
+
+With a **CAA** record such as `firm.test. CAA 0 issue "letsencrypt.org"` you state which CA may issue for you.
+### Revocation is weaker than you think
+If a private key is stolen, you have the certificate **revoked**. But do clients ask? Many do not, or they continue if the list cannot be reached. This is why the periods of validity are becoming shorter: a stolen certificate that expires in a few weeks does less harm than one for two years.
+
+So the order after a theft is: new **key** and new certificate, install, then revoke the old one, and find out how it was stolen.
+### Renewal without people
+1. A program on the server requests a certificate by **ACME** and proves control over the name: by a file on the web server or a DNS record.
+2. It renews when two thirds of the period have passed.
+3. It **reloads the service**. Without this step, the new file lies on the disk and the old one is delivered.
+4. An independent monitor asks *over the network*: how many days are left?
+
+Keep a list of devices that cannot do this: printers, controllers, old management interfaces. For them there is your own CA with a longer validity, or a proxy in front.
+@example The clock in the basement
+After a power cut, the heating controller no longer reports its values. In the log: “certificate not yet valid”. The technician of the manufacturer wants to replace the server certificate. It is valid, though, and all other devices work. On the controller, the clock says 1 January 2000: the buffer battery is flat, and NTP was blocked when the building network got its own VLAN. One firewall rule for UDP 123, one battery for €2. Nothing was wrong with the certificate.
+@check
+? A certificate is issued for `*.firm.test`. Which address does it fit?
++ `vpn.firm.test`
+- `firm.test` :: The star needs exactly one part in front.
+- `eu.vpn.firm.test` :: These are two parts.
+- `vpn.firm.example` :: The ending is different.
+= One star, one label.
+? All clients work, only one reports “not yet valid”. What do you check first?
++ Its date and time
+- The certificate on the server :: It works for everyone else.
+- The root certificate of the CA :: Then the message would be “unknown issuer”.
+- The DNS record of the server :: A wrong name gives a different message.
+= One affected client, so look at the client.
+?order The private key of a web server was stolen. What is the sensible order?
++ Create a new key and a new certificate
++ Install both and reload the service
++ Have the old certificate revoked
++ Find and close the leak
+= A new certificate with the old key would be useless.
+? Why does the key of the root CA belong on a system without a network?
++ Whoever has it can imitate every internal server
+- It is too long to be transmitted :: It is a small file.
+- It is needed every day and must be quickly at hand :: It is needed once every few years.
+- The clients would otherwise download it :: They only need the certificate.
+= And replacing the root on all devices is the most laborious of all tasks.
+@practice Provoke the messages | certcheck
+Start with the given values: everything is valid. Reset them before each question.
+? Choose the certificate `*.firm.test` and call `firm.test`. What happens?
++ NAME_MISMATCH
+- OK :: The star needs a part in front of the dot.
+- UNKNOWN ISSUER :: The chain is complete.
+- EXPIRED :: The date is not affected.
+= So certificates usually contain both: `firm.test` and `*.firm.test`.
+? The server does not send the intermediate certificate. Who notices it?
++ The program, but not the browser
+- The browser, but not the program :: Try both clients.
+- Both of them :: The browser helps itself.
+- Neither of them :: Choose “Program, script”.
+= That is why “it works in my browser” proves nothing.
+? The clock of the client is one year slow. Does a new certificate help?
++ No, it would be even further in the future
+- Yes, as a new one is valid for longer :: Its first day is later still.
+- Yes, if it comes from another CA :: The CA does not change the clock.
+= Correct the clock, and permit NTP.
+
+== challenge | Challenge: four certificate faults | 13
+@text
+Output for four servers (today: 2026-05-04):
+
+```
+A  intranet.firm.test    subject: intranet.firm.test    issuer: Firm Internal CA
+   SAN: intranet.firm.test    valid 2026-01-10 … 2027-01-10
+   Company PCs: OK. A service provider’s notebook: UNKNOWN ISSUER
+
+B  shop.firm.test        subject: shop.firm.test        issuer: Public CA R5
+   chain sent: 1 certificate
+   Browser: OK. Payment provider’s system: “unable to verify the first certificate”
+
+C  mail.firm.test        subject: firm.test             SAN: firm.test, www.firm.test
+   valid 2026-04-01 … 2026-06-30       Mail programs: NAME_MISMATCH
+
+D  portal.firm.test      subject: portal.firm.test      SAN: portal.firm.test
+   valid 2026-02-01 … 2026-05-02       “renewed on 2026-04-20, file on the server: valid until 2026-07-19”
+```
+@quiz
+?match What is the cause?
++ A -> The internal CA is unknown to foreign devices
++ B -> The server does not send the intermediate certificate
++ C -> The name used is not in the SAN list
++ D -> The service has not reloaded the renewed certificate
+= Four messages, four different links of the chain.
+? How do you solve A for the service provider?
++ Access through a managed device or publish the service with a public certificate
+- Tell them to ignore the warning, as you know that the server is genuine :: Next time they will also ignore a genuine attack.
+- Send them the private key of your CA so that they can issue it themselves :: With it, they could imitate any of your servers.
+- Switch the intranet to HTTP, as then no certificate is necessary :: Then everything can be read on the way.
+= Never get people used to warnings.
+? What do you change for B?
++ Configure the complete chain (server + intermediate)
+- Buy a new certificate from another public CA :: It is genuine and valid.
+- Install the root certificate on the web server :: The client has to know it, not the server.
+- Extend the validity of the certificate by a year :: The date is not the problem.
+= The certificate itself is fine.
+? What do you do for C?
++ Issue a certificate that contains mail.firm.test
+- Enter the name in the hosts file of the mail server :: The client checks the certificate, not the hosts file.
+- Set the clock of the server back by a month :: The name is wrong, not the date.
+- Use a key with twice the length :: It does not change the names.
+= Or a wildcard *.firm.test.
+? How do you prevent D in future?
++ Reload automatically after renewal and check over the network
+- Renew two weeks earlier than before, so that there is more time :: The file was renewed in time, but not loaded.
+- Buy certificates with a validity of several years :: Public CAs no longer issue them.
+- Enter the date in the calendar of a colleague :: Until they are on holiday or retired.
+= Check what is delivered, not what lies on the hard disk.
+
+%% vpn | VPN between Sites: IPsec | Private paths across public networks.
 == ipsec | IPsec building blocks | 13
 @goals
 - Explain IKE, ESP and tunnel mode
@@ -1114,24 +1739,165 @@ A tunnel between two manufacturers works perfectly for an hour, then nothing for
 @check
 ? Which protocol encrypts the user data?
 + ESP
-- IKE
-- AH
-- GRE
+- IKE :: It only negotiates and renews keys.
+- AH :: It protects against changes, but encrypts nothing.
+- GRE :: It only packs, without any protection.
 = IKE only negotiates.
 ? The log says TS_UNACCEPTABLE. What do you compare?
 + The networks (traffic selectors) of both sides
-- The pre-shared key
-- The time zone
-- The MAC addresses
+- The pre-shared key, character by character :: Then it would say AUTHENTICATION_FAILED.
+- The encryption algorithms of phase 1 :: Then it would say NO_PROPOSAL_CHOSEN.
+- The MAC addresses of both gateways :: They play no part across the Internet.
 = They must mirror each other.
 ? The tunnel is up, ping works, large downloads hang. What do you check?
 + MTU and MSS
-- The pre-shared key
-- The DH group
-- The DNS suffix
+- The pre-shared key :: With a wrong key there would be no tunnel.
+- The DH group :: It is agreed before the tunnel is up.
+- The DNS suffix :: The download has already started.
 = ESP overhead.
 
-== vpn-design | TLS VPN, WireGuard, sites and remote access | 13
+== esp-and-faults | Inside the tunnel, and finding its faults | 14
+@goals
+- Calculate packet sizes and the MSS
+- Explain NAT traversal and replay protection
+- Search a tunnel fault phase by phase
+@terms
+- NAT-T: ESP is packed into UDP 4500 so that NAT can handle it
+- Replay protection: a packet that arrives a second time is discarded
+- DPD: Dead Peer Detection, “are you still there?”
+@theory
+### What does the packing weigh?
+::tunnel mtu=1500 size=1500 | How large may a packet inside be? Then set the line to 1492, as with many DSL connections.
+
+ESP in tunnel mode behind NAT, for a packet of 1,400 bytes:
+
+| Part | Bytes |
+|---|---|
+| New IP header | 20 |
+| UDP 4500 | 8 |
+| ESP header and initialisation vector | 8 + 8 |
+| Packet, padding, trailer | 1,404 |
+| Check value | 16 |
+| **Total** | **1,464** |
+
+With a full 1,500 bytes inside, it would be 1,564: too much for the line. So the gateway has to fragment, discard, or **limit the MSS** beforehand, so that the hosts send smaller segments from the start. The last is the best.
+### ESP has no ports
+PAT distinguishes connections by their ports. ESP is a protocol of its own (number 50) and has none. So the gateways notice during IKE that there is a NAT in between, and change to **UDP 4500**. Small keepalive packets every 20 seconds keep the entry in the NAT table alive.
+
+For the firewall in front of a VPN gateway this means: permit **UDP 500, UDP 4500 and ESP**. If ESP is forgotten, the tunnel is established, and no data gets through.
+### Protection against repetition
+Each ESP packet has a sequence number. The receiver keeps a window, often 64 packets: what has already arrived or is too old is discarded.
+
+This is why **QoS after encryption** can do damage: voice packets overtake large data packets, which then arrive “too old” and are thrown away. Sign: the counter *replay drops* increases as soon as the line is busy. Solution: larger window, or separate tunnels for each class.
+### Phase by phase
+| Observation | Phase | Look at |
+|---|---|---|
+| no answer at all to UDP 500 | before IKE | address, firewall, route |
+| `NO_PROPOSAL_CHOSEN` at the beginning | IKE_SA_INIT | algorithms, DH group |
+| `AUTHENTICATION_FAILED` | IKE_AUTH | key, certificate, identity |
+| `TS_UNACCEPTABLE` | child SA | networks on both sides |
+| up, counter *encrypted* rises, *decrypted* stays at 0 | data | ESP blocked, or no way back |
+| up, only large packets fail | data | MTU, MSS |
+
+The two counters are the most useful tool of all: they show in which direction nothing arrives.
+@example “The tunnel is green”
+A branch reports that nothing works. Headquarters answers: “The tunnel is green.” Both are right. At headquarters the counters say: encrypted 41,200, decrypted 0. At the branch: encrypted 38,900, decrypted 0. Both send, neither receives. Since the change of provider there is a small router in front of the branch gateway that permits UDP 500 and nothing else. IKE gets through, ESP does not. With UDP 4500 permitted, data flow within one minute.
+@check
+? IKE succeeds, but no data arrives on either side. What has the firewall in between probably forgotten?
++ ESP or UDP 4500
+- UDP 500 :: Then IKE would not succeed either.
+- TCP 443 :: IPsec does not use it.
+- ICMP :: Useful, but not needed for data.
+= Negotiation and data take different ways.
+? Why does a NAT router have difficulty with pure ESP?
++ ESP has no port numbers
+- ESP packets have no IP address :: The outer header has two.
+- ESP is encrypted, and NAT only accepts clear text :: The outer header is readable.
+- ESP always needs a second public address :: NAT-T solves it with one.
+= So it is packed into UDP.
+? When the line is busy, the counter “replay drops” increases. What is the probable cause?
++ QoS has changed the order of the packets
+- An attacker repeats packets whenever the line is busy :: Possible, but the connection with the load points elsewhere.
+- The pre-shared key has expired :: Then nothing would work at all.
+- The MSS is too small :: This only costs a little efficiency.
+= Late packets fall out of the window.
+? At A, “encrypted” rises and “decrypted” stays at 0. At B both rise. Where is the fault?
++ On the way from B to A
+- On the way from A to B :: B is decrypting, so the packets arrive.
+- In the negotiation of the keys :: Data would not flow at all.
+- In the network behind B :: B receives answers from there and encrypts them.
+= B sends, A receives nothing.
+@practice Calculate the tunnel | tunnel mtu=1500 size=1500
+Use the table of the tool.
+?input MTU 1500. Which MSS fits for IPsec behind NAT?
++ 1398
+= 1,438 bytes inside, minus 40 for IP and TCP. In practice you round down, for example to 1,360.
+?input A DSL line has an MTU of 1492. How large may a packet in the WireGuard tunnel be?
++ 1432
+= 1,492 − 60. The default of WireGuard is 1,420, so that it also fits with IPv6 outside.
+? A packet of 1,400 bytes inside, line 1500. Which tunnels can carry it?
++ All three
+- Only WireGuard :: Look at the column “Fits”.
+- Only IPsec without NAT :: 1,464 bytes fit as well.
+- None of them :: There are still more than 30 bytes left.
+= An MTU of 1,400 inside is therefore a popular safe value.
+
+== challenge | Challenge: a tunnel with four disagreements | 13
+@text
+Site A (203.0.113.1, network 10.1.0.0/24) and site B (198.51.100.1, network 10.2.0.0/24):
+
+| | Site A | Site B |
+|---|---|---|
+| IKE encryption | AES-256-GCM | AES-256-GCM |
+| IKE DH group | **20** | **14** |
+| Pre-shared key | `kV8…rT2` | `kV8…rT2 ` (space at the end) |
+| ESP | AES-256-GCM | AES-256-GCM |
+| PFS | group 20 | group 20 |
+| Local network | 10.1.0.0/24 | 10.2.0.0/24 |
+| Remote network | 10.2.0.0/24 | **10.1.0.0/16** |
+| NAT exemption | 10.1.0.0/24 → 10.2.0.0/24 | **missing** |
+
+The faults appear *one after another*, as each hides the next.
+@quiz
+?order In which order do you meet the faults?
++ NO_PROPOSAL_CHOSEN when negotiating IKE
++ AUTHENTICATION_FAILED
++ TS_UNACCEPTABLE
++ Tunnel is up, but replies from B do not arrive
+= IKE, identity, networks, traffic.
+? Which fault causes NO_PROPOSAL_CHOSEN?
++ Different DH groups
+- The space in the key :: This only shows during authentication.
+- The missing NAT exemption :: This only shows when data flow.
+- PFS :: It matches on both sides.
+= No common proposal.
+? Which DH group do you agree on?
++ 20
+- 14 :: It is the weaker of the two.
+- 2 :: Broken with today’s means.
+- None :: Without DH there is no common key.
+= Choose the stronger one if both support it.
+? How do you correct the remote network on site B?
++ 10.1.0.0/24
+- 10.2.0.0/16 :: This is B’s own side.
+- 0.0.0.0/0 :: Then all traffic would go into the tunnel.
+- 10.1.0.0/8 :: A says /24, so B has to say /24, too.
+= Exactly mirrored.
+? The tunnel is up. Packets from A arrive in network B, replies do not reach A. What happens to them?
++ B translates the source to its public address, so they do not match the tunnel
+- B encrypts them twice, so that A cannot read them with its key any more :: Each packet passes through the tunnel once.
+- They are too large for the line and are discarded on the way to A :: This would only affect large packets.
+- A rejects the key of B, since it only trusts its own side :: The tunnel is up, so both trust each other.
+= That is why the NAT exemption is missing there.
+? After the repair, small files work, large ones hang. What is still missing?
++ Limiting the MSS to about 1,360
+- A new pre-shared key on both sides :: The tunnel is up.
+- A stronger DH group :: It does not change the packet size.
+- A second tunnel for large files :: It would have the same limit.
+= The fifth, invisible difference: MTU.
+
+%% vpn-remote-access | Remote Access: TLS VPN and WireGuard | One device, somewhere in the world.
+== vpn/vpn-design | TLS VPN, WireGuard, sites and remote access | 13
 @goals
 - Compare the three technologies
 - Design site-to-site and remote access
@@ -1180,73 +1946,140 @@ The coffee machine supplier wants to read the counter readings. The company sets
 @check
 ? A colleague sits in a hotel that only permits TCP 443. Which VPN has the best chances?
 + A TLS VPN on port 443
-- WireGuard on UDP 51820
-- IPsec with ESP
-- GRE
+- WireGuard on UDP 51820 :: UDP is blocked there.
+- IPsec with ESP :: Neither UDP 500 nor ESP gets through.
+- GRE :: It is a protocol of its own, without ports.
 = It looks like ordinary web traffic.
 ?input How many tunnels does a full mesh between 8 sites need?
 + 28
 = 8 × 7 / 2.
 ? What is the disadvantage of split tunnelling?
 + The device is connected to the Internet, unfiltered, and the company network simultaneously
-- Video conferences become slower
-- It needs more bandwidth at the company
-- It does not support DNS
+- All video conferences have to take the detour through the company and become slower :: This is the disadvantage of the full tunnel.
+- The company needs considerably more bandwidth for all its employees :: It needs less.
+- Internal names can no longer be resolved by DNS under any circumstances :: They can, if the queries go through the tunnel.
 = Convenience versus control.
 
-== challenge | Challenge: a tunnel with four disagreements | 13
+== wireguard | WireGuard, line by line | 13
+@goals
+- Write and read a WireGuard configuration
+- Explain the two roles of AllowedIPs
+- Find faults although the other side remains silent
+@terms
+- Peer: partner, identified only by its public key
+- AllowedIPs: addresses that belong to a peer, for sending and for receiving
+- Roaming: changing the network without a new login
+@theory
+### Two sides, four keys
+::seq id=wireguard | First with a known key, then with an unknown one. Finally let the laptop change the network.
+
+Each side creates a key pair and gives **only the public key** to the other:
+
+```
+# Gateway                              # Laptop
+[Interface]                            [Interface]
+PrivateKey = <gateway, secret>         PrivateKey = <laptop, secret>
+Address    = 10.99.0.1/24              Address    = 10.99.0.2/32
+ListenPort = 51820                     DNS        = 10.1.0.53
+
+[Peer]                                 [Peer]
+PublicKey  = <laptop, public>          PublicKey  = <gateway, public>
+AllowedIPs = 10.99.0.2/32              AllowedIPs = 10.99.0.0/24, 10.1.0.0/16
+                                       Endpoint   = vpn.firm.test:51820
+                                       PersistentKeepalive = 25
+```
+
+There is no user name, no list of algorithms, no phase 1 and 2. This is why there is so little that can be set incorrectly.
+### AllowedIPs is two things at once
+- **When sending, a routing table**: “packets to 10.1.0.0/16 belong to this peer”.
+- **When receiving, a filter**: “only these sender addresses are accepted from this peer”.
+
+On the gateway, therefore, each laptop gets exactly **one address with /32**. If you write 10.99.0.0/24 for two laptops, the last entry wins, and the first laptop becomes silent.
+
+On the laptop, `0.0.0.0/0, ::/0` means full tunnel. If you forget `::/0`, IPv6 traffic bypasses the tunnel.
+### Silence is part of the design
+WireGuard does not answer to anything that it does not recognise. Good against scans, tiresome when troubleshooting. Look at `wg show`:
+
+| `wg show` says | Meaning |
+|---|---|
+| no “latest handshake” | wrong key, wrong endpoint, or UDP blocked |
+| handshake 40 s ago, received 0 B | the tunnel works, the way back behind the gateway is missing |
+| handshake 3 h ago | nobody has sent anything since: normal |
+
+Behind the gateway two things are often missing: IP forwarding, and a route in the company network back to 10.99.0.0/24.
+### What WireGuard leaves to you
+It only answers the question “which device?”. It does not know people, second factors, expiry dates or groups. For a few administrators or the link between two sites, this is enough. For 300 employees you need a product that adds login, MFA and distribution of keys, and a process: who removes the key if a laptop is lost, and how fast?
+@example Two laptops take turns
+Two technicians share a configuration file, “because it was quicker”. When one is travelling, everything works. When both are online, the connection jumps: the gateway remembers only *one* address per key, always that of whoever sent last. Both have a tunnel for a few seconds and then none. In the log there is no error, as from the point of view of the gateway one device is moving very quickly. One key per device, and the haunting is over.
+@check
+? On the gateway, two laptops are entered with AllowedIPs 10.99.0.0/24 each. What happens?
++ Only the one entered last receives answers
+- Both work, as the keys are different :: The gateway must decide to whom it sends a packet.
+- The gateway shares the packets evenly :: There is no such distribution.
+- Both lose their keys :: The keys are not affected.
+= An address can only belong to one peer. Use /32.
+? `wg show` lists no handshake at all. What can you rule out?
++ A missing route behind the gateway
+- A wrong public key :: This is precisely how it shows.
+- A blocked UDP port :: Then the handshake does not arrive.
+- A wrong address for the gateway :: Then the packets go elsewhere.
+= It only matters once the tunnel is up.
+? What is PersistentKeepalive = 25 good for?
++ The entry in the NAT router stays open
+- The keys are exchanged every 25 seconds :: They are renewed every two minutes, when there is traffic.
+- The tunnel ends after 25 minutes of silence :: It never ends.
+- At most 25 devices can log in :: There is no such limit.
+= Otherwise nobody could reach the laptop from the office after a minute of silence.
+? A laptop has been stolen. What do you do first?
++ Delete its key on the gateway
+- Change the port of the gateway :: The laptop’s owner would be locked out, and so would everyone else.
+- Wait for the key to expire :: WireGuard keys do not expire by themselves.
+- Change the password of the user :: Important too, but WireGuard does not ask for it.
+= One block in the configuration, effective immediately.
+
+== challenge | Challenge: three people without access | 12
 @text
-Site A (203.0.113.1, network 10.1.0.0/24) and site B (198.51.100.1, network 10.2.0.0/24):
+The WireGuard gateway of a planning office: company network 10.8.0.0/16, tunnel network 10.99.0.0/24. Three reports on the same morning:
 
-| | Site A | Site B |
-|---|---|---|
-| IKE encryption | AES-256-GCM | AES-256-GCM |
-| IKE DH group | **20** | **14** |
-| Pre-shared key | `kV8…rT2` | `kV8…rT2 ` (space at the end) |
-| ESP | AES-256-GCM | AES-256-GCM |
-| PFS | group 20 | group 20 |
-| Local network | 10.1.0.0/24 | 10.2.0.0/24 |
-| Remote network | 10.2.0.0/24 | **10.1.0.0/16** |
-| NAT exemption | 10.1.0.0/24 → 10.2.0.0/24 | **missing** |
+```
+# on the gateway: wg show
+peer: aX3…  (LENA)   endpoint: 198.51.100.20:41000  allowed ips: 10.99.0.11/32  latest handshake: 12 s ago   received 41 KiB, sent 0 B
+peer: kP7…  (OMAR)   endpoint: (none)               allowed ips: 10.99.0.12/32
+peer: vT2…  (MIA)    endpoint: 203.0.113.77:5100    allowed ips: 10.99.0.13/32  latest handshake: 31 s ago   received 9 MiB, sent 12 MiB
+```
 
-The faults appear *one after another*, as each hides the next.
+LENA was added yesterday; in the company network there is a route for 10.99.0.0/29 to the gateway. OMAR has a new laptop since today. MIA works at home with the network 10.8.0.0/24 and reaches everything except the file server 10.8.0.20.
 @quiz
-?order In which order do you meet the faults?
-+ NO_PROPOSAL_CHOSEN when negotiating IKE
-+ AUTHENTICATION_FAILED
-+ TS_UNACCEPTABLE
-+ Tunnel is up, but replies from B do not arrive
-= IKE, identity, networks, traffic.
-? Which fault causes NO_PROPOSAL_CHOSEN?
-+ Different DH groups
-- The space in the key
-- The missing NAT exemption
-- PFS
-= No common proposal.
-? Which DH group do you agree on?
-+ 20
-- 14, since it is the smaller one
-- 2
-- None
-= Choose the stronger one if both support it.
-? How do you correct the remote network on site B?
-+ 10.1.0.0/24
-- 10.2.0.0/16
-- 0.0.0.0/0
-- 10.1.0.0/8
-= Exactly mirrored.
-? The tunnel is up. Packets from A arrive in network B, replies do not reach A. What happens to them?
-+ B translates the source to its public address, so they do not match the tunnel
-- They are encrypted twice
-- They are too large
-- A rejects the key
-= That is why the NAT exemption is missing there.
-? After the repair, small files work, large ones hang. What is still missing?
-+ Limiting the MSS to about 1,360
-- A new key
-- Another DH group
-- A second tunnel
-= The fifth, invisible difference: MTU.
+? Why does LENA receive no answers?
++ 10.99.0.11 is outside 10.99.0.0/29
+- Her key is unknown to the gateway since yesterday :: Then there would be no handshake.
+- Her provider blocks UDP :: 41 KiB have arrived.
+- Her AllowedIPs are wrong :: The gateway accepts her packets.
+= /29 ends at .7. The route has to cover the whole tunnel network.
+? What has been forgotten for OMAR?
++ The public key of the new laptop
+- An IP address in the tunnel network :: It is in the list.
+- The permission to ping the gateway :: WireGuard does not need it.
+- A restart of the gateway :: The configuration applies immediately.
+= A new device has a new key. The old entry can be removed.
+? Why does MIA reach everything except 10.8.0.20?
++ This address is in her home network for her PC
+- The file server blocks all VPN users :: The others would have complained.
+- Her tunnel is too slow for files :: 12 MiB have got through.
+- Her key is only valid for some addresses :: The gateway lets her send to every destination.
+= 10.8.0.0/24 is more specific than 10.8.0.0/16, so the packet stays at home.
+? What solves MIA’s problem permanently?
++ Another address range at home
+- A second VPN inside the first one :: The address remains ambiguous.
+- A longer key for her laptop :: It has nothing to do with the address.
+- A shorter keepalive interval :: The tunnel is up.
+= Companies should avoid ranges that are common at home. A route for 10.8.0.20/32 into the tunnel helps in the short term.
+? OMAR sends you his configuration file with the line PrivateKey by mail, “so that it is quicker”. What do you do?
++ Have him create a new pair and only send the public key
+- Enter the key quickly and then delete the mail :: It is still in his mailbox, on the servers and in the backups.
+- Enter the private key on the gateway :: Only the public key belongs there.
+- Forward it to all technicians as a template :: Then all would have the same key.
+= A private key that has been sent is no longer private.
 
 %% network-access-control | Network Access Control | Who may connect?
 == wired-dot1x | 802.1X in wired networks | 12
@@ -1751,181 +2584,6 @@ logging buffered 4096
 - Buy another brand
 - Write a longer list
 = Prevention instead of repair.
-
-%% cryptography-for-networks | Cryptography for Network Engineers | Enough to choose correctly.
-== building-blocks | Ciphers, hashes, signatures | 13
-@goals
-- Assign the right tool to each goal
-- Explain symmetric and asymmetric procedures
-- Name current and outdated methods
-@terms
-- Symmetric: the same key for encrypting and decrypting
-- Asymmetric: key pair, public and private
-- Hash: fingerprint of fixed length, not reversible
-- AEAD: encryption with integrated integrity check
-- Diffie–Hellman: agreeing on a key in public
-@theory
-### Four tools
-| Goal | Tool | Today | No longer |
-|---|---|---|---|
-| Nobody reads along | symmetric cipher | **AES-GCM**, ChaCha20-Poly1305 | DES, 3DES, RC4 |
-| Nothing was changed | hash / MAC | **SHA-256**, SHA-384, HMAC | MD5, SHA-1 |
-| Agree on a key | (EC)DH | **X25519**, P-256, groups 19–21 | groups 1, 2, 5 |
-| Proof of origin | signature | **ECDSA**, Ed25519, RSA ≥ 2048 | RSA 1024 |
-### Why two kinds of encryption?
-**Symmetric** is fast (gigabytes per second), but how do you get the key to the other side? **Asymmetric** solves this, but is a thousand times slower. So all practical protocols (TLS, IPsec, SSH) combine:
-
-1. Asymmetric: prove identity and agree on a common key.
-2. Symmetric: encrypt all data with it.
-### Diffie–Hellman with paint
-Both mix a public colour with their *secret* colour and exchange the mixtures. Each adds their secret colour to the mixture received: both have the *same* result. A listener has only the mixtures and cannot separate them.
-
-With **ephemeral** keys (DHE, ECDHE: new for each connection), recordings remain unreadable even if the server key is stolen later: *forward secrecy*.
-
-But DH alone does not say *with whom* you are talking. That is why a signature is added.
-### Hash and password
-A hash is not encryption: there is no way back. For passwords, fast hashes are *bad* (billions of attempts per second); there, deliberately slow ones are used (Argon2, bcrypt).
-### Quantum computers
-Could break RSA and ECDH, hardly AES-256. Since data recorded today could be decrypted later, TLS already uses **hybrid** key exchange (X25519 + ML-KEM). For you: keep software up to date and avoid fixed algorithms in devices with a service life of 20 years.
-@example Base64 is not encryption
-In a configuration, a supplier writes: “Password stored encrypted: `U3VtbWVyMjAyNQ==`”. A copy into any decoder produces `Summer2025`. Base64 is a *notation*, without a key, for everyone. Even “type 7” on routers is only a disguise. The test question is: *Which key is needed to undo it, and who has it?* If the answer is “none”, it is not encryption.
-@check
-?match Assign the tool.
-+ Protect data from reading -> AES-GCM
-+ Prove that a file is unchanged -> SHA-256
-+ Agree on a key in public -> X25519
-+ Prove who sent something -> Ed25519 signature
-= Every goal has its tool.
-? Why does TLS not encrypt all data asymmetrically?
-+ It would be far too slow
-- It is insecure
-- It is prohibited
-- The keys are too short
-= Asymmetric only for the start.
-? What does forward secrecy achieve?
-+ A key stolen later does not open old recordings
-- Messages arrive faster
-- The receiver is anonymous
-- Certificates do not expire
-= By ephemeral keys.
-
-== certificates-tls | Certificates, PKI and TLS settings | 14
-@goals
-- Follow a certificate chain and find the broken link
-- Assess a scan report
-- Organise renewals
-@terms
-- CA: Certificate Authority, confirms names
-- Chain: server certificate → intermediate → root
-- SAN: list of names for which it applies
-- Revocation: declaring invalid before expiry (CRL, OCSP)
-- Cipher suite: combination of algorithms
-@theory
-### A chain of signatures
-::seq id=tls | Try a certificate for another name and an expired one.
-
-```
-Root CA                 in the operating system / browser (self-signed)
- └ signs Intermediate CA         supplied by the SERVER
-     └ signs www.firm.test       supplied by the SERVER
-```
-
-The browser checks:
-
-1. Is the **name** in the SAN list?
-2. Is **today** between “not before” and “not after”?
-3. Does each **signature** match, up to a trusted root?
-4. **Revoked**?
-5. Does the server prove possession of the **private key**?
-### Typical faults
-| Message | Cause |
-|---|---|
-| `NAME_MISMATCH` | wrong site, missing name, access by IP |
-| `EXPIRED` / `NOT YET VALID` | renewal failed, or the *client’s* clock |
-| `UNKNOWN ISSUER` | internal CA not distributed, or **intermediate missing** |
-| `SELF SIGNED` | device with factory certificate |
-| works in the browser, not in programs | missing intermediate: browsers fetch it themselves, programs do not |
-
-The last case is so common that you should memorise it. Test: `openssl s_client -connect host:443 -servername host` → `verify error:num=20/21`.
-### Choosing settings
-- **TLS 1.3** and **1.2** on. 1.0 and 1.1, SSL off.
-- For 1.2 only ECDHE with AES-GCM or ChaCha20.
-- *HSTS*: “only ever with HTTPS”.
-- Before switching off old versions: check in the log *who* still uses them. An old payment terminal?
-### Validity periods
-Public certificates are becoming ever shorter: since March 2026 at most 200 days, from 2027 on 100, from 2029 on 47. Manual renewal is therefore finished. **ACME** (e.g. Let’s Encrypt) automates it. Internally: your own CA with automatic distribution. And always: **monitoring** that queries the certificate over the network and warns 14 days in advance.
-@example One certificate, 900 tills
-On a Saturday morning, all tills of a chain refuse card payments. The certificate of an internal interface expired at midnight. The colleague who used to renew it by calendar entry has been retired since August. Damage: a six-figure sum. The new process: automatic renewal, monitoring from outside, and a list of all certificates found by a *scan*, not by asking around. It contained 60 that nobody had known about.
-@check
-? The website works in the browser, but a program reports “unable to get local issuer certificate”. What is missing?
-+ The intermediate certificate on the server
-- The root certificate on the server
-- An A record
-- A cookie
-= Browsers often help themselves, programs do not.
-? A certificate has www.firm.test in the SAN. You open https://10.0.0.5. What happens?
-+ Name error, as the address is not on the list
-- It works without a warning
-- The certificate expires
-- TLS is switched off
-= The name in the address line is compared.
-? What must you clarify before switching off TLS 1.0?
-+ Which clients still use it
-- The colour of the padlock
-- The length of the root key
-- The TTL
-= Otherwise old devices fail unexpectedly.
-
-== challenge | Challenge: four certificate faults | 13
-@text
-Output for four servers (today: 2026-05-04):
-
-```
-A  intranet.firm.test    subject: intranet.firm.test    issuer: Firm Internal CA
-   SAN: intranet.firm.test    valid 2026-01-10 … 2027-01-10
-   Company PCs: OK. A service provider’s notebook: UNKNOWN ISSUER
-
-B  shop.firm.test        subject: shop.firm.test        issuer: Public CA R5
-   chain sent: 1 certificate
-   Browser: OK. Payment provider’s system: “unable to verify the first certificate”
-
-C  mail.firm.test        subject: firm.test             SAN: firm.test, www.firm.test
-   valid 2026-04-01 … 2026-06-30       Mail programs: NAME_MISMATCH
-
-D  portal.firm.test      subject: portal.firm.test      SAN: portal.firm.test
-   valid 2026-02-01 … 2026-05-02       “renewed on 2026-04-20, file on the server: valid until 2026-07-19”
-```
-@quiz
-?match What is the cause?
-+ A -> The internal CA is unknown to foreign devices
-+ B -> The server does not send the intermediate certificate
-+ C -> The name used is not in the SAN list
-+ D -> The service has not reloaded the renewed certificate
-= Four messages, four different links of the chain.
-? How do you solve A for the service provider?
-+ Access through a managed device or publish the service with a public certificate
-- Tell them to ignore the warning
-- Send them the private key of the CA
-- Switch to HTTP
-= Never get people used to warnings.
-? What do you change for B?
-+ Configure the complete chain (server + intermediate)
-- Buy a new certificate
-- Install the root on the server
-- Extend the validity
-= The certificate itself is fine.
-? What do you do for C?
-+ Issue a certificate that contains mail.firm.test
-- Rename the mail server in the hosts file
-- Set the clock back
-- Use a longer key
-= Or a wildcard *.firm.test.
-? How do you prevent D in future?
-+ Reload automatically after renewal and check over the network
-- Renew earlier
-- Longer validity periods
-- A calendar entry
-= Check what is delivered, not what lies on the hard disk.
 
 %% incident-response | Responding to Incidents | When it has happened.
 == phases | Phases and roles | 12

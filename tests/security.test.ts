@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { flood, portScan, scanAlarm, synFlood } from '../shared/security.ts'
+import { bitsApart, certChecks, dh, espSize, flood, innerMtu, nameFits, portScan, scanAlarm, spread, synFlood, wgSize, ZONE_PLANS } from '../shared/security.ts'
 
 const states = (...a: Parameters<typeof portScan>) => portScan(...a).map((r) => r.state[0]).join('')
 describe('port scan', () => {
@@ -23,4 +23,21 @@ describe('overload', () => {
     const s = { rate: 5000, timeout: 60, table: 65536, cookies: false }
     expect(synFlood(s)).toMatchObject({ entries: 65536, full: true }); expect(synFlood(s).after).toBeCloseTo(13.1, 1); expect(synFlood({ ...s, rate: 1000 })).toMatchObject({ entries: 60000, full: false }); expect(synFlood({ ...s, timeout: 10 }).entries).toBe(50000); expect(synFlood({ ...s, cookies: true })).toMatchObject({ entries: 0, full: false })
   })
+})
+describe('zones', () => {
+  const r = (p: string, from: Parameters<typeof spread>[1]) => [...spread(ZONE_PLANS[p].open, from)].map(([z, x]) => `${z}${x.steps}`).join(' ')
+  it('shows how far an intruder gets', () => {
+    expect(r('plan', 'Users')).toBe('Users0 DMZ1 Servers1'); expect(r('push', 'Users')).toBe('Users0 DMZ1 Servers1 Backup2'); expect(r('flat', 'Users')).toBe('Users0 DMZ1 Servers1 Backup1 Admin1'); expect(r('plan', 'DMZ')).toBe('DMZ0 Servers1'); expect(r('plan', 'Admin')).toBe('Admin0 DMZ1 Servers1 Users1 Backup1')
+  })
+})
+describe('certificates', () => {
+  const ok = { host: 'www.firm.test', sans: ['firm.test', 'www.firm.test'], daysLeft: 60, clock: 0, sent: true, rootKnown: true, program: false }, m = (p: Partial<typeof ok>) => certChecks({ ...ok, ...p }).message
+  it('a star stands for one label', () => { expect(['www.firm.test', 'firm.test', 'a.b.firm.test'].map((h) => nameFits('*.firm.test', h))).toEqual([true, false, false]); expect(nameFits('*.test', 'firm.test')).toBe(false) })
+  it('gives the message of the first failed check', () => {
+    expect([m({}), m({ sent: false }), m({ sent: false, program: true }), m({ rootKnown: false }), m({ daysLeft: -2 }), m({ clock: -365 }), m({ host: 'mail.firm.test' })]).toEqual(['OK', 'OK', 'UNKNOWN ISSUER', 'UNKNOWN ISSUER', 'EXPIRED', 'NOT YET VALID', 'NAME_MISMATCH'])
+  })
+})
+describe('keys and tunnels', () => {
+  it('both sides calculate the same number', () => { expect(dh(6, 15)).toEqual({ A: 8, B: 19, atA: 2, atB: 2 }); for (let a = 1; a < 23; a++) for (let b = 1; b < 23; b++) expect(dh(a, b).atA).toBe(dh(a, b).atB) })
+  it('counts bits and bytes', () => { expect(bitsApart(new Uint8Array([255, 1]), new Uint8Array([0, 3]))).toBe(9); expect([espSize(1500, false), espSize(1500, true), wgSize(1500)]).toEqual([1556, 1564, 1564]); expect([innerMtu('esp', 1500), innerMtu('espnat', 1500), innerMtu('wg', 1500)]).toEqual([1446, 1438, 1440]); expect([innerMtu('espnat', 1492), innerMtu('wg', 1492), espSize(1400, true)]).toEqual([1430, 1432, 1464]) })
 })
