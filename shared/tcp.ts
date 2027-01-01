@@ -27,3 +27,28 @@ export function rto(samples: number[], min = 1000) {
   let srtt = 0, rttvar = 0
   return samples.map((r, i) => { if (!i) { srtt = r; rttvar = r / 2 } else { rttvar = 0.75 * rttvar + 0.25 * Math.abs(srtt - r); srtt = 0.875 * srtt + 0.125 * r } return { rtt: r, srtt, rttvar, rto: Math.max(min, srtt + 4 * rttvar) } })
 }
+
+/** Teaching model of the receive window: one sender, one line, one receive buffer, and a program that empties it. */
+export interface SlidingInput { line: number; rtt: number; buffer: number; read: number; pause: boolean } // Mbit/s, ms, bytes, Mbit/s; `pause`: the program stops reading for a while
+/** Positions in the stream of bytes at the receiver (`read`, `arrived`) and at the sender (`acked`, `sent`, `edge`: last byte it may send). */
+export interface SlidingPoint { t: number; read: number; arrived: number; acked: number; sent: number; edge: number; window: number }
+export interface SlidingResult { points: SlidingPoint[]; rate: number; zero: number; limit: 'line' | 'window' | 'program' }
+const PER_RTT = 40, ROUNDS = 20
+export function sliding({ line, rtt, buffer, read, pause }: SlidingInput): SlidingResult {
+  const dt = rtt / 1000 / PER_RTT, half = PER_RTT / 2, n = ROUNDS * PER_RTT, perTick = (mbit: number) => (mbit * 1e6 * dt) / 8, points: SlidingPoint[] = [], told: number[] = []
+  let got = 0, arrived = 0, sent = 0, edge = buffer, closed = false, zero = 0
+  for (let i = 0; i <= n; i++) {
+    const stop = pause && i >= n * 0.3 && i < n * 0.6
+    arrived = points[i - half]?.sent ?? 0
+    if (!stop) got = Math.min(arrived, got + perTick(read))
+    const free = buffer - (arrived - got)
+    // Once the window is shut, the receiver waits for a worthwhile amount of room before it reports any (RFC 9293, 3.8.6.2.2).
+    if (closed ? free >= buffer / 2 : free >= MSS) { closed = false; edge = Math.max(edge, got + buffer) } else if (!closed) { closed = true; zero++ }
+    told.push(edge)
+    const known = told[i - half] ?? buffer
+    sent = Math.max(sent, Math.min(known, sent + perTick(line)))
+    points.push({ t: i * dt, read: got, arrived, acked: points[i - half]?.arrived ?? 0, sent, edge: known, window: closed ? 0 : edge - arrived })
+  }
+  const a = points[n / 4 * 1], b = points[n], rate = ((b.arrived - a.arrived) * 8) / (b.t - a.t) / 1e6, most = (buffer * 8) / (rtt / 1000) / 1e6
+  return { points, rate, zero, limit: pause || read < Math.min(line, most) ? 'program' : most < line ? 'window' : 'line' }
+}

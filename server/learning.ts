@@ -1,6 +1,7 @@
 /** Connects content, the progression engine, grading and the database. No lesson is ever mentioned by name here. */
 import type { Course, FieldLab, Stage, Step } from '../content/load.ts'
 import { LABS } from '../content/labs.ts'
+import { earlierOrders } from '../content/earlier-orders.ts'
 import { EXAM_DRAW } from '../content/policy.ts'
 import type { FieldLink, FieldView, HistoryRow, PathView, StageLink, StageView, StepView, SubmitResult, SubView } from '../shared/api.ts'
 import { gradeLab, publicLab, type LabSubmission } from '../shared/labs.ts'
@@ -12,20 +13,35 @@ import type { Db } from './db.ts'
 export interface Learner { id: string; openAll?: boolean }
 export class ApiError extends Error { constructor(public status: number, public code: string, message: string) { super(message) } }
 
+const unlocked = (stages: Map<string, StageState>) => [...stages.values()].filter((s) => s.state !== 'locked')
+
 export class Learning {
   constructor(private db: Db, private course: Course) {}
 
   private async passes(user: string) { return new Set((await this.db.q<{ step_id: string }>('SELECT step_id FROM step_passes WHERE user_id = $1', [user])).map((r) => r.step_id)) }
-  private async progress(user: Learner) { return deriveProgress(this.course.stages, await this.passes(user.id), user.openAll) }
+  private async opened(user: string) { return new Map((await this.db.q<{ stage_id: string; done: boolean }>('SELECT stage_id, done FROM stage_opens WHERE user_id = $1', [user])).map((r) => [r.stage_id, r.done])) }
+  private async progress(user: Learner) { const [passed, opened] = await Promise.all([this.passes(user.id), this.opened(user.id)]); return deriveProgress(this.course.stages, passed, user.openAll, opened) }
+  /** Notes stages that are open or completed now, so that they stay so when the course changes. */
+  private async remember(db: Db, user: string, open: string[], done: string[]) { await db.q('INSERT INTO stage_opens(user_id, stage_id, done) SELECT $1, x, x = ANY($3::text[]) FROM unnest($2::text[]) AS x ON CONFLICT (user_id, stage_id) DO UPDATE SET done = true WHERE excluded.done AND NOT stage_opens.done', [user, [...new Set([...open, ...done])], done]) }
+  /** Once per learner, at start-up: fills the record for everyone who made progress before it existed. */
+  async rememberEarlier() {
+    const rows = await this.db.q<{ user_id: string; steps: string[] }>('SELECT user_id, array_agg(step_id) AS steps FROM step_passes p WHERE NOT EXISTS (SELECT 1 FROM stage_opens o WHERE o.user_id = p.user_id) GROUP BY user_id')
+    const orders = [this.course.stages, ...earlierOrders(this.course.stages)]
+    for (const r of rows) {
+      const passed = new Set(r.steps), all = orders.flatMap((o) => unlocked(deriveProgress(o, passed).stages)).filter((s) => this.course.byStage.has(s.id))
+      await this.remember(this.db, r.user_id, all.map((s) => s.id), all.filter((s) => s.state === 'done').map((s) => s.id))
+    }
+    return rows.length
+  }
   /** Number of completed stages and passed final assessments for a set of passed steps. */
-  summary(steps: string[]) { const p = deriveProgress(this.course.stages, new Set(steps)); return { completed: p.completed, field: steps.filter((s) => this.course.fields.has(s.split('#')[0])).length, exams: this.course.modules.filter((m) => m.exam && p.stages.get(m.exam.id)!.state === 'done').length } }
+  summary(steps: string[], finished: string[] = []) { const p = deriveProgress(this.course.stages, new Set(steps), false, new Map(finished.map((id) => [id, true]))); return { completed: p.completed, field: steps.filter((s) => this.course.fields.has(s.split('#')[0])).length, exams: this.course.modules.filter((m) => m.exam && p.stages.get(m.exam.id)!.state === 'done').length } }
   private link(s: Stage, st: Map<string, StageState>): StageLink { return { id: s.id, title: s.title, kind: s.kind, state: st.get(s.id)!.state, minutes: s.minutes, ...(s.steps.some((x) => x.kind === 'lab') ? { lab: true } : {}) } }
 
   private fieldLink(f: FieldLab, passed: Set<string>): FieldLink { return { id: f.id, title: f.title, minutes: f.minutes, tools: f.tools, capture: f.capture, done: passed.has(f.step.id) } }
   private fieldsOf(module: string, passed: Set<string>) { return [...this.course.fields.values()].filter((f) => f.module === module).map((f) => this.fieldLink(f, passed)) }
 
   async path(user: Learner): Promise<PathView> {
-    const passed = await this.passes(user.id), p = deriveProgress(this.course.stages, passed, user.openAll)
+    const [passed, opened] = await Promise.all([this.passes(user.id), this.opened(user.id)]), p = deriveProgress(this.course.stages, passed, user.openAll, opened)
     let open = true
     const modules = this.course.modules.map((m) => {
       const subs = m.subs.map((s): SubView => { const stages = s.stages.map((x) => this.link(x, p.stages)); return { id: s.id, title: s.title, summary: s.summary, stages, outline: s.outline, state: m.ready ? rollUp(stages.map((x) => x.state)) : 'locked' } })
@@ -86,7 +102,11 @@ export class Learning {
   private async record(user: Learner, stage: { id: string }, step: Step, score: number, total: number, passed: boolean, submission: unknown): Promise<Pick<SubmitResult, 'stageDone' | 'next'>> {
     await this.db.tx(async (t) => {
       if (step.kind !== 'theory') await t.q('INSERT INTO attempts(user_id, step_id, stage_id, kind, score, total, passed, submission) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)', [user.id, step.id, stage.id, step.kind, score, total, passed, JSON.stringify(submission)])
-      if (passed) await t.q('INSERT INTO step_passes(user_id, step_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [user.id, step.id])
+      if (!passed) return
+      await t.q('INSERT INTO step_passes(user_id, step_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [user.id, step.id])
+      const have = (await t.q<{ step_id: string }>('SELECT step_id FROM step_passes WHERE user_id = $1', [user.id])).map((r) => r.step_id)
+      const st = unlocked(deriveProgress(this.course.stages, new Set(have)).stages)
+      await this.remember(t, user.id, st.filter((s) => s.state !== 'done').map((s) => s.id), st.filter((s) => s.id === stage.id && s.state === 'done').map((s) => s.id))
     })
     const p = await this.progress(user), at = this.course.stages.findIndex((x) => x.id === stage.id), nx = this.course.stages[at + 1], done = p.stages.get(stage.id)?.state === 'done'
     return { stageDone: done, next: done && nx ? { id: nx.id, title: nx.title } : undefined }

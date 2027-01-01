@@ -51,7 +51,7 @@ const norm = (s: string) => {
   const bin = t.replace(/[ .]/g, '')
   if (/^[01]{4,}$/.test(bin)) return bin
   if (/^([0-9a-f]{2}[:-]){5}[0-9a-f]{2}$/.test(t)) return t.replaceAll('-', ':')
-  return t.replace(/^0x/, '').replace(/(\d),(?=\d{3}\b)/g, '$1').replace(/^\/(\d+)$/, '$1')
+  return t.replace(/^0x/, '').replace(/(\d),(?=\d{3}\b)/g, '$1').replace(/(\d),(\d{1,2})$/, '$1.$2').replace(/^\/(\d+)$/, '$1')
 }
 
 export function grade(q: Question, answer: Answer | undefined): QuestionResult {

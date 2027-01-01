@@ -71,7 +71,8 @@ export function parseQuestions(lines: string[], scope: string): Question[] {
 
 function parseStage(moduleId: string, sub: string, head: string, body: string[]): Stage {
   const [slug, title, min] = head.split('|').map((x) => x.trim())
-  const id = `${moduleId}/${sub}/${slug}`, isChallenge = slug === 'challenge'
+  // A lesson that has moved to another submodule is written with its first one, `old-submodule/slug`, so that its id never changes.
+  const id = slug.includes('/') ? `${moduleId}/${slug}` : `${moduleId}/${sub}/${slug}`, isChallenge = slug === 'challenge'
   const stage: Stage = { id, kind: isChallenge ? 'challenge' : 'lesson', title, minutes: +min || 10, module: moduleId, sub, steps: [] }
   const blocks: { tag: string; arg: string; lines: string[] }[] = []
   for (const l of body) {

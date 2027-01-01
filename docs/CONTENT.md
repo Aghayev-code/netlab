@@ -33,6 +33,15 @@ A module becomes playable when `content/modules/<module-id>.md` exists; until th
 
 Each submodule needs at least two lessons and ends with a challenge (a quiz or a `@lab`). A lesson needs goals, terms, two theory sections and a check. Text supports paragraphs, lists, tables, code blocks, `**bold**`, `*italic*` and `` `code` ``.
 
+**Moving a lesson to another submodule:** keep its old address by writing the slug with its first submodule, for example
+`== tcp-connection/three-way-handshake | …` inside `%% tcp-segment`. Ids are what learners’ results hang on; never rename them.
+Learners keep what they have: a lesson that was open stays open, a completed one stays completed even when it gets a new exercise
+(`stage_opens`).
+
+**Questions:** the rules of `tests/quality.test.ts` apply to every module listed there. The right answer may be the longest one in at most 35 % of
+the single-answer questions, always choosing the longest must not pass more than two checks, and at least 60 % of the wrong answers
+say why they are wrong. Azerbaijani uses one word for one thing; the same file holds the list.
+
 ## Questions
 
     ? Prompt                        one + for single choice, several for multiple choice
@@ -59,6 +68,7 @@ Each submodule needs at least two lessons and ends with a challenge (a quiz or a
 | `zone` | `id` = clean, broken, empty; `name`, `type` |
 | `rules` | `id` = clean, shadow, grown; `compare=1`, `proto`, `src`, `dst`, `port` |
 | `cwnd` | `line` (Mbit/s), `rtt` (ms), `buffer` = 10, 50, 100, 300 (percent of what fits into the line), `algo` = reno, cubic, `event` = none, loss, timeout |
+| `sliding` | `line` (Mbit/s), `rtt` (ms), `buffer` = 16, 64, 256, 1024, 4096 (KB), `read` (Mbit/s) |
 | `bytes` | `id` = syn, query, error, reset; `names=off` hides the meanings for reading exercises |
 | `flowtable` | none |
 | `qos` | `line`, `load=voice,video,web,backup`, `buffer`, `mode` = fifo, priority, llq |

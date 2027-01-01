@@ -1,13 +1,17 @@
-import { Fragment, memo, type ReactNode } from 'react'
+import { createElement, Fragment, memo, type ReactNode } from 'react'
 import type { Fig } from '../../../shared/api.ts'
 import { Figure } from '../figures/index.tsx'
 
+/**
+ * Course texts arrive in the learner’s language. They are built with createElement, which, unlike JSX here (i18n/jsx-runtime),
+ * looks nothing up in the interface dictionary: a protocol message called “Request” must not become the button text of that name.
+ */
 export function Inline({ text }: { text: string }) {
   const out: ReactNode[] = [], re = /`([^`]+)`|\*\*([^*]+)\*\*|\*([^*\s][^*]*)\*/g
   let last = 0, m: RegExpExecArray | null
-  while ((m = re.exec(text))) { if (m.index > last) out.push(text.slice(last, m.index)); out.push(m[1] ? <code key={m.index}>{m[1]}</code> : m[2] ? <strong key={m.index}><Inline text={m[2]} /></strong> : <em key={m.index}>{m[3]}</em>); last = re.lastIndex }
+  while ((m = re.exec(text))) { if (m.index > last) out.push(text.slice(last, m.index)); out.push(m[1] ? <code key={m.index}>{m[1]}</code> : m[2] ? <strong key={m.index}><Inline text={m[2]} /></strong> : createElement('em', { key: m.index }, m[3])); last = re.lastIndex }
   out.push(text.slice(last))
-  return <>{out.map((x, i) => <Fragment key={i}>{x}</Fragment>)}</>
+  return createElement(Fragment, null, ...out.map((x, i) => createElement(Fragment, { key: i }, x)))
 }
 const cells = (l: string) => l.replace(/^\||\|$/g, '').split('|').map((c) => c.trim())
 /** The small Markdown subset documented in docs/CONTENT.md. Output is React elements, never raw HTML. */

@@ -9,6 +9,7 @@ import { useWorkspace, Workspace } from '../sim/Workspace.tsx'
 import { Back, Failure, InEnglish, PlainNote, Loading, useApi, useTitle } from '../ui/common.tsx'
 import { TryBox } from '../ui/TryBox.tsx'
 import { Inline, Markdown } from '../ui/Markdown.tsx'
+import { tr } from '../i18n/index.ts'
 import { QuestionSet } from '../ui/Questions.tsx'
 import { StateIcon } from './Path.tsx'
 import { SimNote } from './Tools.tsx'
@@ -58,7 +59,7 @@ function Theory({ step, next, onDone }: { step: StepView; next?: StepView; onDon
     <article ref={root} className="theory">
       <section className="goals"><h2>After this lesson you can</h2><ul>{step.goals!.map((g) => <li key={g}><Inline text={g} /></li>)}</ul></section>
       {secs.map((s) => { const ex = s.title.startsWith('In practice'); return <section key={s.id} id={s.id} className={ex ? 'example' : ''}><h2><Inline text={s.title} /></h2><Markdown src={s.body} />{s.plain && <PlainNote p={s.plain} />}{s.tries?.map((t) => <TryBox key={t.title} t={t} />)}<i data-end={s.id} /></section> })}
-      <section className="terms"><h2>Key terms</h2><dl>{step.terms!.map(([t, x]) => <div key={t}><dt>{t}</dt><dd><Inline text={x} /></dd></div>)}</dl></section>
+      <section className="terms"><h2>Key terms</h2><dl>{step.terms!.map(([t, x]) => <div key={t}><dt translate="no">{t}</dt><dd><Inline text={x} /></dd></div>)}</dl></section>
       <div className="submit"><button className="btn primary big" disabled={busy || missing.length > 0} onClick={go}>{next ? `Continue: ${next.title}` : 'Finish'} <ArrowRight /></button>
         {missing.length > 0 && <p className="muted">Not read yet: {missing.map((m, i) => <span key={m.id}>{i > 0 && ', '}<a href={`#${m.id}`} onClick={(e) => { e.preventDefault(); document.getElementById(m.id)?.scrollIntoView() }}>{m.title.replace(/[`*]/g, '')}</a></span>)}</p>}{err && <p className="err" role="alert">{err}</p>}</div>
     </article>
@@ -72,10 +73,10 @@ function Lab({ step, lab, onDone, footer }: { step: StepView; lab: PublicLab; on
   const tasks = (
     <div className="tasks">
       <ol>{lab.tasks.map((t) => { const r = res?.lab?.find((x) => x.id === t.id); return (
-        <li key={t.id} className={r ? (r.ok ? 'ok' : 'bad') : ''}><p><Inline text={t.text} /></p>
+        <li key={t.id} className={r ? (r.ok ? 'ok' : 'bad') : ''}><p><Inline text={tr(t.text) ?? t.text} /></p>
           {t.options && <div className="opts">{t.options.map((o) => <label key={o} className={ws.answers[t.id] === o ? 'on' : ''}><input type="radio" name={t.id} checked={ws.answers[t.id] === o} onChange={() => update((w) => ({ ...w, answers: { ...w.answers, [t.id]: o } }))} /><span>{o}</span></label>)}</div>}
           {r && <p className="task-result">{r.ok ? 'Done. ' : 'Open. '}{r.message}</p>}
-          {t.hint && !r?.ok && <details><summary>Hint</summary><p><Inline text={t.hint} /></p></details>}</li>) })}</ol>
+          {t.hint && !r?.ok && <details><summary>Hint</summary><p><Inline text={tr(t.hint) ?? t.hint} /></p></details>}</li>) })}</ol>
       <button className="btn primary" disabled={busy} onClick={check}>{busy ? 'Testing your network …' : 'Check my network'}</button>
       {res && !res.passed && <p className="warn small" role="status">{res.score} of {res.total} tasks complete.</p>}{err && <p className="err" role="alert">{err}</p>}
     </div>

@@ -125,11 +125,11 @@ export async function buildApp({ db, course, translations = {}, webDir, secure, 
   })
 
   // ---- administration
-  type Row = { id: string; name: string; email: string; created_at: string | Date; last: string | Date; attempts: number; steps: string[] | null }
-  const listed = (r: Row): AdminUser => ({ id: r.id, name: r.name, email: r.email, createdAt: new Date(r.created_at).toISOString(), lastActive: new Date(r.last).toISOString(), attempts: r.attempts, admin: isAdmin(r.email), ...base.summary(r.steps ?? []) })
+  type Row = { id: string; name: string; email: string; created_at: string | Date; last: string | Date; attempts: number; steps: string[] | null; finished: string[] | null }
+  const listed = (r: Row): AdminUser => ({ id: r.id, name: r.name, email: r.email, createdAt: new Date(r.created_at).toISOString(), lastActive: new Date(r.last).toISOString(), attempts: r.attempts, admin: isAdmin(r.email), ...base.summary(r.steps ?? [], r.finished ?? []) })
   const USERS = `SELECT u.id, u.name, u.email, u.created_at,
       greatest(u.created_at, (SELECT max(created_at) FROM sessions WHERE user_id = u.id), (SELECT max(created_at) FROM attempts WHERE user_id = u.id), (SELECT max(passed_at) FROM step_passes WHERE user_id = u.id)) AS last,
-      (SELECT count(*)::int FROM attempts WHERE user_id = u.id) AS attempts, (SELECT array_agg(step_id) FROM step_passes WHERE user_id = u.id) AS steps FROM users u`
+      (SELECT count(*)::int FROM attempts WHERE user_id = u.id) AS attempts, (SELECT array_agg(step_id) FROM step_passes WHERE user_id = u.id) AS steps, (SELECT array_agg(stage_id) FROM stage_opens WHERE user_id = u.id AND done) AS finished FROM users u`
   const UserId = z.strictObject({ id: z.uuid() })
   app.get('/api/admin/users', async (req): Promise<AdminUsers> => {
     await admin(req)

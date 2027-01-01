@@ -206,12 +206,12 @@ Actions: **keep** = structure stays, wording and examples are reviewed; **expand
 | 4.4 | Local or Remote: The Host’s Decision (`addressing-decision`) | keep | 2 |  |
 | 4.5 | ICMP: The Network Reports Back (`icmp`) | keep | 2 |  |
 | 4.6 | UDP, Ports and Sockets (`udp-ports`) | move | 2 | Before TCP: ports and the 5-tuple are needed to understand a connection |
-| 4.7 | TCP segment (`tcp-segment`) | new | 2 | The TCP header field by field; options agreed in the handshake (MSS, window scale, SACK, timestamps) |
-| 4.8 | TCP: Opening and Closing (`tcp-connection`) | expand | 3 | New lesson: resets, timers and half-open connections, keepalives |
+| 4.7 | TCP: Handshake and Header (`tcp-segment`) | new | 3 | Begins with the handshake lesson (moved here, id unchanged). The TCP header field by field; options agreed in the handshake (MSS, window scale, SACK, timestamps) |
+| 4.8 | TCP: Closing and Breaking Off (`tcp-connection`) | expand | 2 | New lesson: resets, timers and half-open connections, keepalives |
 | 4.9 | TCP: Reliable and Fair (`tcp-reliability`) | expand | 3 | New lesson: retransmission timer, fast retransmit, SACK. The windows lesson concentrates on flow control |
 | 4.10 | TCP congestion (`tcp-congestion`) | split | 2 | Out of the windows lesson: slow start and avoidance; CUBIC, BBR, queues and ECN |
-| 4.11 | Application Services: DNS and DHCP at Work (`app-services`) | keep | 2 |  |
-| 4.12 | Modern transport (`modern-transport`) | new | 2 | Head-of-line blocking and multiplexing; QUIC and HTTP/3 |
+| 4.11 | Modern transport (`modern-transport`) | new | 2 | Head-of-line blocking and multiplexing; QUIC and HTTP/3. Directly after congestion control, on which it builds |
+| 4.12 | Application Services: DNS and DHCP at Work (`app-services`) | keep | 2 |  |
 | 4.13 | Packet reading (`packet-reading`) | new | 2 | Decode a packet from its bytes; follow one conversation through a capture |
 | 4.14 | TCP/IP troubleshooting (`tcpip-troubleshooting`) | new | 2 | Refused, reset, silent, unreachable; a method from symptom to layer |
 | 4.15 | End to End: The Whole Journey (`end-to-end`) | keep | 2 |  |

@@ -1,8 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { join } from 'node:path'
 import { loadCourse } from '../content/load.ts'
+import { earlierOrders } from '../content/earlier-orders.ts'
 import { buildApp } from '../server/app.ts'
 import { openDb, type Db } from '../server/db.ts'
+import { Learning } from '../server/learning.ts'
+import { deriveProgress } from '../shared/progress.ts'
 import type { FieldView, PathView, StageView, StepView, SubmitResult } from '../shared/api.ts'
 import { hash, type Answer, type Question } from '../shared/questions.ts'
 import { solve } from './solutions.ts'
@@ -52,6 +55,31 @@ async function complete(c: Client, id: string): Promise<SubmitResult> {
   }
   throw new Error(`${id} not completed`)
 }
+
+describe('a changed order', () => {
+  it('locks nothing that a learner had open in an earlier order of the course, and nothing that was open later', { timeout: 60_000 }, async () => {
+    // One learner for every position in module 4 in both published orders, as the database looked before the record existed.
+    const users: { id: string; open: string[]; done: string[] }[] = []
+    for (const order of earlierOrders(course.stages)) {
+      const passed = new Set<string>()
+      for (const s of order) { for (const x of s.steps) passed.add(x.id); if (s.module === 'network-devices' || s.module === 'osi-model') continue; if (s.module === 'ethernet-mac') break
+        const st = [...deriveProgress(order, passed).stages.values()].filter((y) => course.byStage.has(y.id)), [u] = await db.q<{ id: string }>("INSERT INTO users(email, name, password_hash) VALUES ($1, 'Earlier', 'x') RETURNING id", [`earlier${users.length}@example.test`])
+        await db.q('INSERT INTO step_passes(user_id, step_id) SELECT $1, unnest($2::text[])', [u.id, [...passed]])
+        users.push({ id: u.id, done: st.filter((y) => y.state === 'done').map((y) => y.id), open: st.filter((y) => y.state !== 'locked').map((y) => y.id) }) }
+    }
+    const learning = new Learning(db, course); expect(await learning.rememberEarlier()).toBeGreaterThanOrEqual(users.length); expect(await learning.rememberEarlier()).toBe(0)
+    let kept = 0
+    for (const u of users) {
+      const now = new Map((await learning.path({ id: u.id })).modules.flatMap((m) => [...m.subs.flatMap((s) => s.stages), ...(m.exam ? [m.exam] : [])]).map((s) => [s.id, s.state]))
+      expect(u.open.filter((id) => now.get(id) === 'locked')).toEqual([]); expect(u.done.filter((id) => now.get(id) !== 'done')).toEqual([])
+      const opened = (await db.q<{ stage_id: string }>('SELECT stage_id FROM stage_opens WHERE user_id = $1 AND NOT done', [u.id])).map((r) => r.stage_id); kept += opened.length; expect(opened.length).toBeLessThan(25) // nobody is given the whole course
+    }
+    expect(kept).toBeGreaterThan(users.length)
+    // Later: what a pass opens is written down at once.
+    const { c, email } = await join_(), first = course.stages[0].id; await complete(c, first)
+    const rows = await db.q<{ stage_id: string }>('SELECT stage_id FROM stage_opens o JOIN users u ON u.id = o.user_id WHERE u.email = $1', [email]); expect(rows.map((r) => r.stage_id)).toContain(course.stages[1].id)
+  })
+})
 
 describe('accounts', () => {
   it('signs up, out and in; refuses weak or duplicate data', async () => {

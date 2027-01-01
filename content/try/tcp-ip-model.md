@@ -57,7 +57,7 @@ Start recording, then run `tracert -d 9.9.9.9` in PowerShell and stop.
 = 3
 ! SYN, SYN-ACK, ACK. The time between the first and the second packet is 30 ms: that is the round trip to the server, measured for free.
 
-== tcp-connection/teardown 3 | powershell | Read the states
+== tcp-connection/teardown 4 | powershell | Read the states
 > Get-NetTCPConnection | Group-Object State | Sort-Object Count -Descending
 ! *TimeWait* is normal after closing. Hundreds of *CloseWait* point to a program that forgets to close. Many *SynSent* mean that somebody does not answer.
 
@@ -68,7 +68,7 @@ Start recording, then run `tracert -d 9.9.9.9` in PowerShell and stop.
 = 1
 ! The request carries 82 bytes, starting at 1. The next acknowledgement says 83: “I have everything up to 82, send me 83.”
 
-== tcp-reliability/windows 2 | powershell | How much fits into the line?
+== tcp-reliability/windows 3 | powershell | How much fits into the line?
 > [math]::Round(100e6 * 0.040 / 8 / 1KB)
 > [math]::Round(64KB * 8 / 0.040 / 1e6, 1)
 = 488
@@ -158,7 +158,7 @@ Start recording, then run `tracert -d 9.9.9.9` in PowerShell and stop.
 = 1
 ! Open packet 15 and look at the SACK option: left edge 2897, right edge 8689. The acknowledgement number is still 1449. Exactly the piece between 1449 and 2897 is missing.
 
-== tcp-reliability/windows 3 | wireshark:tcp-stories | The receiver says stop
+== tcp-reliability/windows 4 | wireshark:tcp-stories | The receiver says stop
 > tcp.analysis.zero_window
 = 3
 > tcp.analysis.window_update

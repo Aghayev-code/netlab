@@ -27,6 +27,10 @@ const MIGRATIONS: string[] = [
    CREATE TABLE workspaces (
      user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE, key text NOT NULL, state jsonb NOT NULL,
      updated_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (user_id, key));`,
+  `-- stages a learner has had open, and whether they completed them: both stay so when the course changes
+   CREATE TABLE stage_opens (
+     user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE, stage_id text NOT NULL,
+     done boolean NOT NULL DEFAULT false, opened_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (user_id, stage_id));`,
 ]
 
 async function migrate(db: Db) {

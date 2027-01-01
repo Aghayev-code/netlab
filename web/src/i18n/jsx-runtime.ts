@@ -1,4 +1,7 @@
-/** React's JSX runtime plus translation: texts and labels are looked up just before they reach the page, so components stay plain English. */
+/**
+ * React's JSX runtime plus translation: texts and labels are looked up just before they reach the page, so components stay plain English.
+ * Course texts already arrive in the learner's language: an element that holds one says translate="no" (the attribute itself is dropped).
+ */
 import { Fragment, type ElementType, type Key, type ReactNode } from 'react'
 import * as R from 'react/jsx-runtime'
 import { lang, tr } from './index.ts'
@@ -21,8 +24,8 @@ function kids(c: unknown): unknown {
   return out
 }
 function local(type: ElementType, props: Props): Props {
-  if (lang === 'en') return props
-  const p: Props = { ...props }
+  const { translate, ...p } = props as Props & { translate?: string }
+  if (lang === 'en' || translate === 'no') return p
   if (type === 'option' && p.value === undefined && typeof p.children === 'string') p.value = p.children
   if ('children' in p && !RAW.has(type as string)) p.children = kids(p.children) as ReactNode
   for (const k of typeof type === 'string' ? LABELS : ['aria-label']) if (typeof p[k] === 'string') p[k] = tr(p[k] as string) ?? p[k]

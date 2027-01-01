@@ -30,7 +30,8 @@ Nobody checks the mask. If it is wrong, some targets work and others do not. || 
 == addressing-decision/host-routing
 Your PC has a small table too. The gateway is just the last line: “everything else, over there”. || Even at home you have rules: rubbish to the yard, letters to the post box, everything else ask Dad.
 The gateway must be in your own network, otherwise you cannot reach it to ask it for anything. || A front door that is in the house next door does not help you to leave your own.
-With several networks at the same time, the more exact route wins, and then the one with the lower cost. || You have a bicycle and a bus pass. For the bakery you take the bike, for the airport the bus, and if both would do, the quicker one.
+With a cable, Wi-Fi and a VPN your PC knows several ways out at once. Its table says which one is used for what. || You have a bicycle, a bus pass and a car key. Which one you take depends on where you want to go.
+The more exact route wins. Only if two are equally exact does the cheaper one win. || The sign “Blue Street 7” beats the sign “city centre”. If two signs name the same house, you take the shorter way.
 == icmp/icmp-messages
 ICMP asks simple questions or reports errors. The error contains the start of the packet that failed. || The returned letter comes back with a note, and from the envelope you see which of your letters it was.
 Look at who reports the error. The place of the sender shows how far your packet got. || A call from the hotel reception, “your guest is not in the room”, tells you that the taxi at least found the hotel.
@@ -45,14 +46,18 @@ Yes, no or silence: open, nobody working there, or blocked. || At the ticket win
 A server keeps a place free for each half-finished greeting. Attackers use up these places. || Someone reserves all the tables in the restaurant under false names. The real guests stand outside.
 == tcp-connection/teardown
 Each side says for itself that it has finished. Until the other does so too, it may still send. || “That’s all from me.” – “Okay, one more thing from my side … that’s all.” Only then do both hang up.
+The one who says goodbye first waits for the other. The other one still has to say goodbye as well. || You stand at the door with your coat on, and your friend is still looking for their keys. Who keeps whom waiting is easy to see.
 Whoever closes first waits a moment, in case something late still arrives. || After the last guest has left, the host leaves the door open for a few minutes. Someone always forgets their umbrella.
-The state of a connection shows where it is stuck: waiting, half open, or not cleaned up. || A parcel’s tracking says “registered”, “on the way” or “at the depot for three days”. The last one makes you ask.
+The state of a connection shows where it is stuck: waiting, not yet answered, or not cleaned up. || A parcel’s tracking says “registered”, “on the way” or “at the depot for three days”. The last one makes you ask.
 == tcp-reliability/seq-ack
 Every byte has a number. The receiver says which number it wants next. || You read out a long number, and your friend says, “I have everything up to the seventh digit, go on.”
-A loss is noticed because no answer comes, or because the receiver asks for the same thing three times. || If the waiter does not come, you wave after ten minutes. If you call “the salt, please” three times, they come sooner.
-With SACK the receiver says exactly which part is missing, so only that is sent again. || “I have pages 1 to 4 and 6 to 10.” So you copy only page 5 and not the whole book.
+Both sides send, so both sides count, each for itself. || Two people exchange books by post. Each numbers their own parcels and ticks off those of the other.
+“Hello” and “goodbye” also get a number, so that the other side can confirm them. || A registered letter that contains only “I have moved out” is still signed for.
+The real numbers are long and random. The program shows you small ones that are easier to read. || In the car you reset the trip counter to zero. The big counter behind it keeps the true number.
+The receiver does not confirm every piece at once. It waits briefly and answers for two at a time. || You do not say “received” after every spoonful of sugar handed to you, but after every second one.
 == tcp-reliability/windows
 The sender does not wait after each piece. It may have a certain amount under way without an answer. || When washing up you do not wait until each plate is dry before you wash the next. There is room on the rack for ten.
+With every confirmation the permitted range moves on a little. || You read with a ruler under the line. When a line is done, the ruler slides down, and the next one becomes visible.
 For a long, fast line much must be under way at the same time, otherwise it stands empty. || A long garden hose must first fill up before water flows steadily at the end. The longer it is, the more it holds.
 The window shows how much room the receiver still has. At 0 the sender has to pause. || The dishwasher calls: “Stop, the sink is full!” The waiter stands there with the plates until a place is free.
 The network cannot complain. It loses packets, and the sender understands the hint. || On an icy road you first drive slowly, then a bit faster, and at the first skid you take your foot off.

@@ -1,6 +1,6 @@
 import { useMemo, useState, type PointerEvent } from 'react'
 import { BYTE_SAMPLES, bytemap, type ByteField } from '../../../shared/bytemap.ts'
-import { cwnd, type Algo, type Event } from '../../../shared/tcp.ts'
+import { cwnd, sliding, type Algo, type Event } from '../../../shared/tcp.ts'
 
 type Opts = Record<string, string>
 const clamp = (v: string, min: number, max: number) => Math.min(max, Math.max(min, Number(v) || min)), fmt = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 0 })
@@ -41,5 +41,33 @@ export function ByteMap({ opts }: { opts: Opts }) {
     {names && <p className="hexkey small">{(Object.keys(LAYER) as ByteField['layer'][]).filter((k) => map.some((x) => x.layer === k)).map((k) => <span key={k}><i className={k} />{LAYER[k]}</span>)}{used < b.length && <span><i className="pad" />Padding</span>}</p>}
     <div role="status"><p className="mono small">Byte {on} (0x{on.toString(16).padStart(4, '0')}) = 0x{b[on].toString(16).padStart(2, '0')} = {b[on]} = {b[on].toString(2).padStart(8, '0')}</p>
       {names && <p><b>{f ? f.name : 'Padding'}</b>{f ? <>: <span className="mono">{f.value}</span></> : ': Ethernet fills short frames up to 60 bytes (64 with the checksum).'}</p>}</div>
+  </div>
+}
+
+const KB = (n: number) => `${n >= 10240 || n === 0 ? fmt(n / 1024) : (n / 1024).toLocaleString('en-US', { maximumFractionDigits: 1 })} KB`
+export function Sliding({ opts }: { opts: Opts }) {
+  const [line, setLine] = useState(+(opts.line ?? 100)), [rtt, setRtt] = useState(+(opts.rtt ?? 100)), [buffer, setBuffer] = useState(+(opts.buffer ?? 64)), [read, setRead] = useState(+(opts.read ?? 1000)), [pause, setPause] = useState(false), [at, setAt] = useState(130)
+  const r = useMemo(() => sliding({ line, rtt, buffer: buffer * 1024, read, pause }), [line, rtt, buffer, read, pause]), n = r.points.length - 1, p = r.points[at], size = buffer * 1024, X = (i: number) => 70 + (i / n) * 716, Y = (v: number) => 176 - (v / size) * 150
+  // The strip begins at the first byte the sender has no confirmation for and is one and a half windows long.
+  const from = p.acked, span = size * 1.5, parts = [['way', p.sent - p.acked, 'On the way or not yet confirmed'], ['may', Math.max(0, p.edge - p.sent), 'May be sent now'], ['wait', from + span - Math.max(p.edge, p.sent), 'Must wait']] as const
+  const why = { line: 'The line is full: it sets the limit.', window: 'The window sets the limit: the sender has to wait for confirmations.', program: 'The program sets the limit: it takes the data too slowly.' }[r.limit]
+  return <div>
+    <div className="controls radio-inputs"><label>Line in Mbit/s<input type="number" min={1} max={1000} value={line} onChange={(e) => setLine(clamp(e.target.value, 1, 1000))} /></label><label>Round trip in ms<input type="number" min={5} max={300} value={rtt} onChange={(e) => setRtt(clamp(e.target.value, 5, 300))} /></label>
+      <label>Receive buffer<select value={buffer} onChange={(e) => setBuffer(+e.target.value)}><option value={16}>16 KB</option><option value={64}>64 KB</option><option value={256}>256 KB</option><option value={1024}>1 MB</option><option value={4096}>4 MB</option></select></label>
+      <label>The program reads, Mbit/s<input type="number" min={0} max={1000} value={read} onChange={(e) => setRead(Math.min(1000, Math.max(0, Number(e.target.value) || 0)))} /></label>
+      <label className="check"><input type="checkbox" checked={pause} onChange={(e) => setPause(e.target.checked)} />The program pauses for a while</label></div>
+    <label className="slide">Point in time: {p.t.toFixed(2)} s<input type="range" min={0} max={n} step={5} value={at} onChange={(e) => setAt(+e.target.value)} /></label>
+    <p className="muted small">The stream of bytes, seen by the sender. Everything up to byte {fmt(from)} is confirmed.</p>
+    <div className="strip" aria-hidden="true">{parts.map(([c, v]) => <span key={c} className={c} style={{ flexGrow: Math.max(0, v) }} />)}</div>
+    <ul className="stripkey small">{parts.map(([c, v, t]) => <li key={c}><i className={c} /><span>{t}</span>{c !== 'wait' && <b className="mono">{KB(v)}</b>}</li>)}</ul>
+    <div className="svg-scroll"><svg className="load" viewBox="0 0 800 206" role="img" aria-label={`Reported window over ${n / 40} round trips.`}>
+      {[0, 0.5, 1].map((k) => <g key={k}><line x1={70} x2={786} y1={Y(size * k)} y2={Y(size * k)} /><text x={64} y={Y(size * k) + 4} textAnchor="end">{KB(size * k)}</text></g>)}
+      {[0, 0.25, 0.5, 0.75, 1].map((k) => <text key={k} x={X(n * k)} y={198} textAnchor={k === 1 ? 'end' : 'middle'}>{r.points[n * k].t.toFixed(2)} s</text>)}
+      <path d={r.points.map((q, k) => `${k ? 'L' : 'M'}${X(k).toFixed(1)} ${Y(q.window).toFixed(1)}`).join('')} />
+      <line className="cross" x1={X(at)} x2={X(at)} y1={20} y2={176} /><circle cx={X(at)} cy={Y(p.window)} r={4} />
+    </svg></div>
+    <div className="table-wrap"><table className="data"><tbody><tr><th scope="row">Window the receiver reports at this moment</th><td className="mono">{KB(p.window)}</td></tr><tr><th scope="row">Waiting in the receive buffer</th><td className="mono">{KB(p.arrived - p.read)}</td></tr><tr><th scope="row">Rate reached</th><td className="mono"><b>{r.rate.toFixed(1)} Mbit/s</b></td></tr></tbody></table></div>
+    <p role="status">{why}</p>
+    <p className="muted small">The curve shows the window the receiver reports. Simplified: no loss, no slow start, and after window 0 the receiver waits until half the buffer is free.</p>
   </div>
 }

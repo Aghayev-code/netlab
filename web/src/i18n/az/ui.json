@@ -550,5 +550,7 @@
  "Byte explorer": "Bayt tədqiqatçısı",
  "Real packets as raw bytes: find out what every single one means.": "Real paketlər xam baytlar şəklində: hər birinin nə demək olduğunu tapın.",
  "Congestion window": "Tıxanma pəncərəsi",
- "How a TCP sender finds the speed of a line, and how it reacts to loss.": "TCP göndərəni xəttin sürətini necə tapır və itkiyə necə cavab verir."
+ "How a TCP sender finds the speed of a line, and how it reacts to loss.": "TCP göndərəni xəttin sürətini necə tapır və itkiyə necə cavab verir.",
+ "Sliding window": "Sürüşən pəncərə",
+ "What limits a transfer: the line, the receiver’s window or the program behind it?": "Ötürməni nə məhdudlaşdırır: xətt, alıcının pəncərəsi, yoxsa arxasındakı proqram?"
 }

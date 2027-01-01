@@ -4,6 +4,8 @@ Module 4, `tcp-ip-model`, as published in commit `aee89af`. Scope: 15 submodules
 
 **No lesson was changed for this review.** It reports findings and proposes corrections. Module 12 has not been started.
 
+> **Status after the corrections:** the six “must” points of section 10 are done, see section 12. Sections 1 to 9 describe the module as it was before.
+
 ## 1. Verdict
 
 **Not yet ready to be the quality standard.** The direction is right, and ten lessons already show what the standard should be. But the module currently has two quality levels, and its multiple-choice questions can often be guessed.
@@ -230,3 +232,18 @@ Proposal: a fixed glossary (one Azerbaijani term, English in brackets at first u
 - All stages pass the browser walk in both languages, and no learner loses access or results.
 
 These criteria then apply to modules 12, 18, 21 and 8, in that order.
+
+## 12. After the corrections
+
+| Point | Result |
+|---|---|
+| 1. Nine statements | Corrected in English and Azerbaijani |
+| 2. Single-answer questions | The right option is the only longest one in 21 % of the questions (Azerbaijani 29 %; before 73 %). Always choosing the longest passes no check in English, one in Azerbaijani (before 18), and no challenge. 68 % of the wrong options are explained. `tests/quality.test.ts` keeps it so |
+| 3. Four lessons | `windows`, `seq-ack`, `teardown`, `host-routing` extended, each with guided practice; new sliding-window tool |
+| 4. Order | Handshake, header, options, closing, reliability, congestion control, QUIC, then DNS and DHCP. Lesson ids unchanged; RTT is introduced with the handshake |
+| 5. Language | Course texts no longer pass through the interface dictionary. One Azerbaijani term for each concept, enforced by a test |
+| 6. Progress | A lesson that was open stays open. A completed one stays completed, also when it gets a new exercise. Tested for every position in both earlier orders |
+
+Also corrected: answers with a decimal comma (`5,2`) are now accepted.
+
+**Still open:** points 7 to 12. In particular, the Azerbaijani text has not been read by a second native speaker, and no real beginner has tried the module yet.

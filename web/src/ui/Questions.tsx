@@ -12,7 +12,7 @@ function Choice({ q, a, set, off }: P<'single' | 'multi'>) {
 }
 function Match({ q, a, set, off }: P<'match'>) {
   const m = (a ?? {}) as Record<string, string>
-  return <div className="match">{q.left.map((l) => <label key={l.id}><span><Inline text={l.text} /></span><select value={m[l.id] ?? ''} disabled={off} onChange={(e) => set({ ...m, [l.id]: e.target.value })}><option value="" disabled>Choose …</option>{q.right.map((r) => <option key={r.id} value={r.id}>{r.text.replace(/[`*]/g, '')}</option>)}</select></label>)}</div>
+  return <div className="match">{q.left.map((l) => <label key={l.id}><span><Inline text={l.text} /></span><select value={m[l.id] ?? ''} disabled={off} onChange={(e) => set({ ...m, [l.id]: e.target.value })}><option value="" disabled>Choose …</option>{q.right.map((r) => <option key={r.id} value={r.id} translate="no">{r.text.replace(/[`*]/g, '')}</option>)}</select></label>)}</div>
 }
 function Order({ q, a, set, off }: P<'order'>) {
   const ids = (a as string[] | undefined) ?? q.items.map((i) => i.id), [drag, setDrag] = useState<string | null>(null), text = (id: string) => q.items.find((i) => i.id === id)!.text
@@ -37,7 +37,7 @@ function Sort({ q, a, set, off }: P<'sort'>) {
   return (
     <div className="sort">
       <div className={`pool ${over === 'pool' ? 'over' : ''}`} {...drop('')}>{free.map(chip)}{!free.length && <span className="muted small">All items are assigned.</span>}</div>
-      <div className="bins">{q.groups.map((g) => <div key={g.id} className={`bin ${over === g.id ? 'over' : ''} ${held ? 'ready' : ''}`} {...drop(g.id)}><button type="button" className="bin-head" disabled={off || !held} onClick={(e) => { e.stopPropagation(); put(held, g.id) }}>{g.text}{held ? <small>place here</small> : null}</button>{q.items.filter((i) => m[i.id] === g.id).map(chip)}</div>)}</div>
+      <div className="bins">{q.groups.map((g) => <div key={g.id} className={`bin ${over === g.id ? 'over' : ''} ${held ? 'ready' : ''}`} {...drop(g.id)}><button type="button" className="bin-head" disabled={off || !held} onClick={(e) => { e.stopPropagation(); put(held, g.id) }}><Inline text={g.text} />{held ? <small>place here</small> : null}</button>{q.items.filter((i) => m[i.id] === g.id).map(chip)}</div>)}</div>
       {!off && <p className="muted small">Drag an item into a group, or select the item and then the group.</p>}
     </div>
   )
