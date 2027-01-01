@@ -67,6 +67,7 @@
  "attempts": "cəhd",
  ". It knows fewer protocols than Wireshark.": ". O, Wireshark-dan daha az protokol tanıyır.",
  "Packet needs to be fragmented but DF set": "Packet needs to be fragmented but DF set",
+ "Packet needs to be fragmented": "Packet needs to be fragmented",
  "Cameras": "Kameralar",
  "Link to branch": "Filiala xətt",
  "a /24": "bir /24",
