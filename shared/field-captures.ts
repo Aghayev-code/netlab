@@ -299,6 +299,28 @@ function stuckUpload() {
   x.now += 3; for (const i of [1, 2]) x.echo(PC, S, false, i, 1000).echo(S, PC, true, i, 38)
   return x
 }
+/** The same page on a good and on a bad day: on the bad one the first name server is silent. One repeated packet on both days. */
+function twoDays() {
+  const x = new Field(), N1 = host('192.168.1.5', 5), N2 = host('192.168.1.6', 6), plan = host('192.168.1.40', 40), img = host('192.168.1.41', 41)
+  const day = (at: number, bad: boolean, n: number) => {
+    x.at(at); const ask = (name: string, ip: string, id: number) => { x.dns(true, PC, N1, 50000 + id, id, name, null, 2); if (bad) x.dns(true, PC, N2, 50000 + id, id, name, null, 2000); x.dns(false, bad ? N2 : N1, PC, 50000 + id, id, name, ip, 3) }
+    ask('plan.clinic.test', plan.ip, n + 1); const a = new Conn(x, PC, 51400 + n, plan, 80, 1).open(1).up(get('plan.clinic.test', '/today')).down(res('200 OK', 'Content-Type: text/html\r\n', '<li>Ward 2</li>'.repeat(60)), bad ? 44 : 41)
+    ask('img.clinic.test', img.ip, n + 2); const b = new Conn(x, PC, 51401 + n, img, 80, 1).open(1).up(get('img.clinic.test', '/map.png')), body = res('200 OK', 'Content-Type: application/octet-stream\r\n', '#'.repeat(7000))
+    for (let k = 0; k < 5; k++) { b.down(body.slice(k * 1460, (k + 1) * 1460), k ? 0.4 : 12, k > 0); if (k === 2) x.tcp(img, 80, PC, 51401 + n, 24, b.s - 1460, b.c, body.slice(k * 1460, (k + 1) * 1460), 25) }
+    a.close(); b.close()
+  }
+  day(0, false, 0); day(60, true, 10); return x
+}
+/** Four users, four complaints, recorded at the mirror port: no service, no such name, a wrong mask, a silent filter. */
+function fourTickets() {
+  const x = new Field(), N = host('192.168.1.5', 5), A = host('192.168.1.11', 11), B = host('192.168.1.12', 12), C = host('192.168.1.13', 13), D = host('192.168.1.14', 14), APP = host('192.168.1.60', 60), far = as(host('203.0.113.44'), GW.mac)
+  x.dns(true, A, N, 50011, 1, 'orders.firm.test', null, 0).dns(false, N, A, 50011, 1, 'orders.firm.test', APP.ip, 1); x.ping(A, APP, 1, 300); for (let k = 0; k < 3; k++) new Conn(x, A, 51500 + k, APP, 8443, 0.4).refuse()
+  x.at(3); for (const [k, n] of ['fliesrv.firm.test', 'fliesrv.firm.test', 'fliesrv'].entries()) x.dns(true, B, N, 50020 + k, 20 + k, n, null, 400).dns(false, N, B, 50020 + k, 20 + k, n, null, 1, 3)
+  x.at(6).arp(C, GW, false, 0).arp(GW, C, true).ping(C, GW, 1, 1); for (let k = 0; k < 4; k++) x.arp(C, host('192.168.7.20'), false, 1000); x.ping(C, as(WEB, GW.mac), 1, 200, 14)
+  x.at(13).ping(D, far, 1, 0, 18); const t = new Conn(x, D, 51600, far, 443, 18); for (const ms of [200, 1000, 2000, 4000]) t.syn(ms)
+  new Conn(x, D, 51601, far, 80, 18).open(300).up(get('bank.example.test', '/')).down(res('301 Moved Permanently', 'Location: https://bank.example.test/\r\n', ''), 6).close()
+  return x
+}
 function pollLog() {
   const x = new Field(), N = host('192.168.1.200', 200), S = host('192.168.1.2', 2), t = (k: number, v: Uint8Array | number[]) => cat([k, v.length], v), oid = [0x2b, 6, 1, 2, 1, 31, 1, 1, 1, 6, 14], num = (n: number) => t(0x46, [0, ...d(n)])
   const snmp = (pdu: number, id: number, v: Uint8Array | number[]) => t(0x30, cat(t(2, [1]), t(4, enc('public')), t(pdu, cat(t(2, w(id)), t(2, [0]), t(2, [0]), t(0x30, t(0x30, cat(t(6, oid), v)))))))
@@ -319,6 +341,6 @@ export const FIELD_CAPTURES: Record<string, { module: string; make: () => Field 
   'ethernet-mix': { module: 'ethernet-mac', make: ethernetMix }, 'igmp-joins': { module: 'ethernet-mac', make: igmpJoins }, 'fragments': { module: 'ipv4-addressing', make: fragments }, 'two-claims': { module: 'ipv4-addressing', make: twoClaims }, 'wrong-mask': { module: 'subnetting', make: wrongMask }, 'ipv6-join': { module: 'ipv6-addressing', make: ipv6Join }, 'dhcpv6': { module: 'ipv6-addressing', make: dhcp6 },
   'root-change': { module: 'switching', make: rootChange }, 'lacp-talk': { module: 'switching', make: lacpTalk }, 'two-ways': { module: 'routing-fundamentals', make: twoWays }, 'trunk': { module: 'vlans-trunking', make: trunk }, 'two-networks': { module: 'routing-fundamentals', make: twoNetworks }, 'ospf-hello': { module: 'routing-protocols', make: ospf },
   'two-servers': { module: 'dhcp', make: twoServers }, 'dns-mix': { module: 'dns', make: dnsMix }, 'dns-long': { module: 'dns', make: dnsLong }, 'inside-outside': { module: 'nat-pat', make: insideOutside }, 'mail': { module: 'network-services', make: mail }, 'aaa': { module: 'network-services', make: aaa }, 'tickets': { module: 'network-services', make: tickets }, 'join': { module: 'wireless-networking', make: join }, 'walk': { module: 'wireless-networking', make: walk }, 'eap': { module: 'wireless-networking', make: eap }, 'wifi': { module: 'wireless-networking', make: wifi },
-  'scan': { module: 'network-security', make: scan }, 'stuck-upload': { module: 'troubleshooting', make: stuckUpload }, 'poll-and-log': { module: 'monitoring-analysis', make: pollLog }, 'overlay': { module: 'advanced-networking', make: overlay },
+  'scan': { module: 'network-security', make: scan }, 'stuck-upload': { module: 'troubleshooting', make: stuckUpload }, 'two-days': { module: 'troubleshooting', make: twoDays }, 'four-tickets': { module: 'troubleshooting', make: fourTickets }, 'poll-and-log': { module: 'monitoring-analysis', make: pollLog }, 'overlay': { module: 'advanced-networking', make: overlay },
 }
 export const fieldPcap = (id: string): Uint8Array => { const x = FIELD_CAPTURES[id].make(); return writePcap(x.frames, undefined, x.link) }

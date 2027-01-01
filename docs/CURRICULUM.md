@@ -311,15 +311,19 @@ Threats, segmentation, firewalls, VPNs, access control and hardening. *Advanced,
 A repeatable method, the right tool for each question, and practice on broken networks. *Advanced, published.*
 
 1. **A Repeatable Method**: From complaint to testable statement · Hypotheses, evidence and control of changes · Challenge: interview a user
-2. **Connectivity Tools in Depth**: ping with options · Path analysis and port tests · Challenge: on which section are packets lost?
-3. **Host Tools**: The Windows toolset · Linux tools and local causes · Challenge: one PC, one service
-4. **Cases on Layers 1 and 2**: Intermittent links and port counters · VLAN faults, loops and storms · Challenge: four faults in the access network
-5. **Cases on Layer 3**: One-way connectivity and route changes · MTU faults and other classics · Challenge: five sites, seven faults
-6. **Cases on Services**: “The Internet is down” · Authentication, time and hidden dependencies · Challenge: a morning’s ticket queue
-7. **Performance Problems**: Bandwidth, latency, loss or server? · Measuring with iperf, and bufferbloat · Challenge: find the bottleneck
-8. **Remote Users**: The home network as an unknown · VPN connects, nothing works – and calls from home · Challenge: three home offices by phone
-9. **Documentation and Escalation**: Useful tickets and good escalation · Post-incident reviews · Challenge: from chat chaos to a report
-10. **Full Troubleshooting Scenarios**: Working under time pressure · Several independent faults · Final scenario: ten hidden faults
+2. **Before the Fault**: What you must know beforehand · Normal values, recorded · Challenge: the documented branch
+3. **Connectivity Tools in Depth**: ping with options · Four pings are no measurement · Challenge: which of the two is healthy?
+4. **Path and Port Tools**: Reading traceroute and mtr · Is the service reachable? · Challenge: on which section are packets lost?
+5. **Host Tools**: The Windows toolset · Faults that sit in one device · Challenge: one PC, one service
+6. **Linux Tools**: Addresses, routes and sockets · dig, journalctl and tcpdump · Challenge: five outputs, one server
+7. **Cases on Layers 1 and 2**: Intermittent links and port counters · VLAN faults, loops and storms · Challenge: four faults in the access network
+8. **Cases on Layer 3**: One-way connectivity and route changes · MTU faults and other classics · Challenge: five sites, seven faults
+9. **Cases on Services**: “The Internet is down” · Authentication, time and hidden dependencies · Challenge: a morning’s ticket queue
+10. **Performance Problems**: Bandwidth, latency, loss or server? · Measuring with iperf, and bufferbloat · Challenge: find the bottleneck
+11. **Remote Users**: The home network as an unknown · VPN connects, nothing works – and calls from home · Challenge: three home offices by phone
+12. **Faults that Hide**: One line from many sources · Recording in advance, comparing afterwards · Challenge: every evening at ten past nine
+13. **Documentation and Escalation**: Useful tickets and good escalation · Post-incident reviews · Challenge: from chat chaos to a report
+14. **Full Troubleshooting Scenarios**: Working under time pressure · Several independent faults · Ten case files · Final scenario: ten hidden faults
 
 ## 20. Network Monitoring & Packet Analysis
 

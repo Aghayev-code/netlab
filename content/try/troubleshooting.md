@@ -14,6 +14,25 @@
 > Get-NetIPConfiguration -Detailed | Out-File after.txt; Compare-Object (Get-Content before.txt) (Get-Content after.txt)
 ! The first line before your change, the second one after it. The difference shows what you really changed.
 
+== documentation-baseline/know-before 3 | powershell | Who lives in this network?
+> Get-NetIPConfiguration | Format-List InterfaceAlias, IPv4Address, IPv4DefaultGateway, DNSServer
+> Get-NetNeighbor -AddressFamily IPv4 | Where-Object State -in 'Reachable','Stale' | Sort-Object IPAddress | Format-Table IPAddress, LinkLayerAddress
+! Two commands and you already have the first box of your diagram: your network, its gateway, and the neighbours that have spoken to you.
+
+== documentation-baseline/baseline-values 2 | powershell | 55 % at three in the morning
+> $past = 4, 6, 3, 7, 5, 2, 6, 5, 4, 8; $now = 55
+> $m = ($past | Measure-Object -Average).Average; $max = ($past | Measure-Object -Maximum).Maximum
+> "usual $m, highest $max, today $now : $([math]::Round($now / $m, 1)) times the usual value"
+= usual 5, highest 8, today 55 : 11 times the usual value
+! An alarm at 80 % would remain silent here. Compared with the last ten nights, the value is striking.
+
+== documentation-baseline/baseline-values 3 | powershell | What is new since the baseline?
+> $then = '10.40.0.0/16 via 10.255.0.2', '10.50.0.0/16 via 10.255.0.6'
+> $today = '10.40.0.0/16 via 10.255.0.2', '10.40.0.0/24 via 10.255.0.9', '10.50.0.0/16 via 10.255.0.6'
+> Compare-Object $then $today | ForEach-Object { "$($_.SideIndicator) $($_.InputObject)" }
+= => 10.40.0.0/24 via 10.255.0.9
+! The arrow to the right means: only present today. Replace both lists by `Get-Content` of two saved files.
+
 == tools-connectivity/ping-options 1 | powershell | A long ping with time stamps
 > ping -t 9.9.9.9 | ForEach-Object { "$(Get-Date -Format HH:mm:ss)  $_" } | Tee-Object pinglog.txt
 ! Leave it running over lunch. Then look for gaps: `Select-String -Path pinglog.txt -NotMatch 'TTL='`. Stop with Ctrl+C.
@@ -22,9 +41,36 @@
 > Test-NetConnection example.com -Port 81 -WarningAction SilentlyContinue | Format-List PingSucceeded, TcpTestSucceeded
 ! The host lives, but nobody opens on port 81. Both values together say more than each one alone.
 
+== tools-connectivity/ping-patterns 1 | powershell | How many pings are enough?
+> foreach ($n in 4, 20, 100, 500) { "$n pings: $([math]::Round([math]::Pow(0.97, $n) * 100, 1)) % see no loss" }
+= 4 pings: 88.5 % see no loss
+= 20 pings: 54.4 % see no loss
+= 100 pings: 4.8 % see no loss
+= 500 pings: 0 % see no loss
+! For a line that loses 3 %. Change 0.97 to 0.999: how many do you need for a loss of one in a thousand?
+
+== tools-connectivity/ping-patterns 2 | powershell | Mean, median and the bad five percent
+> $ms = @(14) * 60 + @(16) * 32 + @(560) * 8 | Sort-Object
+> "mean $(($ms | Measure-Object -Average).Average)"
+> "median $($ms[49])   95 % $($ms[94])"
+= mean 58.32
+= median 14   95 % 560
+! A mean of 58 ms, although no packet ever needed 58 ms. With real values: `$ms = (Test-Connection 9.9.9.9 -Count 100).ResponseTime | Sort-Object`.
+
 == tools-connectivity/path-and-ports 1 | powershell | Loss, station by station
 > pathping -n -q 20 9.9.9.9
 ! It takes about a minute. Loss at one station that disappears behind it is harmless. Only loss that continues to the end counts.
+
+== tools-path/port-tests 2 | powershell | Name, connection, TLS, first byte
+> curl.exe -s -o NUL -w "name %{time_namelookup}  tcp %{time_connect}  tls %{time_appconnect}  first byte %{time_starttransfer}  status %{http_code}\n" https://example.com/
+! Five answers from one line, without a capture. The largest jump between two values is where the time goes. Repeat it three times.
+
+== tools-path/port-tests 1 | wireshark:four-tickets | Refused or silent?
+> tcp.flags.reset == 1
+= 3
+> tcp.flags.syn == 1 and tcp.flags.ack == 0 and tcp.dstport == 443
+= 4
+! Three clear refusals from port 8443: the host is there, the service is not. And four attempts at port 443 without a single answer: filtered.
 
 == tools-host/windows-tools 1 | powershell | Sixty seconds, one script
 > Get-NetAdapter | Where-Object Status -eq Up | Format-Table Name, LinkSpeed
@@ -37,16 +83,31 @@
 > Get-NetConnectionProfile | Format-Table Name, NetworkCategory, IPv4Connectivity
 ! *Public* blocks shares and ping. At home, an administrator can change it: `Set-NetConnectionProfile -Name "…" -NetworkCategory Private`.
 
-== tools-host/linux-and-local 2 | powershell | Is it only this PC?
+== tools-host/linux-and-local 1 | powershell | Is it only this PC?
 > Select-String -Path $env:SystemRoot\System32\drivers\etc\hosts -Pattern '^\s*\d'
 > netsh winhttp show proxy
 > Get-NetFirewallRule -Direction Outbound -Action Block -Enabled True | Format-Table DisplayName
 ! Hosts file, proxy, blocking rules: three local causes that nobody suspects. In most cases, all three are empty.
 
-== tools-host/linux-and-local 3 | wireshark:wrong-mask | The mask trap, recorded
+== tools-host/linux-and-local 2 | wireshark:wrong-mask | The mask trap, recorded
 > arp and frame.time_relative > 4
 = 4
 ! Four questions, one per second, no answer. The PC looks for a remote host in its own LAN. The user says: “Only *some* servers do not work.”
+
+== tools-linux/linux-set 1 | powershell | Who is only listening to itself?
+> Get-NetTCPConnection -State Listen | Sort-Object LocalPort | Select-Object LocalAddress, LocalPort, @{ n = 'Program'; e = { (Get-Process -Id $_.OwningProcess).ProcessName } } -Unique
+! The Windows counterpart of `ss -tlnp`. Lines with 127.0.0.1 cannot be reached from outside, whatever the firewall says.
+
+== tools-linux/logs-and-capture 1 | powershell | The same question to two servers
+> foreach ($s in '1.1.1.1', '9.9.9.9') { "$s : $((Resolve-DnsName example.com -Type A -Server $s).IPAddress -join ', ')" }
+! Inside a company, put head office and branch here instead. Different answers mean: one of them has old data.
+
+== tools-linux/logs-and-capture 3 | wireshark:four-tickets | The filter before the recording
+> ip.addr == 192.168.1.14
+= 16
+> ip.addr == 192.168.1.14 and tcp.port == 443
+= 4
+! With `host 192.168.1.14` as capture filter, 16 of 42 packets would have been written, and not one of anybody else.
 
 == layer1-2-cases/intermittent-links 2 | powershell | Look for the rhythm
 > Get-WinEvent -FilterHashtable @{LogName='System'; StartTime=(Get-Date).AddDays(-7)} | Where-Object Message -match 'network link|disconnected' | Group-Object { $_.TimeCreated.Hour } | Sort-Object { [int]$_.Name } | Format-Table Name, Count
@@ -119,6 +180,30 @@
 > Test-NetConnection 10.1.0.20 -Port 443
 > Resolve-DnsName intranet.firm.test
 ! Route, access, name. Replace the values by those of your company. The order saves you the quarrel about whose fault it is.
+
+== intermittent-faults/time-lines 2 | powershell | Put UTC on the same line
+> $log = @(@{ t = '09:19'; z = 1; e = 'first call' }, @{ t = '08:03'; z = 0; e = 'neighbours lost' }, @{ t = '09:02'; z = 1; e = 'CHG-420' })
+> $log | ForEach-Object { "$(([datetime]$_.t).AddHours(1 - $_.z).ToString('HH:mm')) $($_.e)" } | Sort-Object
+= 09:02 CHG-420
+= 09:03 neighbours lost
+= 09:19 first call
+! z is the distance of each clock from UTC. Without this correction, the effect would stand an hour before its cause.
+
+== intermittent-faults/ring-and-compare 1 | powershell | How far does the ring reach back?
+> $files = 20; $mb = 100; foreach ($mbit in 1, 20, 200) { "$mbit Mbit/s: $([math]::Round($files * $mb * 8 / $mbit / 60, 1)) minutes" }
+= 1 Mbit/s: 266.7 minutes
+= 20 Mbit/s: 13.3 minutes
+= 200 Mbit/s: 1.3 minutes
+! For whole packets. If you keep only the first 96 bytes, multiply by about seven.
+
+== intermittent-faults/ring-and-compare 3 | wireshark:two-days | Two days in one file
+> dns.flags.response == 0 and ip.dst == 192.168.1.5
+= 4
+> dns.flags.response == 1 and ip.src == 192.168.1.5
+= 2
+> tcp.analysis.retransmission
+= 2
+! Four questions to the first name server and only two answers. One repeated packet, on the other hand, exists on both days, so it is not the difference.
 
 == documentation-escalation/tickets 2 | powershell | Evidence for the ticket
 > Get-NetIPConfiguration | Out-String | Set-Clipboard

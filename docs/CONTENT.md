@@ -91,6 +91,12 @@ say why they are wrong. Azerbaijani uses one word for one thing; the same file h
 | `sshpaths` | `kind` = J, L, R, D |
 | `frametime` | `rate` = 6/24/54/150/600/1200; `bytes` = 1500/200; `frames` = 1/8/32; `ask` = on |
 | `fouraddr` | `way` = up/down/mesh |
+| `casefile` | `case` = 1–10 (order of `CASES` in `shared/casetools.ts`) |
+| `incidentline` | `all`, `fix` = on |
+| `pingpattern` | `pattern` = calm/buffer/wifi/cycle/loss; `n` = 4/100/500 |
+| `mtrtwo` | `spot` = none/handover/last/back; `limit` = off |
+| `normalband` | `day` = normal/night/drop; `how` = 80/70/band |
+| `ringbuffer` | `files`, `mb`, `mbps`, `late` from the lists; `headers` = on |
 | `corridorwalk` | `power` = 8–20 (steps of 3); `gap` = 20/30/45; `k`, `r` = on |
 | `sixband` | `region` = eu/us; `width` = 20–320 |
 | `eapcheck` | `method` = peap/tls; `ca` = none/public/own; `name` = on; `server` = real/selfsigned/bought |

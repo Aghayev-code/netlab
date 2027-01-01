@@ -5,27 +5,50 @@ Write down what you see and not what you think. The two are easily mixed up. || 
 == method/hypotheses-change
 A good test can prove you wrong. If it cannot, it is of no use. || “If it’s the battery, it will start with the jump lead.” If it does not start, it is something else.
 From below, from above, from the middle, or along the path: choose what fits. || Looking for a word in the dictionary, for a sock in the drawer, for a leak in the hose: three different ways to search.
+Each check should cross something off the list. What crosses nothing off is a waste of time. || In the game “Guess who?” you ask about glasses or hats and not straight away for a name.
 Change one thing, test, and take it back if it did not help. || If you turn five screws at once, you never know which one stopped the rattling.
 Under pressure name a time and not a promise, and get help in time. || “I’ll ring you in fifteen minutes” calms people more than “it’ll be done any minute”.
+== documentation-baseline/know-before
+Draw your network while everything is working. In an emergency there is no time for it. || You write down where the water is turned off before the pipe bursts.
+Write down every change with the time and the way back. Then you can see what happened just before the fault. || On the fridge it says: “Monday, new washing powder”. On Tuesday everybody is itching, and you know why.
+Devices can tell you who their neighbours are. Ask them and draw along. || New to a village, you ask at each house who lives next door, and after ten houses you have a map.
+== documentation-baseline/baseline-values
+Without a comparison, a number says nothing. What is normal also depends on the time of day. || A full car park at the supermarket is normal on Saturday at noon and strange on Sunday at three in the morning.
+Measure a few important things regularly, always from the same place and in the same way. || You always weigh yourself in the morning on the same scales, otherwise you only compare your shoes.
+Save the values with date and place, and renew them after large changes. || On the door frame there are pencil marks with dates: only in this way can you see how the child has grown.
 == tools-connectivity/ping-options
 Ping can do more than one thing: once, for ever, with a certain size, from a certain address. || A Swiss army knife: most people use only the blade.
 Who answers, and with what, is more important than whether it works. || “Nobody opens” is different from “the neighbour says they have moved”.
 Ping shows only that the computer is alive, not that the program works. || The light is on in the shop. Whether the till works, you do not know yet.
 On a router state from which address you are testing, otherwise you test something else. || If you want to know whether your child can reach the light switch, do not try it yourself.
+== tools-connectivity/ping-patterns
+Four attempts are too few to find a rare fault. Send several hundred. || You do not taste four grapes and then promise that there is not a single sour one in the whole crate.
+The average hides the bad moments. Look at the middle value and at the worst five percent. || With one foot in ice water and the other in hot water, you are on average comfortably warm.
+How the errors are spread tells you what is causing them: at random, in blocks or like a hill. || By the sound you know: dripping means the tap, every hour means the clock, and a rumble means the lorry.
 == tools-connectivity/path-and-ports
 Loss at one station in the middle means nothing if the last one answers without any. || One person in the queue does not say hello, but all behind them do. So the way is clear.
 Loops, gaps, sudden jumps: every pattern has its own meaning. || Tracks in the snow that go in a circle, stop, or suddenly turn off.
+Let both ends measure. Something can also get lost on the way back. || Your letter arrived, but the reply got lost. If you only look into your own letter box, you blame the wrong postman.
+== tools-path/port-tests
 Do not only test the host but also the port. That shows whether the service is reachable. || Not just “is the house there?” but “does someone open at counter 3?”
+First the door, then the identity card, then the conversation. Each step can fail on its own. || The shop door is open, the light is on, but nobody is standing at the till.
 == tools-host/windows-tools
 A few commands give you a picture in one minute. || The paramedic checks pulse, breathing and pupils before asking anything else.
 With several networks the best route wins, not the one you mean. || You have an umbrella and a raincoat. You take what is nearest the door, not what you planned.
 Some commands repair things. But first note the state, otherwise the traces are gone. || Take a photo of the tangled cables before you pull them all out.
 Windows has a “public” and a “private” setting. In the wrong one, it blocks more than you expect. || In a strange town you lock the car twice. If you do that in your own garage, you get annoyed.
 == tools-host/linux-and-local
-On Linux one command says which way exactly this packet will take. || Not the whole timetable, but “for this journey: platform 4”.
 Some faults sit only in one computer: hosts file, firewall, proxy, wrong mask. || If only you see spots everywhere, clean your glasses and not the window.
 With a mask that is too large the PC looks for distant hosts next door and does not find them. || You think the next town is a district of yours, so you walk instead of taking the train.
 Put the good and the bad computer side by side. The difference is the cause. || Two cakes from the same recipe, one flat: compare the ingredients, not the theory.
+== tools-linux/linux-set
+On Linux one command says which way exactly this packet will take. || Not the whole timetable, but “for this journey: platform 4”.
+Check from the bottom upwards and stop at the first strange answer. || If the lamp stays dark: first the plug, then the switch, and the bulb last of all.
+Windows and Linux ask the same questions with different words. || “Where is the station?” works in every country, as soon as you know the local words for it.
+== tools-linux/logs-and-capture
+Always say which name server you are asking. Two servers may give two answers. || Mother says “at six”, father says “at seven”. So you do not ask for the time again but find out who has the old plan.
+Cut the long log down to one service and ten minutes, and read from the beginning. || You do not watch the whole day’s video from the car park, only the ten minutes in which the scratch appeared.
+Record only the packets that you need, and only their beginnings. Read them later at your desk. || From a conference you do not take home every word, only the notes on your own topic.
 == layer1-2-cases/intermittent-links
 The counters of a port tell what happened when nobody was looking. || The scales in the bathroom know about the chocolate.
 Faults that come and go have a rhythm: lift, sun, wind, time of day. || The step creaks only in winter. So it is the wood and not the nails.
@@ -67,6 +90,14 @@ A small script collects everything in one go. That is quicker and more reliable 
 == wireless-vpn-cases/vpn-nothing-works
 The green icon only says that you are logged in. Check way, access and names separately. || Your ticket was accepted. Whether the escalator works and the film is showing is another matter.
 A call passes through many stations. Find out whom it affects, and swap the simplest thing first. || The guest speaks unclearly: microphone, cable, loudspeaker, or has he got something in his mouth?
+== intermittent-faults/time-lines
+If the fault is gone as soon as you come, collect times instead of trying things out. || The car only squeaks when the mechanic is not there. So for a week you write down when, where and at what speed.
+Put all notes on one line by time, but first check whether all the clocks are right. || Four witnesses tell of an accident, and one of them forgot to change the clock for summer time.
+Exact times come from machines, approximate ones from people or the weather. || The church bell rings on the minute; the neighbour comes home “around six”.
+== intermittent-faults/ring-and-compare
+Let a recording run that always keeps only the last part. Then the fault is already on it. || A dashboard camera in the car overwrites the old kilometres, but after the accident it has the last minutes.
+A small program waits for the fault and notes everything at that very moment. || The wildlife camera in the forest takes the picture when the fox comes, not when the forester has time.
+Put a healthy and a sick recording side by side, step by step. The step that differs is the place to look. || Two pictures, “find the difference”: whatever is the same you do not need to look at any longer.
 == documentation-escalation/tickets
 A good ticket says what, who, since when, and what has been tested. A bad one only shouts. || “Help, come quickly!” or “Fire, Garden Street 5, second floor, one person inside.”
 There are fixed fields. They stop you from forgetting something under stress. || The accident form in the glove compartment asks for things you would never think of in that moment.
@@ -85,3 +116,7 @@ After many hours you make mistakes. Change over, and let two people do the dange
 If you have to say “and strangely enough”, there are probably two causes. || Toothache and a sprained ankle at the same time: no single illness explains both.
 Follow one packet from beginning to end and check each station. || You track a parcel station by station instead of ringing all the depots.
 At the end go through a list from the user’s point of view, including what was never broken. || After the repair the mechanic also tests lights and brakes, not only the part that was replaced.
+== full-scenarios/graded-cases
+Solve the cases in a fixed order: read, suspect, check cheaply, and only repair at the end. || A good cook reads the whole recipe first and does not turn on the oven at the first line.
+A handful of quick checks solves most cases. They cost a minute and need no special rights. || With a screwdriver, pliers and tape you can repair most things at home.
+Now you get a broken network and only the sentence of a user. Write down what you find. || In the driving test, nobody tells you which mistake to avoid. You simply drive.

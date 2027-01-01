@@ -718,5 +718,18 @@
  "Five in the corridor or ten in the rooms?": "Dəhlizdə beş, yoxsa otaqlarda on?",
  "Move access points, change power and channels, and read the map critically.": "Giriş nöqtələrinin yerini, gücü və kanalları dəyişin, xəritəni tənqidi oxuyun.",
  "How often may a sensor speak?": "Sensor nə qədər tez-tez danışa bilər?",
- "Spreading factor and message size decide how many readings per hour are allowed.": "Yayılma əmsalı və mesajın ölçüsü saatda neçə ölçməyə icazə verildiyini müəyyən edir."
+ "Spreading factor and message size decide how many readings per hour are allowed.": "Yayılma əmsalı və mesajın ölçüsü saatda neçə ölçməyə icazə verildiyini müəyyən edir.",
+ "Troubleshooting": "Nasazlıqların axtarışı",
+ "Close the branches": "Budaqları bağlayın",
+ "Ten case files: every observation costs minutes and rules out causes. Find the proof, not the guess.": "On iş qovluğu: hər müşahidə dəqiqə aparır və səbəbləri istisna edir. Təxmini yox, sübutu tapın.",
+ "One line from five sources": "Beş mənbədən bir xətt",
+ "Put tickets, logs and changes on one time line, and notice which clock is wrong.": "Müraciətləri, jurnalları və dəyişiklikləri bir zaman xəttinə düzün və hansı saatın yanlış olduğunu görün.",
+ "Four pings or five hundred?": "Dörd ping, yoxsa beş yüz?",
+ "Five situations that look alike with four pings, and quite different with five hundred.": "Dörd ping-lə oxşar, beş yüz ping-lə tamam fərqli görünən beş vəziyyət.",
+ "The same path, measured from both ends": "Eyni yol, hər iki ucdan ölçülüb",
+ "Real loss, limited answers and loss on the way back: compare two mtr outputs.": "Real itki, məhdudlaşdırılmış cavablar və geri yoldakı itki: iki mtr nəticəsini müqayisə edin.",
+ "What is normal at this hour?": "Bu saat üçün nə normaldır?",
+ "A fixed limit against a normal range: who notices the copy job at night?": "Sabit hədd və normal aralıq: gecəki kopyalama işini kim görür?",
+ "A recording that waits for the fault": "Nasazlığı gözləyən yazı",
+ "Number and size of files against traffic: is the fault still on the disk when you hear about it?": "Faylların sayı və ölçüsü trafikə qarşı: xəbəriniz olanda nasazlıq hələ diskdədirmi?"
 }
