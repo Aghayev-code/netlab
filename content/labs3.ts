@@ -530,4 +530,22 @@ export const REVISED_LABS: Lab[] = [
     ],
     debrief: 'Access ports, trunk, gateway, across: each step stands on the one before, and each has its own test. If step 4 had failed, steps 1 to 3 would already have been proved, and the fault could only have been in step 4. Whoever configures everything first and then tests must search everywhere.',
   },
+  {
+    id: 'first-server', title: 'An empty server and two networks', minutes: 26, quietFeedback: true,
+    scenario: 'A medical practice has bought a server. DHCP1 (10.46.9.5) is running, but it does not distribute anything yet. The plan: in both networks, 10.46.9.0/24 and 10.46.20.0/24, clients receive the addresses .100 to .199, the router R1 has .1, and DHCP1 is also the DNS server. SCANNER has the fixed address 10.46.20.40. Your predecessor has already prepared the relay on R1, “but it was late”.',
+    objectives: ['Build a scope from a plan', 'Serve a second network through a relay', 'Find out from an empty log where the fault must be'],
+    start: net().add('server', 'DHCP1', 90, 110, { ip: '10.46.9.5/24', services: { http: true } }).add('pc', 'ADMIN', 90, 330, { dhcp: true }).add('switch', 'SW-A', 250, 220).add('router', 'R1', 410, 220, { ips: { 'g0/0': '10.46.9.1/24', 'g0/1': '10.46.20.1/24' }, ports: { 'g0/1': { helper: '10.46.9.6' } } })
+      .add('switch', 'SW-B', 570, 220).add('pc', 'RECEPTION', 740, 90, { dhcp: true }).add('pc', 'LAB', 740, 220, { dhcp: true }).add('server', 'SCANNER', 740, 350, { ip: '10.46.20.40/24', gateway: '10.46.20.1' })
+      .wire('DHCP1 SW-A', 'ADMIN SW-A', 'SW-A R1:g0/0', 'R1:g0/1 SW-B', 'SW-B RECEPTION', 'SW-B LAB', 'SW-B SCANNER').done(),
+    palette: [], locked: ['ADMIN', 'RECEPTION', 'LAB', 'SCANNER', 'SW-A', 'SW-B'], tools: ['Device settings', 'Terminal', 'Packet view'],
+    tasks: [
+      { id: 't1', text: 'Start with the server’s own network: ADMIN receives an address from the planned range and opens the page on DHCP1.', hint: 'Switch on the DHCP service of DHCP1. Start, end, prefix, gateway and DNS server are in the plan.', checks: [{ is: 'leased', dev: 'ADMIN', cidr: '10.46.9.96/27' }, { is: 'http', from: 'ADMIN', target: 'DHCP1' }, { is: 'asks', dev: 'ADMIN', server: '10.46.9.5' }] },
+      { id: 't2', text: 'You have also created the scope for 10.46.20.0/24. RECEPTION still gets nothing, and not a single request from R1 arrives at DHCP1. What does that tell you?', options: ['The scope on DHCP1 has the wrong gateway', 'The fault lies before the server, at the relay', 'The pool is used up by other devices', 'RECEPTION already has a fixed address'], checks: [{ is: 'choice', answer: 'The fault lies before the server, at the relay' }], explain: 'A wrong scope or an empty pool would leave a trace on the server. If nothing arrives, look at the router.' },
+      { id: 't3', text: 'RECEPTION and LAB receive addresses from the planned range of their network.', hint: 'Three things: the right helper address, a second scope, and a way back from DHCP1 to 10.46.20.1.', checks: [{ is: 'leased', dev: 'RECEPTION', cidr: '10.46.20.96/27' }, { is: 'leased', dev: 'LAB', cidr: '10.46.20.96/27' }] },
+      { id: 't4', text: 'Both open the page on DHCP1 and ask it for names.', checks: [...['RECEPTION', 'LAB'].map((from) => ({ is: 'http' as const, from, target: 'DHCP1' })), { is: 'asks', dev: 'RECEPTION', server: '10.46.9.5' }] },
+      { id: 't5', text: 'SCANNER keeps its address, no address exists twice, and ADMIN reaches it.', checks: [{ is: 'uniqueIps' }, { is: 'static', dev: 'SCANNER' }, { is: 'ping', from: 'ADMIN', to: 'SCANNER' }] },
+      { id: 't6', text: 'Which test belongs in the handover, so that the next person can trust the server?', options: ['One PC has received an address once', 'The server answers a ping from ADMIN', 'In each network, a new device gets address, gateway and DNS', 'The configuration file has no syntax errors'], checks: [{ is: 'choice', answer: 'In each network, a new device gets address, gateway and DNS' }] },
+    ],
+    debrief: 'First the own network, then the one behind the relay: so you knew that the service itself was working before the relay came into play. Three things were missing for the second network, and each has its own sign: with a wrong helper address nothing arrives, without a scope the server is silent, and without a way back it makes an offer that nobody receives. The scanner was never in danger, because the plan keeps the fixed addresses out of the pool.',
+  },
 ]

@@ -100,3 +100,27 @@ On the server, or with the DHCP tools installed.
 > Export-DhcpServer -File C:\Backup\dhcp.xml -Leases
 > Get-Item C:\Backup\dhcp.xml | Format-List Length, LastWriteTime
 ! `-Leases` is decisive. Without it, the new server knows the ranges but not who is already using which address.
+
+
+== dhcp-server-setup/kea-from-zero 1 | powershell | Check the plan before typing it
+> $fixed = 1, 2, 60, 120; $pool = 100..199
+> $fixed | Where-Object { $pool -contains $_ }
+= 120
+! The fixed address .120 lies in the pool. Found on paper, this costs a minute. Found by a Decline, it costs a morning.
+
+== dhcp-server-setup/windows-and-router 2 | powershell | What is left after the exclusions?
+> $left = 1..254 | Where-Object { $_ -notin 1..99 -and $_ -notin 200..254 }
+> "$($left[0]) to $($left[-1]): $($left.Count) addresses"
+= 100 to 199: 100 addresses
+! This is how a Cisco router calculates: the whole subnet minus the exclusions. Compare the result with your plan before you enter the pool.
+
+== dhcp-troubleshooting/log-beside-capture 2 | wireshark:lease-trouble | From the log line to the packets
+> dhcp.id == 0x303b5234
+= 4
+> dhcp.option.dhcp == 6
+= 1
+> dhcp.option.dhcp == 4
+= 1
+> dhcp.type == 2
+= 5
+! The number from the log leads to exactly four packets: one complete lease. Besides, the file contains one refusal and one complaint. The server has spoken five times.

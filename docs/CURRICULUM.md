@@ -212,11 +212,12 @@ Automatic configuration from lease timers to relays, failover and rogue servers.
 3. **Scopes and Pools**: Ranges, exclusions and reservations · Utilisation and alerts · Challenge: the scope that is full on Wednesdays
 4. **DHCP Options**: Essential options · Phones, network boot and classes · Challenge: phones and PCs from one server
 5. **DHCP Relay**: How the relay works · Placement, redundancy and option 82 · Challenge: one server for all VLANs
-6. **DHCP High Availability**: Split scopes and failover · Backup and restoring leases · Challenge: failure during ongoing renewals
-7. **DHCP Security**: Rogue servers and starvation · DHCP snooping in depth · Challenge: the home router in the office
-8. **DHCPv6**: DUID, IAID and SARR · Prefix delegation in practice · Challenge: dual stack for one VLAN
-9. **DHCP and DNS Together**: Dynamic updates · Stale records and scavenging · Challenge: names pointing to yesterday
-10. **DHCP Troubleshooting**: Which message is missing? · Partial and intermittent failures · Challenge: five tickets
+6. **Setting Up a DHCP Server**: A server on Linux with Kea · Windows Server, the router, and a good handover · Challenge: an empty server, two networks
+7. **DHCP High Availability**: Split scopes and failover · Backup and restoring leases · Challenge: failure during ongoing renewals
+8. **DHCP Security**: Rogue servers and starvation · DHCP snooping in depth · Challenge: the home router in the office
+9. **DHCPv6**: DUID, IAID and SARR · Prefix delegation in practice · Challenge: dual stack for one VLAN
+10. **DHCP and DNS Together**: Dynamic updates · Stale records and scavenging · Challenge: names pointing to yesterday
+11. **DHCP Troubleshooting**: Which message is missing? · Partial and intermittent failures · The server log beside the capture · Challenge: five tickets
 
 ## 14. DNS
 

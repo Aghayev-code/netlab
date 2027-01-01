@@ -1,6 +1,6 @@
 # Academy 2.0: curriculum plan
 
-Status: audit and target structure for all 21 modules. Modules 1 to 12, 14 and 16 to 21 are built to this plan. The other 2 modules are unchanged and follow one by one.
+Status: audit and target structure for all 21 modules. Modules 1 to 14 and 16 to 21 are built to this plan. Module 15 is unchanged and follows.
 
 The numbers of submodules and lessons below are targets that follow from the topics. They are not quotas. If a topic turns out to need less, it gets less.
 
@@ -438,7 +438,9 @@ Built. 17 submodules, 36 lessons, 15 in-lesson practices, 7 simulator labs, 18 f
 
 ### Module 13: DHCP
 
-11 submodules, 23 lessons. Priority 3. Prerequisites: modules 4, 10.
+Built. 11 submodules, 23 lessons, 2 in-lesson practices, 3 simulator labs. Prerequisites: modules 4, 10.
+
+New: the submodule DHCP server setup (Kea, Windows Server, Cisco router), a lesson that reads the server log beside the capture, the figures lease as a line, DHCP through the relay and log beside capture, the lab “An empty server and two networks”, and two field labs (a capture with NAK, Decline and an empty pool; an own Kea server in network namespaces). All choice questions were revised. The Kea configuration, its error messages, the four faults and the NAK timing were measured with Kea 2.4.1 on Ubuntu 24.04. Not tried here: the Windows Server and Cisco commands, Docker and Packet Tracer.
 
 | # | Submodule | Action | Lessons | What changes |
 |---|---|---|---|---|

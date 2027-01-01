@@ -778,5 +778,11 @@
  "Port modes at both ends": "Hər iki ucda port rejimi",
  "Access, trunk, dynamic: what two ports make of it together.": "Access, trunk, dinamik: iki port birlikdə nə alır.",
  "VLANs on a chain of trunks": "Trunk zəncirində VLAN-lar",
- "Which VLANs must each trunk allow, and which are too much?": "Hər trunk hansı VLAN-lara icazə verməlidir, hansılar artıqdır?"
+ "Which VLANs must each trunk allow, and which are too much?": "Hər trunk hansı VLAN-lara icazə verməlidir, hansılar artıqdır?",
+ "A lease as a line": "İcarə bir xətt kimi",
+ "T1, T2, expiry: let the server fail and see when the client notices.": "T1, T2, son: serveri dayandırın və müştərinin nə vaxt hiss etdiyini görün.",
+ "DHCP through the relay": "DHCP relay-dən keçir",
+ "Follow giaddr step by step and see where five faults end the way.": "giaddr-ı addım-addım izləyin və beş nasazlığın yolu harada bitirdiyini görün.",
+ "Log and capture side by side": "Jurnal və tutma yan-yana",
+ "Six cases from a real Kea server: read log and capture, then name the cause.": "Əsl Kea serverindən altı hal: jurnalı və tutmanı oxuyun, sonra səbəbi deyin."
 }

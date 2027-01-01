@@ -94,6 +94,9 @@ say why they are wrong. Azerbaijani uses one word for one thing; the same file h
 | `portmodes` | `a`, `b` = access, trunk, fixed, auto, desirable |
 | `tagjourney` | `fault` = none, port, database, allowed, native |
 | `trunkmatrix` | |
+| `leaseline` | `lease` in minutes (60, 480, 1440, 11520), `down` and `len` in percent of the lease |
+| `relaypath` | `fault`: none, norelay, helper, scope, full, back |
+| `logbeside` | |
 | `blockruler` | `cidr` |
 | `wronganswer` | `level` = 1–3 |
 | `planfault` | `plan` = 1–5 |

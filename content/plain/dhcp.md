@@ -41,6 +41,17 @@ Three things are needed: the relay in the right place, a matching range, and a w
 The relay belongs where the gateway is. If the gateway moves, the relay has to move too. || When the shop moves, the bell at the door has to move as well.
 The switch adds a note about which socket the question came from. || On the restaurant order it says “table 14”, not only “soup”.
 One device adds this note, the next one is suspicious and throws everything away. You have to teach it. || The new doorman does not know the stamp of the other gate and turns away honest visitors.
+== dhcp-server-setup/kea-from-zero
+Answer six questions first, then type. || Before you order a kitchen, you measure the walls. Otherwise the fitter stands there with the wrong cupboard.
+The file contains nothing but these answers. What applies to all stands at the top. || A notice in the stairwell applies to everyone, a note on a flat door only to this flat.
+A check finds typing errors, but not every fault. So look at the log after the start. || A spelling checker accepts “meat at nine” even if you meant “meet at nine”.
+It is finished when a client can really work with its address. || A new door is finished when you have unlocked it from outside, and not when it stands in the frame.
+== dhcp-server-setup/windows-and-router
+Windows asks the same questions. In a company network it also needs a permission before it may speak. || A new employee can sit at the counter, but may only serve customers once the manager has signed.
+The router gives out everything you do not forbid. So forbid first. || Before you let children loose on the buffet, you put the birthday cake away.
+Choose the place so that one fault does not take too much with it. In every network one is responsible. || One key keeper per building. If there were two who do not talk to each other, one flat would be let twice.
+Test with a newcomer and write down what your successor must know. || You let a guest find the way with your directions. You yourself know it, so you do not notice what is missing.
+
 == dhcp-high-availability/split-and-failover
 Two servers with the same range that know nothing of each other give out addresses twice. || Two travel agents sell the same seat because each has their own list.
 Simple solution: each server gets its own part of the range. || Agent A sells rows 1 to 16, agent B rows 17 to 20. No quarrel, but B soon has none left.
@@ -83,3 +94,9 @@ Some traps are typical: the port starts too slowly, the firewall blocks, or the 
 Ask who, where and since when. The three answers usually lead to the cause. || At the doctor’s: “Where does it hurt, since when, and does anyone else in the family have it?”
 The times show a pattern. Problems in the morning have different causes from those exactly one day after a change. || If the dog barks every day at ten, it is the postman and not a burglar.
 Faults that come and go are found by recording and not by watching at random. || You put up a wildlife camera. Sitting in the bush every night would be tiring.
+
+== dhcp-troubleshooting/log-beside-capture
+From outside you only see that there is no answer. The reason is in the server’s diary. || Nobody opens the door. Whether they are out, asleep or angry can only be told by those inside.
+A line in the log says who, which conversation, and what was decided. || A receipt: customer number, order number, result. With the order number you find everything else.
+Ask in the middle, and every answer removes half of the causes. || To find the blown bulb in a chain of lights, you test in the middle first.
+One refusal is normal. If it repeats itself endlessly, two servers are contradicting each other. || One parent says yes, the other says no, and the child walks back and forth between two rooms.

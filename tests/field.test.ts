@@ -26,6 +26,7 @@ const TYPED: Record<string, Read[]> = {
   'two-days': [['dns.flags.response == 0 and dns.qry.name == "plan.clinic.test" and frame.number > 32', 'frame.time_relative', (l) => Math.round(+l[1] - +l[0])], ['dns.flags.response == 0 and dns.id == 0x0c', 'ip.dst', (l) => l[0]]],
   'four-tickets': [['tcp.flags.reset == 1', 'tcp.srcport', uniq], ['dns.flags.rcode == 3', 'frame.number', count]],
   'two-servers': [['dhcp.option.dhcp == 2 and ip.src != 192.168.1.1', 'ip.src', uniq], ['dhcp.option.dhcp == 5', 'dhcp.option.domain_name_server', (l) => l[0]]],
+  'lease-trouble': [['dhcp.option.dhcp == 3 and dhcp.id == 0xf66df31d', 'dhcp.option.requested_ip_address'], ['arp.opcode == 2', 'eth.src'], ['dhcp.option.dhcp == 5', 'dhcp.ip.your', (l) => l.at(-1)!]],
   'dns-mix': [['dns.resp.type == 5', 'dns.cname'], ['dns.time > 1', 'dns.time', (l) => (+l[0]).toFixed(2)]],
   'aaa': [['radius.code == 2', 'radius.Tunnel_Private_Group_Id'], ['radius.Acct_Session_Time', 'radius.Acct_Session_Time'], ['ip.src == 192.168.1.3', 'frame.number', count]],
   'tickets': [['kerberos.error_code == 24', 'kerberos.error_code'], ['kerberos.error_code == 7', 'frame.number']],
@@ -101,6 +102,6 @@ describe('plain words', () => {
       expect(sec.plain, `${s.id}: ${sec.title}`).toBeDefined(); expect(sec.plain!.simple.length, `${s.id}: ${sec.title}`).toBeGreaterThan(24); expect(sec.plain!.example.length, `${s.id}: ${sec.title}`).toBeGreaterThan(24)
       expect(seen.has(sec.plain!.example), `repeated: ${sec.plain!.example}`).toBe(false); seen.add(sec.plain!.example); n++
     }
-    expect(n).toBe(1878)
+    expect(n).toBe(1890)
   })
 })
