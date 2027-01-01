@@ -4,13 +4,13 @@ A networking course with a simulator in every lesson. Learn a concept, prove you
 
 | | |
 |---|---|
-| Curriculum | 21 modules, 242 submodules, every lesson with a stated outcome |
-| Content | 493 lessons, 242 challenges, 21 final assessments, over 3,100 questions, about 165 hours |
+| Curriculum | 21 modules, 244 submodules, every lesson with a stated outcome |
+| Content | 498 lessons, 244 challenges, 21 final assessments, over 3,200 questions, about 165 hours |
 | Real tools | 67 labs with Wireshark, the command line, Packet Tracer, Nmap, iperf3, Docker, Python and the browser; at least one ready capture file per module |
 | Network visualiser | OSI, TCP/IP, DNS, DHCP and TCP as step-by-step animations with 13 outcomes, among them a damaged frame, a lost packet and a missing server |
-| Exercises inside the lessons | 500 short exercises under single theory sections: 162 with Wireshark, 338 with PowerShell, at least one in every submodule |
+| Exercises inside the lessons | 508 short exercises under single theory sections: 163 with Wireshark, 345 with PowerShell, at least one in every submodule |
 | Plain words | A simple explanation and an everyday example under each of the 1,422 theory sections |
-| Practice | 64 graded labs in the network simulator, 60 tools, ten packet captures and an analyser for your own `.pcap` files |
+| Practice | 65 graded labs in the network simulator, 64 tools, ten packet captures and an analyser for your own `.pcap` files |
 
 ## Run it
 

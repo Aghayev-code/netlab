@@ -84,6 +84,10 @@ say why they are wrong. Azerbaijani uses one word for one thing; the same file h
 | `alarms` | `events`, `attacks`, `noise` |
 | `vulnrank` | `by` = score, risk |
 | `access` | – |
+| `hostview` | `ip` = 10.1.5.20, 10.1.5.200, 10.1.6.20; `prefix` = 16, 22, 24, 25; `gw` = 10.1.5.1, 10.1.5.2, none; `proxy` = on |
+| `configlife` | `system` = linux, windows, router |
+| `planmap` | `plan` = requests, hierarchy; `nets` = 3–15 |
+| `fragments` | `data` = bytes; `mtu` = 576, 1280, 1400, 1500 |
 | `framewire` | `payload` = bytes; `tag` = yes; `rate` = 100, 1000, 10000 |
 | `poebudget` | `budget phones cameras aps`; `lldp` = on; `first` = ap |
 | `poeloss` | `class` = 1–4; `metres` = 10, 30, 50, 70, 100 |

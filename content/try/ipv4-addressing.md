@@ -91,6 +91,57 @@ Start recording on Wi-Fi or cable, then run `ipconfig /renew`, or switch the ada
 = 7
 ! In the first ping, 192.168.1.1 answers from one MAC address. In the ARP replies, and in the ping after them, it uses another. That can be a conflict or, as here, an attack.
 
+== host-configuration/windows-address 1 | powershell | Your four values on one page
+> Get-NetIPAddress -AddressFamily IPv4 | Format-Table InterfaceAlias, IPAddress, PrefixLength, PrefixOrigin, AddressState
+> Get-DnsClientServerAddress -AddressFamily IPv4
+! *Dhcp* or *Manual*: now you know whether somebody has set your address by hand. *Preferred* means that Windows uses it.
+
+== host-configuration/windows-address 3 | powershell | Save the way back
+> ipconfig /all | Out-File "$env:TEMP\before.txt"
+> Compare-Object (Get-Content "$env:TEMP\before.txt") (ipconfig /all)
+> Remove-Item "$env:TEMP\before.txt"
+! No output in the second line means: nothing has changed. That is exactly how you check after a test whether everything is as it was before.
+
+== host-configuration/linux-address 1 | powershell | Linux without a second computer
+> wsl ip -br addr
+> wsl ip route
+! If the Windows subsystem for Linux is installed, you see its card with an address of its own, and Windows as the gateway. Otherwise read the output in the lesson line by line.
+
+== neighbour-and-duplicate/arp-entry-life 1 | powershell | States of your neighbours
+> Get-NetNeighbor -AddressFamily IPv4 | Group-Object State | Format-Table Name, Count
+> Get-NetNeighbor -AddressFamily IPv4 -State Reachable, Stale
+! Run the second line twice, with a ping to your router in between. Its entry changes from *Stale* to *Reachable*.
+
+== neighbour-and-duplicate/arp-entry-life 2 | wireshark:two-claims | Who speaks for .50?
+> arp.src.proto_ipv4 == 10.1.5.50
+= 7
+> arp.duplicate-address-detected
+= 2
+! Seven messages claim to come from 10.1.5.50. Wireshark marks two of them: the MAC address behind it is no longer the same.
+
+== ipv4-troubleshooting/two-gateways 1 | powershell | How many ways out do you have?
+> Get-NetRoute -DestinationPrefix 0.0.0.0/0 | Format-Table InterfaceAlias, NextHop, RouteMetric, InterfaceMetric
+! Connect cable and Wi-Fi at the same time and run it again. Two lines appear. The one with the lowest sum is used.
+
+== ipv4-troubleshooting/two-gateways 3 | powershell | Ask for the way
+> Find-NetRoute -RemoteIPAddress 9.9.9.9 | Select-Object InterfaceAlias, IPAddress, NextHop
+> Find-NetRoute -RemoteIPAddress 127.0.0.1 | Select-Object InterfaceAlias, IPAddress, NextHop
+! No packet is sent. Windows only looks into its table and says through which card, with which source address and to which neighbour it would go.
+
+== address-planning/hierarchical-plan 4 | powershell | Write the register with a script
+> $sites = [ordered]@{ BAK = 81; GAN = 82; SUM = 83 }; $use = [ordered]@{ 10 = 'PCs'; 20 = 'phones'; 99 = 'mgmt' }
+> foreach ($s in $sites.Keys) { foreach ($u in $use.GetEnumerator()) { "$s,$($u.Key),10.$($sites[$s]).$($u.Key).0/24,$($u.Value)" } }
+= BAK,10,10.81.10.0/24,PCs
+= BAK,20,10.81.20.0/24,phones
+= BAK,99,10.81.99.0/24,mgmt
+= GAN,10,10.82.10.0/24,PCs
+= GAN,20,10.82.20.0/24,phones
+= GAN,99,10.82.99.0/24,mgmt
+= SUM,10,10.83.10.0/24,PCs
+= SUM,20,10.83.20.0/24,phones
+= SUM,99,10.83.99.0/24,mgmt
+! Nine lines, without one typing mistake. A plan that follows a rule can be written by a script.
+
 == address-planning/hierarchical-plan 1 | powershell | Let the plan calculate the address
 > function Get-Subnet($site, $vlan) { "10.$site.$vlan.0/24  gateway 10.$site.$vlan.1" }
 > Get-Subnet 14 20; Get-Subnet 15 20

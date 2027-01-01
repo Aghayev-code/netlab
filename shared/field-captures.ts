@@ -110,6 +110,19 @@ function fragments() {
   x.echo(PC, host('203.0.113.99'), false, 2, 400, { ttl: 1 }); const orig = x.frames.at(-1)!.data.subarray(14, 42); x.icmp({ ...GW, ttl: 64 }, PC, 11, 0, cat([0, 0, 0, 0], orig), 0.6)
   return x
 }
+/** A laptop checks its address properly. Five minutes later a printer with the same address is switched on and does not ask. */
+function twoClaims() {
+  const x = new Field(), lap = host('10.1.5.50', 0x11), prn = host('10.1.5.50', 0x22), n = host('10.1.5.20', 0x20), Z = '0.0.0.0', NO = '00:00:00:00:00:00'
+  const arp = (op: 1 | 2, from: Host, sip: string, tm: string, tip: string, to: string, at: number) => x.at(at).raw(cat(mac(to), mac(from.mac), [8, 6, 0, 1, 8, 0, 6, 4, 0, op], mac(from.mac), ip(sip), mac(tm), ip(tip), new Array(18).fill(0)), 0)
+  for (const t of [0, 1.3, 2.9]) arp(1, lap, Z, NO, lap.ip, BC, t)
+  for (const t of [4.9, 6.9]) arp(1, lap, lap.ip, NO, lap.ip, BC, t)
+  arp(1, n, n.ip, NO, lap.ip, BC, 60); arp(2, lap, lap.ip, n.mac, n.ip, n.mac, 60.0004)
+  x.at(60.001).echo(n, lap, false, 1, 0, { ttl: 128 }).echo(lap, n, true, 1, 0.6, { ttl: 128 })
+  arp(1, prn, prn.ip, NO, prn.ip, BC, 300); arp(1, lap, lap.ip, NO, lap.ip, BC, 300.02)
+  arp(1, n, n.ip, NO, lap.ip, BC, 330); arp(2, lap, lap.ip, n.mac, n.ip, n.mac, 330.0004); arp(2, prn, prn.ip, n.mac, n.ip, n.mac, 330.0021)
+  x.at(330.003).echo(n, prn, false, 2, 0, { ttl: 128 }).echo(prn, n, true, 2, 1.9, { ttl: 64 })
+  return x
+}
 function wrongMask() {
   const x = new Field(), g = host('192.168.50.65', 1), a = host('192.168.50.70', 70), b = host('192.168.50.71', 71), far = as(host('192.168.50.140', 140), g.mac), hid = host('192.168.50.140', 140)
   x.arp(a, g, false, 0).arp(g, a, true); for (let i = 1; i < 4; i++) x.ping(a, far, i, i === 1 ? 0.3 : 1000, 1.1)
@@ -248,7 +261,7 @@ function overlay() {
 }
 export const FIELD_CAPTURES: Record<string, { module: string; make: () => Field }> = {
   'first-look': { module: 'networking-fundamentals', make: firstLook }, 'hub-or-switch': { module: 'network-devices', make: hubSwitch }, 'five-stacks': { module: 'osi-model', make: stacks }, 'three-answers': { module: 'tcp-ip-model', make: handshake }, 'tcp-stories': { module: 'tcp-ip-model', make: tcpStories },
-  'ethernet-mix': { module: 'ethernet-mac', make: ethernetMix }, 'igmp-joins': { module: 'ethernet-mac', make: igmpJoins }, 'fragments': { module: 'ipv4-addressing', make: fragments }, 'wrong-mask': { module: 'subnetting', make: wrongMask }, 'ipv6-join': { module: 'ipv6-addressing', make: ipv6Join }, 'dhcpv6': { module: 'ipv6-addressing', make: dhcp6 },
+  'ethernet-mix': { module: 'ethernet-mac', make: ethernetMix }, 'igmp-joins': { module: 'ethernet-mac', make: igmpJoins }, 'fragments': { module: 'ipv4-addressing', make: fragments }, 'two-claims': { module: 'ipv4-addressing', make: twoClaims }, 'wrong-mask': { module: 'subnetting', make: wrongMask }, 'ipv6-join': { module: 'ipv6-addressing', make: ipv6Join }, 'dhcpv6': { module: 'ipv6-addressing', make: dhcp6 },
   'root-change': { module: 'switching', make: rootChange }, 'trunk': { module: 'vlans-trunking', make: trunk }, 'two-networks': { module: 'routing-fundamentals', make: twoNetworks }, 'ospf-hello': { module: 'routing-protocols', make: ospf },
   'two-servers': { module: 'dhcp', make: twoServers }, 'dns-mix': { module: 'dns', make: dnsMix }, 'inside-outside': { module: 'nat-pat', make: insideOutside }, 'mail': { module: 'network-services', make: mail }, 'wifi': { module: 'wireless-networking', make: wifi },
   'scan': { module: 'network-security', make: scan }, 'stuck-upload': { module: 'troubleshooting', make: stuckUpload }, 'poll-and-log': { module: 'monitoring-analysis', make: pollLog }, 'overlay': { module: 'advanced-networking', make: overlay },

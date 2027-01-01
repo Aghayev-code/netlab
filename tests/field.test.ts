@@ -23,6 +23,7 @@ const TYPED: Record<string, Read[]> = {
   'dns-mix': [['dns.resp.type == 5', 'dns.cname'], ['dns.time > 1', 'dns.time', (l) => (+l[0]).toFixed(2)]],
   'igmp-joins': [['frame.number == 6', 'ip.src'], ['frame.number == 5', 'igmp.saddr'], ['frame.number == 3', 'eth.dst']],
   'ethernet-mix': [['lldp', 'lldp.port.id'], ['frame.number == 4', 'eth.dst']],
+  'two-claims': [['arp.src.proto_ipv4 == 0.0.0.0', 'frame.number', (l) => l.length], ['frame.number == 10', 'eth.src'], ['frame.number == 16', 'ip.ttl']],
   fragments: [['ip.flags.mf == 1 or ip.frag_offset > 0', 'ip.src', (l) => l.filter((x) => x === l[0]).length], ['ip.frag_offset > 0', 'ip.frag_offset', (l) => +l[0] * 8], ['ip.ttl < 60', 'ip.ttl', (l) => 64 - +l[0]], ['ip.dsfield.dscp > 0', 'ip.dsfield.dscp', uniq]],
   'ipv6-join': [['frame.number == 1', 'ipv6.src'], ['icmpv6.type == 134', 'icmpv6.opt.prefix', (l) => `${l[0]}/64`], ['icmpv6.type >= 133 and icmpv6.type <= 136', 'ipv6.hlim', uniq], ['icmpv6.type == 134', 'icmpv6.opt.mtu']],
   dhcpv6: [['dhcpv6.msgtype == 7', 'dhcpv6.iaaddr.ip'], ['dhcpv6.msgtype == 7', 'dhcpv6.dns_server'], ['dhcpv6.msgtype == 1', 'ipv6.dst']],
@@ -84,6 +85,6 @@ describe('plain words', () => {
       expect(sec.plain, `${s.id}: ${sec.title}`).toBeDefined(); expect(sec.plain!.simple.length, `${s.id}: ${sec.title}`).toBeGreaterThan(24); expect(sec.plain!.example.length, `${s.id}: ${sec.title}`).toBeGreaterThan(24)
       expect(seen.has(sec.plain!.example), `repeated: ${sec.plain!.example}`).toBe(false); seen.add(sec.plain!.example); n++
     }
-    expect(n).toBe(1638)
+    expect(n).toBe(1654)
   })
 })

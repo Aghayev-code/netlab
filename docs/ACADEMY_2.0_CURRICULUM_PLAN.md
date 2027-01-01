@@ -1,6 +1,6 @@
 # Academy 2.0: curriculum plan
 
-Status: audit and target structure for all 21 modules. Modules 4, 5, 8, 12, 18 and 21 are built to this plan. The other 15 modules are unchanged and follow one by one.
+Status: audit and target structure for all 21 modules. Modules 4, 5, 6, 8, 12, 18 and 21 are built to this plan. The other 14 modules are unchanged and follow one by one.
 
 The numbers of submodules and lessons below are targets that follow from the topics. They are not quotas. If a topic turns out to need less, it gets less.
 
@@ -248,7 +248,9 @@ Done: PoE submodule, IGMP querier lesson, counters read before and after a repai
 
 ### Module 6: IPv4 Addressing
 
-12 submodules, 25 lessons. Priority 2. Prerequisites: module 4.
+Built. 12 submodules, 25 lessons, 8 in-lesson practices, 4 simulator labs. Prerequisites: module 4.
+
+Done: a submodule on setting addresses in Windows, Linux and routers, the life of an ARP entry, two default gateways, a worked plan for three sites, four interactive figures, a capture with an address conflict, and a simulator lab that renumbers a branch. Linux commands (ip, netplan, nmcli) were run in a container; Windows, router and Packet Tracer steps were not run here.
 
 | # | Submodule | Action | Lessons | What changes |
 |---|---|---|---|---|

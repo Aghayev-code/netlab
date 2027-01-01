@@ -44,6 +44,41 @@ export const MORE_SEQUENCES: Record<string, Sequence> = {
           { from: 1, to: 0, label: 'Unplugged', note: 'If the current falls below about 10 mA for 0.3 to 0.4 seconds, the port switches off. So the next device never gets 50 V without being asked.', state: [['Port', 'no voltage']] }] as SeqStep[])] as SeqStep[]),
     ],
   },
+  dad: {
+    id: 'dad', title: 'Is this address free?', actors: ['New PC 10.1.5.50', 'Printer', 'Neighbour PC'],
+    options: [{ id: 'other', label: 'The printer', values: [['free', 'Has another address'], ['taken', 'Already uses 10.1.5.50'], ['asleep', 'Uses 10.1.5.50, but is switched off']] }],
+    build: (o) => ([
+      { from: 0, to: 2, label: 'ARP probe: who has 10.1.5.50?', note: 'The question goes to everybody. The sender address is 0.0.0.0, so that nobody stores a wrong entry.', fields: [['Sender IP', '0.0.0.0'], ['Target IP', '10.1.5.50']], state: [['New PC', 'address not in use yet']] },
+      ...(o.other === 'taken' ? [
+        { from: 1, to: 0, label: '10.1.5.50 is at …:22', note: 'Somebody answers, so the address is taken.', state: [['New PC', 'conflict, address rejected']] },
+        { from: 0, to: 0, label: 'Message or next attempt', note: 'With a static address Windows reports a conflict. A DHCP client declines the address and asks the server for another one.' }] as SeqStep[] : [
+        { from: 0, to: 2, label: 'ARP probe, second and third', note: 'The question is repeated at intervals of one to two seconds, since a broadcast can be lost.' },
+        { from: 0, to: 2, label: 'ARP announcement: 10.1.5.50 is at …:11', note: 'Nobody has answered. Now the PC uses the address and tells everybody.', state: [['New PC', 'uses 10.1.5.50']] },
+        ...(o.other === 'asleep' ? [
+          { from: 1, to: 2, label: '10.1.5.50 is at …:22', note: 'An hour later the printer is switched on. Like many simple devices it does not ask first.', state: [['Printer', 'uses 10.1.5.50']] },
+          { from: 2, to: 1, label: 'Data for 10.1.5.50', note: 'The neighbour stores the latest answer. What is meant for the PC now goes to the printer, until the entry changes again.', lost: true, state: [['Neighbour', '10.1.5.50 = …:22']] }] as SeqStep[] : [
+          { from: 2, to: 0, label: 'Data for 10.1.5.50', note: 'One address, one device. Everything arrives where it should.', state: [['Neighbour', '10.1.5.50 = …:11']] }] as SeqStep[])] as SeqStep[]),
+    ] as SeqStep[]),
+  },
+  arplife: {
+    id: 'arplife', title: 'The life of an ARP entry', actors: ['PC 10.1.5.20', 'Server 10.1.5.30'],
+    options: [{ id: 'card', label: 'The server', values: [['same', 'Keeps its network card'], ['new', 'Gets a new network card']] }],
+    build: (o) => ([
+      { from: 0, to: 1, label: 'Who has 10.1.5.30?', note: 'There is no entry yet. The question goes to everybody in the network.', state: [['Entry', 'Incomplete']] },
+      { from: 1, to: 0, label: '10.1.5.30 is at …:30', note: 'The answer goes straight to the PC.', state: [['Entry', '…:30, Reachable']] },
+      { from: 0, to: 1, label: 'Data', note: 'For about 30 seconds the PC uses the entry without asking.' },
+      { from: 0, to: 0, label: 'The time is up', note: 'The entry is not deleted, it is only no longer certain.', state: [['Entry', '…:30, Stale']] },
+      ...(o.card === 'new' ? [
+        { from: 1, to: 1, label: 'New card …:77', note: 'The server is repaired. Its IP address stays, its MAC address changes.', state: [['Server', '…:77']] },
+        { from: 0, to: 1, label: 'Data to …:30', note: 'The PC tries the old entry first. Nobody has this address any more.', lost: true, state: [['Entry', '…:30, Delay']] },
+        { from: 0, to: 1, label: 'Still at …:30?', note: 'Three questions directly to the old MAC address stay unanswered.', lost: true, state: [['Entry', '…:30, Probe']] },
+        { from: 0, to: 1, label: 'Who has 10.1.5.30?', note: 'Now the PC starts from the beginning and asks everybody.', state: [['Entry', 'Incomplete']] },
+        { from: 1, to: 0, label: '10.1.5.30 is at …:77', note: 'After a few seconds the PC has the new address. A router that keeps entries for four hours without checking would take far longer.', state: [['Entry', '…:77, Reachable']] }] as SeqStep[] : [
+        { from: 0, to: 1, label: 'Data to …:30', note: 'The PC uses the old entry and waits five seconds for a sign that it is still right.', state: [['Entry', '…:30, Delay']] },
+        { from: 0, to: 1, label: 'Still at …:30?', note: 'If there is no sign, it asks, but directly and not by broadcast.', state: [['Entry', '…:30, Probe']] },
+        { from: 1, to: 0, label: 'Yes, …:30', note: 'The entry is fresh again.', state: [['Entry', '…:30, Reachable']] }] as SeqStep[]),
+    ] as SeqStep[]),
+  },
   pim: {
     id: 'pim', title: 'PIM sparse mode: how a stream finds its receivers', actors: ['TV', 'R4 (receiver side)', 'R3 (rendezvous point)', 'R1 (source side)', 'Source 10.1.0.10'],
     options: [{ id: 'rp', label: 'Rendezvous point', values: [['up', 'Working'], ['down', 'Switched off']] }],

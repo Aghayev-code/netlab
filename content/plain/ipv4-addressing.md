@@ -46,10 +46,27 @@ Use the same pattern everywhere, so that an address tells you its role. || In ev
 Before using an address, a computer asks whether anybody already has it. || “Is this seat taken?” you ask before you sit down.
 With two devices on one address, it works sometimes and sometimes not, depending on who answered last. || Two people with the same phone number: each call reaches one or the other.
 Switch off the known device and ask again. Whoever still answers is the second one. || Your doorbell rings although you have removed the button. So there must be a second one somewhere.
+== host-configuration/windows-address
+Save the old values before you change them. They are your way back. || Before you take a shelf apart, you take a photograph of it.
+One command sets the address for good. Afterwards ask whether Windows really uses it. || You put your name on the doorbell, and then you step outside and press it once.
+Going back means three things: address, gateway and name server. Whoever forgets one will meet it again. || When you move out, you hand back the flat, the cellar and the letter box key, not only the front door key.
+== host-configuration/linux-address
+What you set with `ip` applies at once, and is forgotten at the next start. || A note on a whiteboard: everybody sees it now, and the cleaner wipes it off in the evening.
+What is to last belongs in the file of the program that manages the card. || An appointment only counts when it is in the calendar that the family really uses.
+Try a change so that it undoes itself if nobody confirms it. || A lift that returns to the ground floor by itself if nobody presses a button.
+== host-configuration/router-and-rollback
+A router has a memory for now and one for the next start. They are only equal if you copy them. || Changes to a text on the screen are lost in a power cut if you have not saved them.
+Build the new way first, try it, and only then remove the old one. || You only throw away the old key once the new one has opened the door.
+Agree on a time at which everything goes back by itself, in case you are locked out. || “If I have not called by six, please come and fetch me.”
+== neighbour-and-duplicate/arp-entry-life
+An entry can be fresh, old but usable, or without any answer. Only the last one is a fault. || Bread from today, bread from yesterday, and an empty bread bin.
+PC, switch and router forget at very different speeds. The router often remembers the longest. || The neighbour notices your new car at once, the insurance company only after the letter.
+
 == address-planning/hierarchical-plan
 In a good plan the address itself says where a device is and what it is for. || Room 314: third floor, room 14. You find it without a plan.
 If each site has one connected block, one line in the table is enough for it. || “All of flats 1 to 40: staircase A” is easier than 40 signs.
 Leave generous gaps. Private addresses cost nothing, moving later costs a lot. || When planting a small tree you leave space around it, not only for today’s size.
+Ask, choose a block, divide by site, divide by function, write it down. In this order the plan almost makes itself. || Before furnishing a house you count the people, choose the plot, draw the floors, then the rooms, and only then buy the beds.
 == address-planning/ipam
 A list of all addresses prevents two people from giving out the same one. || A calendar for the meeting room. Whoever just looks in and sees nobody has not booked it.
 For a few addresses a table is enough. With more you need a tool that remembers and checks. || A shopping list on paper is fine for you, but not for a supermarket’s warehouse.
@@ -74,6 +91,12 @@ Extra options in the header are hardly used today and are often blocked, because
 A wrong address, mask or gateway each causes a different picture. Look at what still works. || No light, no water or no heating: each points to a different tradesman.
 The reply needs correct settings too. So always check the other side as well. || Your letter arrived, but the friend wrote the answer to your old address.
 Go in a fixed order: own values, neighbour, gateway, beyond. Then you overlook nothing. || Looking for your keys, you begin with your pockets and not with the lost property office.
+Every fault leaves its own pattern in four simple tests. Compare the pattern, do not guess. || A doctor notes temperature, pulse and pain, and only together do they name the illness.
+== ipv4-troubleshooting/two-gateways
+A computer uses only one way out at a time, the one with the lowest cost. || You have two front doors, but you always leave by the one nearest to the stairs.
+A reply can leave by a different door from the one the question came in by. Then it often never arrives. || Somebody rings at the front, and you call your answer out of the back window.
+One exit for everything unknown, and exact directions for the rest. || “Everything to the main post office, only letters for the castle go to the porter.”
+
 == ipv4-troubleshooting/duplicates-proxyarp
 Ask from two places who owns the address. If the answers differ, it exists twice. || Two people describe “the new neighbour” completely differently. So there are two of them.
 A router may answer for others and thereby hide a wrong setting. || A helpful colleague always answers your misdirected mails, so you never notice that you have the wrong address.

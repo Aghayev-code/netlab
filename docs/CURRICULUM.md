@@ -93,10 +93,12 @@ Address structure, scopes, special ranges and address planning. *Beginner, publi
 4. **Special-Use Ranges in Depth**: Loopback, link-local and multicast · Bogons and filtering · Challenge: clean the edge log
 5. **Unicast, Broadcast and Anycast**: Limited and directed broadcast · One address, many places · Challenge: what will the router do?
 6. **Static, Dynamic and Reserved**: Choosing an assignment method · Address conflicts · Challenge: static addresses in the pool
-7. **Address Planning**: Hierarchical plans · IPAM: the register of addresses · Challenge: six sites and room to double
-8. **Addresses on Interfaces**: Loopback, secondary and management addresses · Point-to-point links · Challenge: address a network from a plan
-9. **IPv4 Header in Practice**: Marking traffic: DSCP · Fragmentation and options · Challenge: one path fails
-10. **IPv4 Address Troubleshooting**: Mask and gateway mistakes · Duplicates, stale ARP and proxy ARP · Challenge: six hosts, six faults
+7. **Setting an Address on Real Systems**: Windows: reading, setting, going back · Linux: for the moment and for good · Routers, and changing without locking yourself out · Challenge: a branch gets new addresses
+8. **Address Planning**: Hierarchical plans · IPAM: the register of addresses · Challenge: six sites and room to double
+9. **Addresses on Interfaces**: Loopback, secondary and management addresses · Point-to-point links · Challenge: address a network from a plan
+10. **IPv4 Header in Practice**: Marking traffic: DSCP · Fragmentation and options · Challenge: one path fails
+11. **Neighbours and Duplicates**: The life of an ARP entry · Duplicates, stale ARP and proxy ARP · Challenge: who answers for .60?
+12. **IPv4 Address Troubleshooting**: Mask and gateway mistakes · Two cards, two gateways · Challenge: six hosts, six faults
 
 ## 7. Subnetting
 

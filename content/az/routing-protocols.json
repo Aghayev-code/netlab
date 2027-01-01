@@ -351,7 +351,7 @@
  "Restart C, so that it reports its distance to N2 once more to all neighbours :: It would report the same 4,000.": "C-ni yenidən başlatmaq ki, N2-yə məsafəsini qonşulara bir də bildirsin :: Yenə həmin 4,000-i bildirərdi.",
  "Lower the bandwidth of C, so that A remains the best path :: This makes the RD even larger.": "A ən yaxşı yol qalsın deyə C-nin ötürmə qabiliyyətini azaltmaq :: Bu, RD-ni daha da böyüdür.",
  "Delete N2 from the table, so that it is learned again :: The numbers stay the same.": "Yenidən öyrənilsin deyə N2-ni cədvəldən silmək :: Rəqəmlər eyni qalır.",
- "With an FD of e.g. 4,100, RD 4,000 is smaller, and A (4,100) stays the best path. The higher FD applies after the next recalculation of the route.": "= FD məsələn 4,100 olanda RD 4,000 kiçikdir və A (4,100) ən yaxşı yol qalır. Böyük FD marşrutun növbəti yenidən hesablanmasından sonra qüvvəyə minir.",
+ "With an FD of e.g. 4,100, RD 4,000 is smaller, and A (4,100) stays the best path. The higher FD applies after the next recalculation of the route.": "FD məsələn 4,100 olanda RD 4,000 kiçikdir və A (4,100) ən yaxşı yol qalır. Böyük FD marşrutun növbəti yenidən hesablanmasından sonra qüvvəyə minir.",
  "N4 is in a branch with a single line. What is the sensible reaction to the query?": "N4 tək xətti olan filialdadır. Query-yə məntiqli reaksiya nədir?",
  "Accept it, and limit its range by stub and summary": "Onu qəbul edib əhatəsini stub və summary ilə məhdudlaşdırmaq",
  "Enter a static route to N4 through B as a reserve :: B has no way to N4 either.": "Ehtiyat kimi N4-ə B üzərindən statik marşrut yazmaq :: B-nin də N4-ə yolu yoxdur.",

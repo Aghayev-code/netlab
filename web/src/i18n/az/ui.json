@@ -644,5 +644,13 @@
  "Automatic": "Avtomatik",
  "100 Mbit/s, full": "100 Mbit/s, tam dupleks",
  "100 Mbit/s, half": "100 Mbit/s, yarım dupleks",
- "10 Mbit/s, half": "10 Mbit/s, yarım dupleks"
+ "10 Mbit/s, half": "10 Mbit/s, yarım dupleks",
+ "The decision of a host": "Hostun qərarı",
+ "Address, mask and gateway: whom does a PC ask, and what does a wrong value break?": "Ünvan, maska və gateway: PC kimdən soruşur və səhv qiymət nəyi pozur?",
+ "Active now or stored?": "İndi aktivdir, yoxsa saxlanılıb?",
+ "Set an address on Linux, Windows and a router and see what survives a restart.": "Linux, Windows və routerdə ünvan qurun və yenidən başlatmadan sonra nəyin qaldığına baxın.",
+ "Address plan as a map": "Ünvan planı xəritə kimi",
+ "Three sites, two ways of giving numbers, and the routes that follow.": "Üç obyekt, nömrə verməyin iki yolu və onlardan yaranan marşrutlar.",
+ "Dividing a packet": "Paketin bölünməsi",
+ "Offset, flags and sizes of the fragments for any packet and MTU.": "İstənilən paket və MTU üçün fraqmentlərin ölçüləri, bayraqları və offset qiymətləri."
 }

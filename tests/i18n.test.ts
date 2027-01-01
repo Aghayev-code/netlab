@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs'
+import { existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { CURRICULUM } from '../content/curriculum.ts'
@@ -26,6 +26,10 @@ describe('translation', () => {
     expect(shape(az)).toEqual(shape(en))
     expect(az.modules.filter((m) => !m.english).map((m) => m.id)).toEqual(done); expect(en.modules.some((m) => m.english)).toBe(false)
     expect(az.stages[0].title).not.toBe(en.stages[0].title)
+  })
+  it('carries no marks of the source format into the translation', () => {
+    const mark = /^(\?\w*|[-+=>!]|###) /, bad = readdirSync(join(dir, 'az')).flatMap((f) => Object.entries(readDict(join(dir, 'az', f))).filter(([k, v]) => mark.test(v) && !mark.test(k)).map(([k]) => `${f}: ${k}`))
+    expect(bad).toEqual([])
   })
   it('leaves no two answers of a question with the same text', () => {
     const same = [...[...az.byStep.values()].map((x) => x.step), ...[...az.fields.values()].map((f) => f.step)].flatMap((s) => s.questions ?? []).filter((q) => { const t = 'options' in q ? q.options.map((o) => o.text) : 'pairs' in q ? q.pairs.map((p) => p[0]) : 'items' in q ? q.items : 'groups' in q ? q.groups.flatMap((g) => g.items) : []; return new Set(t).size < t.length })
