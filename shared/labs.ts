@@ -12,6 +12,8 @@ export type Check =
   | { is: 'pingIp'; from: string; ip: string; ok?: boolean }
   | { is: 'http'; from: string; target: string; port?: number; ok?: boolean }
   | { is: 'resolve'; from: string; name: string; answer: string }
+  | { is: 'nxdomain'; from: string; name: string }                  // the name server answers, and the name does not exist
+  | { is: 'asks'; dev: string; server: string }                    // name server in use
   | { is: 'leased'; dev: string; cidr?: string; ip?: string }
   | { is: 'addressIn'; dev: string; cidr: string }
   | { is: 'uniqueIps' }
@@ -78,6 +80,8 @@ function run(c: Check, topo: Topology, sub: LabSubmission, taskId: string): stri
       if ((c.ok ?? true) === r.ok) return null
       return r.ok ? `${c.from} can still open ${c.target}${c.port ? ` on port ${c.port}` : ''}, but it should not.` : `${c.from} cannot open ${c.target}. ${r.reason}`
     }
+    case 'nxdomain': { const f = dev(c.from); if (!f) return missing(c.from); const r = net.resolve(f.id, c.name); return r.code === 'nxdomain' ? null : r.ok ? `${c.from} still finds ${c.name}.` : `${c.from} gets no answer about ${c.name}. ${r.reason}` }
+    case 'asks': { const f = dev(c.dev); return !f ? missing(c.dev) : net.dnsOf(f) === c.server ? null : `${c.dev} uses another name server.` }
     case 'resolve': { const f = dev(c.from); if (!f) return missing(c.from); const r = net.resolve(f.id, c.name); return r.answer === c.answer ? null : r.ok ? `${c.name} resolves to ${r.answer}, which is not the right server.` : `${c.from} cannot resolve ${c.name}. ${r.reason}` }
     case 'leased': { const d = dev(c.dev); return !d ? missing(c.dev) : !d.dhcp ? `${c.dev} is not set to obtain its address automatically.` : !net.leases.has(d.id) ? `${c.dev} did not receive a DHCP lease.` : c.ip && net.leases.get(d.id)!.ip !== c.ip ? `${c.dev} received ${net.leases.get(d.id)!.ip}, not ${c.ip}.` : c.cidr && !sameSubnet(parseIp(net.leases.get(d.id)!.ip)!, parseIp(c.cidr.split('/')[0])!, +c.cidr.split('/')[1]) ? `${c.dev} received ${net.leases.get(d.id)!.ip}, which is not in ${c.cidr}.` : null }
     case 'addressIn': { const d = dev(c.dev), [n, p] = c.cidr.split('/'); if (!d) return missing(c.dev); const a = d.ifaces.map((i) => net.addr(d, i)).find((x) => x && sameSubnet(parseIp(x.ip)!, parseIp(n)!, +p)); return !a ? `${c.dev} has no address in ${c.cidr}.` : a.prefix !== +p ? `${c.dev} uses /${a.prefix}, but the plan calls for /${p}.` : null }

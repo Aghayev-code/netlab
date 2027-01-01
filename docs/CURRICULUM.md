@@ -218,15 +218,18 @@ Automatic configuration from lease timers to relays, failover and rogue servers.
 The naming system of the Internet: hierarchy, records, caching, operation and security. *Intermediate, published.*
 
 1. **The DNS Tree**: Root, domains and zones · Delegation, glue and who changes what · Challenge: three delegation paths
-2. **Resource Records**: A, AAAA, CNAME and PTR · MX, TXT, SRV, CAA, SOA and NS · Challenge: a complete zone
-3. **Resolution in Depth**: Stub resolver and search domains · Forwarders, and following a query · Challenge: one name, two answers
-4. **Caching and TTL Strategy**: Caches at each level · Planning TTLs for changes · Challenge: a move without old addresses
-5. **Running Authoritative DNS**: Primary, secondary and zone transfer · Zone file syntax and placement · Challenge: seven errors in one zone
-6. **DNS inside Organisations**: Split-horizon DNS · Active Directory, SRV and reverse zones · Challenge: two views of one domain
-7. **DNS Security**: Cache poisoning and spoofing · DNSSEC and DNS tunnelling · Challenge: which answers do you trust?
-8. **Encrypted DNS**: DoT, DoH and DoQ · Consequences for company networks · Challenge: a DNS policy for a school
-9. **DNS for Mail Delivery**: MX selection · SPF, DKIM, DMARC and reputation · Challenge: a rejected newsletter
-10. **DNS Troubleshooting**: Reading response codes · Comparing servers and intermittent faults · Challenge: four complaints, two of them not DNS
+2. **The DNS Message**: One form for question and answer · Large answers: EDNS and TCP · Challenge: read five answers
+3. **Resource Records**: A, AAAA, CNAME and wildcards · From address to name · Challenge: six requests, six records
+4. **Records for Services and the Zone Itself**: MX, TXT, SRV, CAA and HTTPS · SOA and NS: the zone about itself · Challenge: a complete zone
+5. **Resolution in Depth**: Stub resolver and search domains · Forwarders, and following a query · Challenge: one name, two answers
+6. **Caching and TTL Strategy**: Caches at each level · Planning TTLs for changes · Challenge: a move without old addresses
+7. **Running Authoritative DNS**: Primary, secondary and zone transfer · Zone file syntax and placement · Build, check, hand over · Challenge: seven errors in one zone
+8. **DNS inside Organisations**: Split-horizon DNS · Active Directory, SRV and reverse zones · Challenge: two views of one domain
+9. **DNSSEC**: The chain of trust · When the check fails · Challenge: gone for a third of the world
+10. **DNS Security**: Cache poisoning and spoofing · Tunnels and amplification · Challenge: which answers do you trust?
+11. **Encrypted DNS**: DoT, DoH and DoQ · Consequences for company networks · Challenge: a DNS policy for a school
+12. **DNS for Mail Delivery**: MX selection · SPF, DKIM, DMARC and reputation · Challenge: a rejected newsletter
+13. **DNS Troubleshooting**: Reading response codes · Comparing servers and intermittent faults · Faults between parent and child · Challenge: four complaints, two of them not DNS
 
 ## 15. NAT & PAT
 

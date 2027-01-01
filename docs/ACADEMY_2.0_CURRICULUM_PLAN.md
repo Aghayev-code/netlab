@@ -1,6 +1,6 @@
 # Academy 2.0: curriculum plan
 
-Status: audit and target structure for all 21 modules. Modules 4, 5, 6, 8, 9, 11, 12, 18 and 21 are built to this plan. The other 12 modules are unchanged and follow one by one.
+Status: audit and target structure for all 21 modules. Modules 4, 5, 6, 8, 9, 11, 12, 14, 18 and 21 are built to this plan. The other 11 modules are unchanged and follow one by one.
 
 The numbers of submodules and lessons below are targets that follow from the topics. They are not quotas. If a topic turns out to need less, it gets less.
 
@@ -451,7 +451,9 @@ Built. 17 submodules, 36 lessons, 15 in-lesson practices, 7 simulator labs, 18 f
 
 ### Module 14: DNS
 
-13 submodules, 28 lessons. Priority 2. Prerequisites: module 4.
+Built. 13 submodules, 28 lessons, 5 in-lesson practices, 3 simulator labs. Prerequisites: module 4.
+
+Two new submodules take the message itself and the records of the zone apart; DNSSEC became a submodule of its own. New tools: a DNS message byte by byte, the delegated tree with broken glue, the chain of trust, large answers over UDP and TCP, and serial numbers. Lame delegations, old and missing glue, expired signatures and a wrong DS were reproduced with BIND 9.18 on Ubuntu 24.04, and the signing lab was run command by command there, not inside Docker. The Windows commands that need a real resolver were not run on Windows.
 
 | # | Submodule | Action | Lessons | What changes |
 |---|---|---|---|---|

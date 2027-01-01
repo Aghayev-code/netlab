@@ -84,6 +84,11 @@ say why they are wrong. Azerbaijani uses one word for one thing; the same file h
 | `alarms` | `events`, `attacks`, `noise` |
 | `vulnrank` | `by` = score, risk |
 | `access` | – |
+| `dnsmsg` | `id` = query, answer, nx, referral, cut |
+| `digtree` | `glue` = old, none; `serves` = off; `second` = on |
+| `trustchain` | `ds` = wrong, none; `sig` = expired, none; `forged` = on; `check` = off |
+| `bigdns` | `size` = 90, 714, 1650, 3200; `edns` = 0, 1232, 4096; `tcp`, `frag` = off |
+| `serialcheck` | `have`, `next` = serial numbers |
 | `lpmview` | `ip` = destination address |
 | `walkfill` | `nat` = on, `dir` = reply |
 | `gateshare` | `dec` = 0, 5, 10, 30, 60; `preempt` = off |

@@ -1,5 +1,6 @@
 /** One downloadable capture per module for the real-tool labs, built as real bytes and verified with tshark (tests/field.test.ts). */
 import { writePcap } from './pcap.ts'
+import { message, opt, textAnswer } from './dnstools.ts'
 import { appData, cat, Conn, d, enc, fill, get, hello, host, ip, mac, res, serverHello, sum, w, Wire, type Host } from './samples.ts'
 
 interface IpOpt { ttl?: number; tos?: number; frag?: number; id?: number }
@@ -225,6 +226,18 @@ function dnsMix() {
   q(6, 'files.example.test', 1, 300); a(6, 'files.example.test', 1, 0x8182, [], 5)
   return x
 }
+/** Short and long answers: one fits, one needs TCP, and with the second server TCP is blocked. */
+function dnsLong() {
+  const x = new Field(), S = host('192.168.1.5', 5), T = host('192.168.1.6', 6), q = (id: number, n: string) => message(id, 0x0100, n, 16, [], [], [opt(1232)]), cut = (id: number, n: string) => message(id, 0x8380, n, 16, [], [], [opt(1232)])
+  const full = (id: number, n: string, k: number) => message(id, 0x8180, n, 16, textAnswer('abcdefgh'.slice(0, k).split('')), [], [opt(1232)]), framed = (b: Uint8Array) => cat(w(b.length), b)
+  x.udp(PC, 50301, S, 53, q(0x31, 'note.example.test'), 0).udp(S, 53, PC, 50301, full(0x31, 'note.example.test', 3), 14)
+  x.at(2).udp(PC, 50302, S, 53, q(0x32, 'keys.example.test'), 0).udp(S, 53, PC, 50302, cut(0x32, 'keys.example.test'), 11)
+  const all = framed(full(0x33, 'keys.example.test', 8)), c = new Conn(x, PC, 51301, S, 53, 0.4).open().up(framed(q(0x33, 'keys.example.test'))); c.down(all.slice(0, 1460), 3, false).down(all.slice(1460), 0.1).close()
+  x.at(6).udp(PC, 50304, T, 53, q(0x34, 'keys.example.test'), 0).udp(T, 53, PC, 50304, cut(0x34, 'keys.example.test'), 12)
+  const t = new Conn(x, PC, 51302, T, 53, 0.4); for (const ms of [0.3, 1000, 2000, 4000]) t.syn(ms)
+  x.at(20).udp(PC, 50305, T, 53, q(0x35, 'note.example.test'), 0).udp(T, 53, PC, 50305, full(0x35, 'note.example.test', 3), 13)
+  return x
+}
 function insideOutside() {
   const x = new Field(), P = '203.0.113.5', S = host('198.51.100.25'), R = GW.mac, O = '02:00:5E:00:05:05', ISP = '02:00:5E:00:05:01'
   const flow = (h: Host, sp: number, out: number, at: number) => { const a = 0x1000 * sp, b = 0x2000 * sp, i = as(S, R), o = as(S, ISP), pub: Host = { ip: P, mac: O, ttl: 63 }, g = get('www.example.test', `/${h.ip.split('.')[3]}`); x.at(at)
@@ -283,7 +296,7 @@ export const FIELD_CAPTURES: Record<string, { module: string; make: () => Field 
   'first-look': { module: 'networking-fundamentals', make: firstLook }, 'hub-or-switch': { module: 'network-devices', make: hubSwitch }, 'five-stacks': { module: 'osi-model', make: stacks }, 'three-answers': { module: 'tcp-ip-model', make: handshake }, 'tcp-stories': { module: 'tcp-ip-model', make: tcpStories },
   'ethernet-mix': { module: 'ethernet-mac', make: ethernetMix }, 'igmp-joins': { module: 'ethernet-mac', make: igmpJoins }, 'fragments': { module: 'ipv4-addressing', make: fragments }, 'two-claims': { module: 'ipv4-addressing', make: twoClaims }, 'wrong-mask': { module: 'subnetting', make: wrongMask }, 'ipv6-join': { module: 'ipv6-addressing', make: ipv6Join }, 'dhcpv6': { module: 'ipv6-addressing', make: dhcp6 },
   'root-change': { module: 'switching', make: rootChange }, 'lacp-talk': { module: 'switching', make: lacpTalk }, 'two-ways': { module: 'routing-fundamentals', make: twoWays }, 'trunk': { module: 'vlans-trunking', make: trunk }, 'two-networks': { module: 'routing-fundamentals', make: twoNetworks }, 'ospf-hello': { module: 'routing-protocols', make: ospf },
-  'two-servers': { module: 'dhcp', make: twoServers }, 'dns-mix': { module: 'dns', make: dnsMix }, 'inside-outside': { module: 'nat-pat', make: insideOutside }, 'mail': { module: 'network-services', make: mail }, 'wifi': { module: 'wireless-networking', make: wifi },
+  'two-servers': { module: 'dhcp', make: twoServers }, 'dns-mix': { module: 'dns', make: dnsMix }, 'dns-long': { module: 'dns', make: dnsLong }, 'inside-outside': { module: 'nat-pat', make: insideOutside }, 'mail': { module: 'network-services', make: mail }, 'wifi': { module: 'wireless-networking', make: wifi },
   'scan': { module: 'network-security', make: scan }, 'stuck-upload': { module: 'troubleshooting', make: stuckUpload }, 'poll-and-log': { module: 'monitoring-analysis', make: pollLog }, 'overlay': { module: 'advanced-networking', make: overlay },
 }
 export const fieldPcap = (id: string): Uint8Array => { const x = FIELD_CAPTURES[id].make(); return writePcap(x.frames, undefined, x.link) }

@@ -678,5 +678,16 @@
  "Two routers, one gateway": "İki router, bir gateway",
  "Priorities, tracking and pre-emption with VRRP.": "VRRP ilə prioritetlər, tracking və pre-emption.",
  "Two customers on one router": "Bir routerdə iki müştəri",
- "The same addresses twice, separate tables and one shared server.": "Eyni ünvanlar iki dəfə, ayrı cədvəllər və bir ortaq server."
+ "The same addresses twice, separate tables and one shared server.": "Eyni ünvanlar iki dəfə, ayrı cədvəllər və bir ortaq server.",
+ "Names": "Adlar",
+ "A DNS message, byte by byte": "DNS mesajı, bayt-bayt",
+ "Click a byte and see to which field of the question or answer it belongs.": "Bir bayta klikləyin və onun sualın, yaxud cavabın hansı sahəsinə aid olduğunu görün.",
+ "Down the delegated tree": "Delegasiya ağacı ilə aşağı",
+ "Break the glue or the zone and see what the resolver gets.": "Glue-nu və ya zonanı sındırın və resolver-in nə aldığını görün.",
+ "The chain of trust": "Etibar zənciri",
+ "DNSSEC with expired signatures, a wrong DS and an attacker on the way.": "Vaxtı bitmiş imzalar, səhv DS və yolda hücumçu ilə DNSSEC.",
+ "When the answer is too large": "Cavab çox böyük olanda",
+ "Size, EDNS, fragments and TCP 53: which answer arrives?": "Ölçü, EDNS, fraqmentlər və TCP 53: hansı cavab çatır?",
+ "Which serial number is newer?": "Hansı serial nömrə daha yenidir?",
+ "Compare two serial numbers and find the way back to a smaller one.": "İki serial nömrəni müqayisə edin və daha kiçiyinə qayıtmağın yolunu tapın."
 }

@@ -21,6 +21,7 @@ const TYPED: Record<string, Read[]> = {
   overlay: [['frame.number == 7', 'vxlan.vni'], ['vxlan', 'udp.dstport', (l) => uniq(l.map((x) => x.split(',')[0]))], ['frame.number == 7', 'frame.len,ip.len', (l) => { const [frame, , inner] = l[0].split(','); return +frame - (+inner + 14) }]],
   'two-servers': [['dhcp.option.dhcp == 2 and ip.src != 192.168.1.1', 'ip.src', uniq], ['dhcp.option.dhcp == 5', 'dhcp.option.domain_name_server', (l) => l[0]]],
   'dns-mix': [['dns.resp.type == 5', 'dns.cname'], ['dns.time > 1', 'dns.time', (l) => (+l[0]).toFixed(2)]],
+  'dns-long': [['dns.flags.truncated == 1', 'frame.number', count], ['dns.length', 'dns.length', (l) => l.at(-1)!], ['ip.dst == 192.168.1.6 and tcp.flags.syn == 1', 'frame.number', count]],
   'igmp-joins': [['frame.number == 6', 'ip.src'], ['frame.number == 5', 'igmp.saddr'], ['frame.number == 3', 'eth.dst']],
   'ethernet-mix': [['lldp', 'lldp.port.id'], ['frame.number == 4', 'eth.dst']],
   'two-claims': [['arp.src.proto_ipv4 == 0.0.0.0', 'frame.number', (l) => l.length], ['frame.number == 10', 'eth.src'], ['frame.number == 16', 'ip.ttl']],
@@ -87,6 +88,6 @@ describe('plain words', () => {
       expect(sec.plain, `${s.id}: ${sec.title}`).toBeDefined(); expect(sec.plain!.simple.length, `${s.id}: ${sec.title}`).toBeGreaterThan(24); expect(sec.plain!.example.length, `${s.id}: ${sec.title}`).toBeGreaterThan(24)
       expect(seen.has(sec.plain!.example), `repeated: ${sec.plain!.example}`).toBe(false); seen.add(sec.plain!.example); n++
     }
-    expect(n).toBe(1699)
+    expect(n).toBe(1729)
   })
 })
