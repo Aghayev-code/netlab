@@ -69,6 +69,13 @@ say why they are wrong. Azerbaijani uses one word for one thing; the same file h
 | `rules` | `id` = clean, shadow, grown; `compare=1`, `proto`, `src`, `dst`, `port` |
 | `cwnd` | `line` (Mbit/s), `rtt` (ms), `buffer` = 10, 50, 100, 300 (percent of what fits into the line), `algo` = reno, cubic, `event` = none, loss, timeout |
 | `sliding` | `line` (Mbit/s), `rtt` (ms), `buffer` = 16, 64, 256, 1024, 4096 (KB), `read` (Mbit/s) |
+| `spf` | `graph` = triangle, five; `from`, `mode` = flood, spf |
+| `rip` | `graph` = chain, ring; `split=on`, `fail=on` |
+| `dr` | `off=R4,…` routers that are switched off at the start |
+| `bestpath` | `case` = lp, length, med, ibgp, hop |
+| `rpki` | `roa`, `max`, `prefix`, `origin` |
+| `outage` | `detect` = link, hello, bfd; `dead`, `interval`, `prefixes`, `spare=on` |
+| `mtree` | `tree` = unicast, shared, source; `receivers=R4,R5` |
 | `bytes` | `id` = syn, query, error, reset; `names=off` hides the meanings for reading exercises |
 | `flowtable` | none |
 | `qos` | `line`, `load=voice,video,web,backup`, `buffer`, `mode` = fifo, priority, llq |

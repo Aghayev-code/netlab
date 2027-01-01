@@ -144,6 +144,6 @@ export class Learning {
 
   async history(user: string): Promise<HistoryRow[]> {
     const rows = await this.db.q<{ id: string; step_id: string; stage_id: string; kind: HistoryRow['kind']; score: number; total: number; passed: boolean; created_at: string | Date }>('SELECT id::text, step_id, stage_id, kind, score, total, passed, created_at FROM attempts WHERE user_id = $1 ORDER BY id DESC LIMIT 200', [user])
-    return rows.map((r) => { const s = this.course.byStage.get(r.stage_id), st = this.course.byStep.get(r.step_id)?.step, f = this.course.fields.get(r.stage_id); return { id: r.id, stage: r.stage_id, title: f ? f.title : s ? (r.kind === 'lab' && st ? st.title : s.title) : 'Removed lesson', module: this.course.modules.find((m) => m.id === (f ?? s)?.module)?.title ?? '', kind: r.kind, score: r.score, total: r.total, passed: r.passed, at: new Date(r.created_at).toISOString() } })
+    return rows.map((r) => { const s = this.course.byStage.get(r.stage_id), st = this.course.byStep.get(r.step_id)?.step, f = this.course.fields.get(r.stage_id); return { id: r.id, stage: r.stage_id, title: f ? f.title : s ? (r.kind === 'lab' && st ? st.title : s.title) : 'Removed lesson', module: this.course.modules.find((m) => m.id === (f ?? s)?.module)?.title ?? '', kind: r.kind, step: r.step_id.split('#')[1], score: r.score, total: r.total, passed: r.passed, at: new Date(r.created_at).toISOString() } })
   }
 }

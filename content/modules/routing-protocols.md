@@ -348,7 +348,7 @@ With Z, this cannot be ruled out. Perhaps its path is perfectly fine, but R does
 
 If X fails, R switches to Y **immediately**, without asking anyone. This takes milliseconds and was EIGRP’s great strength.
 @example Two reserves, one useful
-A branch has three paths. In the test, switching from path 1 to path 2 takes 0 pings, but from 2 to 3 takes 4 seconds. `show ip eigrp topology` shows path 2 as a feasible successor; path 3 only appears in `all-links`. Its RD is higher than the FD. After raising the delay on R’s own interface to path 1, the FD rises, the condition is met, and path 3 becomes a reserve too.
+A branch has three paths. In the test, switching from path 1 to path 2 takes 0 pings, but from 2 to 3 takes 4 seconds. `show ip eigrp topology` shows path 2 as a feasible successor; path 3 only appears in `all-links`. Its RD is higher than the FD. The administrator raises the delay on the router’s own interface to path 1 and resets the neighbours once in the maintenance window. The second step matters: EIGRP keeps the *lowest* distance since the last recalculation as its FD. Now the FD is higher, the condition is met, and path 3 is a reserve too.
 @check
 ? When is a neighbour a feasible successor?
 + If its reported distance is smaller than one’s own feasible distance
@@ -448,7 +448,7 @@ Topology table on router R (RD = reported distance, total = metric over this nei
 - Restart C
 - Delete N2
 - Reduce the bandwidth of C
-= With an FD of e.g. 4,100, RD 4,000 is smaller, and A (4,100) stays the best path.
+= With an FD of e.g. 4,100, RD 4,000 is smaller, and A (4,100) stays the best path. The higher FD applies after the next recalculation of the route.
 ? N4 is in a branch with a single line. What is the sensible reaction to the query?
 + Accept it: without a second path there is no switchover; limit the query by stub and summary
 - Configure a static route to B
@@ -456,8 +456,8 @@ Topology table on router R (RD = reported distance, total = metric over this nei
 - Switch EIGRP off
 = Redundancy requires a second path.
 
-%% ospf-basics | OSPF Fundamentals | Everyone holds the same map.
-== hello-and-adjacency | Hello, neighbours and adjacency | 13
+%% ospf-neighbours | OSPF: Hello and Neighbours | From the first greeting to the same map.
+== ospf-basics/hello-and-adjacency | Hello, neighbours and adjacency | 13
 @goals
 - Bring two routers to FULL
 - List the parameters that must match
@@ -492,10 +492,10 @@ Topology table on router R (RD = reported distance, total = metric over this nei
 These must be **different**: the router IDs.
 ### Router ID
 Chosen in this order: set manually → highest loopback address → highest address of an active interface. Set it by hand, for example equal to the loopback. Then it stays the same, and you can recognise the router in every output.
-### Designated router
-If five routers are on the same VLAN, ten adjacencies would arise. Instead, they elect a **DR** and a **BDR**; all exchange data only with these. Two “ordinary” routers stay in **2-Way**: that is normal, not a fault. The election goes by priority (0 = never), then router ID, and it is *not* repeated when a better one arrives later.
+### More than two on one segment
+If five routers are on the same VLAN, ten full adjacencies would arise. Instead, they elect a speaker, the **DR**, and its deputy, the **BDR**, and exchange maps only with these two. Two ordinary routers therefore stay in **2-Way**: that is normal, not a fault. How the election works is the subject of the lesson “Designated router”.
 
-On a link between exactly two routers, configure `ip ospf network point-to-point`. It saves the election and time.
+On a cable between exactly two routers none of this is needed. There you set the network type point-to-point, and the two become Full without an election.
 @example Configuration in six lines
 ```
 interface loopback0
@@ -518,30 +518,246 @@ The process number 1 is only local, neighbours may use a different one. The area
 = The process number is local, and the router IDs must differ.
 ? Two routers on a VLAN with five routers show 2-Way to each other. Assessment?
 + Normal, both are neither DR nor BDR
-- MTU error
-- Wrong area
-- The cable is defective
+- Their MTU differs, the exchange cannot begin :: Then you would see ExStart.
+- They are in different areas of the network :: Then they would not see each other as neighbours at all.
+- Hellos arrive in only one direction :: This state is called Init.
 = They are only fully adjacent to DR and BDR.
 ? Which address do hello packets go to?
 + 224.0.0.5
-- 255.255.255.255
-- 224.0.0.9
-- The neighbour’s MAC address only
+- 224.0.0.6 :: Only DR and BDR listen there, for changes.
+- 224.0.0.9 :: This is the group of RIPv2.
+- 255.255.255.255 :: This would disturb every PC on the segment.
 = All OSPF routers listen there.
 @practice Look at the neighbours | terminal net=ospf dev=R1
 Use `show ip ospf neighbor` and `show ip route`.
 ? How many OSPF neighbours does R1 have?
 + 2
-- 1
-- 3
+- 1 :: Each of the two links leads to a router.
+- 3 :: The third interface leads to PC1, and PC1 does not speak OSPF.
 - 0
 = R2 and R3.
 ? Why does the PC1 network not appear with the letter O on R1?
 + It is directly connected
-- It is in another area
-- PC1 does not speak OSPF
-- It is switched off
+- It belongs to another area :: Then it would carry the letters O IA.
+- PC1 does not speak OSPF :: The router announces the network, not the PC.
+- R1 has not announced it :: The other routers do know this network.
 = Connected (distance 0) beats OSPF.
+
+== neighbour-states | Reading the neighbour table | 12
+@goals
+- Read every column of the neighbour table
+- Name the five OSPF packet types and what each is for
+- Tell a healthy neighbour from one that is about to be lost
+@terms
+- DBD: Database Description, table of contents of the map
+- LSR, LSU, LSAck: request, delivery and confirmation of map entries
+- DROTHER: router that is neither DR nor BDR
+@theory
+### Six columns tell the story
+This is the first command you enter with every OSPF problem:
+
+```
+R1# show ip ospf neighbor
+Neighbor ID   Pri  State          Dead Time  Address     Interface
+10.255.0.2    1    FULL/DR        00:00:36   10.20.0.2   Gi0/1
+10.255.0.3    1    2WAY/DROTHER   00:00:33   10.20.0.3   Gi0/1
+10.255.0.4    0    FULL/  -       00:00:38   10.0.14.2   Gi0/2
+```
+
+| Column | Question it answers |
+|---|---|
+| Neighbor ID | Who is it? The **router ID**, not the address on the link |
+| Pri | May it become DR? 0 = never |
+| State | How far are we, and which role does **the neighbour** have? |
+| Dead Time | How long do I still wait for a sign of life? |
+| Address | Its address on this link: the next hop in the routing table |
+| Interface | Which of **my** interfaces leads there? |
+
+The second line is no fault: R1 and 10.255.0.3 are both DROTHER on that segment and stay in 2-Way. The dash in the third line means: no DR on this link, it is a point-to-point one.
+### Five packet types, five tasks
+OSPF uses no TCP. It sends five packet types directly in IP (protocol 89) and looks after reliability itself.
+
+| Type | Packet | Says | In the state |
+|---|---|---|---|
+| 1 | Hello | “I am here, and I hear these neighbours” | Init, 2-Way, then for ever |
+| 2 | DBD | “These entries are in my map” | ExStart, Exchange |
+| 3 | LSR | “Please send me these ones” | Loading |
+| 4 | LSU | “Here they are” | Loading, later with every change |
+| 5 | LSAck | “Received” | after every LSU |
+
+Why first a table of contents? Two routers that were separated for a minute differ in perhaps three of 800 entries. Comparing headlines and fetching three entries is much cheaper than sending everything.
+
+In ExStart they first agree who leads the conversation: the one with the higher router ID. This has nothing to do with the DR.
+### The dead time as a pulse
+With hellos every 10 seconds, the countdown jumps back to 40 each time. On a healthy link you therefore always see a value between about **30 and 40**. If you enter the command several times and find 24, then 17, then 38, hellos are being lost: the neighbour is still Full, but this link will fail soon.
+
+`show ip ospf neighbor detail` also shows how long the neighbour has been Full. Two hours on a link that should have been stable for months is a clue, too.
+@example The neighbour that was Full and dying
+Users of a branch complain about short interruptions. Monitoring shows OSPF as “Full, green”. A technician repeats the command every few seconds and reads dead times of 31, 22, 13, 39. Three of four hellos are lost. The interface counters confirm it: CRC errors on a damaged fibre. Monitoring had only asked for the state, not for the pulse.
+@check
+? The table on R1 shows `FULL/DR` for 10.255.0.2. Who is the DR?
++ The neighbour 10.255.0.2
+- R1 itself :: The column describes the neighbour, not the own role.
+- Both share the role :: There is exactly one DR per segment.
+- Nobody yet, the election is still running :: FULL is only reached after the election.
+= To see its own role, R1 uses `show ip ospf interface`.
+? A neighbour shows dead times of 33, 38, 31, 35. Assessment?
++ Healthy: every hello arrives
+- Critical: the time varies too much :: It has to vary: it counts down and is reset by each hello.
+- Every second hello is lost :: Then values between 20 and 30 would appear as well.
+- The neighbour uses other timers :: Then it would not be a neighbour at all.
+= With 10-second hellos the value stays between 30 and 40.
+?match What does each packet do?
++ DBD -> lists what is in the map
++ LSR -> asks for missing entries
++ LSU -> delivers entries
++ LSAck -> confirms the delivery
+= Contents, request, delivery, confirmation.
+? Why do two routers exchange a table of contents before the entries themselves?
++ So that only missing or outdated entries have to be sent
+- To find out which of the two becomes DR :: The election is already over by then.
+- To measure the bandwidth of the line between them :: OSPF measures nothing. The cost is configured or calculated from the interface.
+= Most entries are usually the same on both sides.
+@practice Provoke two faults | seq id=ospf
+Play the sequence to the end with each setting under “Configuration”.
+? Different areas: what does R2 do with the hello?
++ It discards it, and no neighbour appears
+- It answers and both stop in 2-Way :: To reach 2-Way, R2 would have to accept the hello.
+- It takes over the area number of R1 :: Settings are never adopted from a neighbour.
+= Area, timers, subnet and authentication are checked before anything else.
+? Different MTU: how far do the two get?
++ ExStart or Exchange
+- Init :: The small hellos arrive in both directions.
+- Loading :: For this the table of contents would have to be accepted first.
+- Full
+= The MTU is stated in the database description, not in the hello.
+? Matching settings: what does each router do right after both are Full?
++ It calculates the shortest paths itself
+- It asks the DR for the finished routes :: Only map entries are exchanged, never finished routes.
+- It sends its routing table to the neighbour :: That is what RIP does.
+= The same map, but everyone calculates from their own position.
+
+== challenge | Challenge: four lines, four verdicts | 11
+@text
+A new core router K1 has five colleagues on a server segment and three point-to-point links. All settings were typed by hand last night. This morning you see:
+
+```
+K1# show ip ospf neighbor
+Neighbor ID   Pri  State           Dead Time  Address      Interface
+10.255.0.21   1    FULL/DR         00:00:35   10.20.0.21   Gi0/1
+10.255.0.22   1    FULL/BDR        00:00:38   10.20.0.22   Gi0/1
+10.255.0.23   1    2WAY/DROTHER    00:00:31   10.20.0.23   Gi0/1
+10.255.0.31   0    EXSTART/  -     00:00:37   10.0.31.2    Gi0/2
+10.255.0.32   0    INIT/  -        00:00:34   10.0.32.2    Gi0/3
+```
+
+The third point-to-point link (Gi0/4 to 10.255.0.33) does not appear at all. A ping to each neighbour address works.
+@quiz
+?sort Which lines need action?
++ In order: 10.255.0.21; 10.255.0.22; 10.255.0.23
++ Fault: 10.255.0.31; 10.255.0.32; 10.255.0.33
+= 2-Way between two DROTHER routers is the normal final state.
+? What is the role of K1 on Gi0/1?
++ DROTHER
+- DR :: The DR is 10.255.0.21.
+- BDR :: The BDR is 10.255.0.22.
+- It has none, as it is new :: Every router on a segment has one of the three roles.
+= Both other places are taken, and it stays in 2-Way with another DROTHER.
+? 10.255.0.31 has been in EXSTART since last night. Where do you look first?
++ At the MTU on both ends of Gi0/2
+- At the area number on both ends :: With different areas it would not appear at all.
+- At the priority, as it is 0 :: On a point-to-point link there is no election.
+- At the cable :: The small hellos arrive regularly.
+= Hellos pass, the larger table of contents is refused.
+? 10.255.0.32 is in INIT. What does K1 know?
++ It hears the neighbour, but does not find itself in the neighbour’s hello
+- The neighbour hears K1, but K1 does not hear the neighbour :: Then K1 would have no line for it.
+- Both maps are being compared at the moment :: That would be Exchange.
+= So look at the direction from K1 to the neighbour, for example at an ACL there.
+? Which causes fit the missing line for 10.255.0.33? Choose all that apply.
++ Hello interval 5 on the other side
++ Gi0/4 is passive
+- Another process number on the other side
+- No free address for the next hop
+= The process number is local. Timers and passive interfaces prevent any neighbour.
+
+%% ospf-basics | OSPF: Map and Cost | Everyone holds the same map and calculates for themselves.
+== lsdb-flooding | How the map is made | 13
+@goals
+- Describe what an LSA contains and what it does not
+- Follow a message while it is flooded
+- Explain how routers recognise the newer copy
+@terms
+- LSA: Link-State Advertisement, a router’s description of its own links
+- LSDB: Link-State Database, all LSAs together: the map
+- Flooding: passing a message on unchanged to everybody
+- Sequence number: count of the versions of one LSA
+@theory
+### Everybody describes only themselves
+An LSA is short and modest. R2 writes only what it can see with its own eyes:
+
+| In the router LSA of R2 | Example |
+|---|---|
+| Who am I? | router ID 10.255.0.2 |
+| To whom am I connected, and at what cost? | R1, cost 1; R3, cost 1 |
+| Which networks are connected to me? | 10.2.0.0/24, cost 1 |
+| Which version is this? | sequence number, age |
+
+It does **not** say: “The network 10.3.0.0/24 is two steps away.” That would be a conclusion, and conclusions are exactly what made distance-vector protocols count to infinity. Link state passes on observations only.
+### Passing on, not retelling
+If a link changes, the two routers at its ends issue a new version of their LSA. Each neighbour stores it and passes the *same* text on over all other links. Nobody waits for a round and nobody adds anything, so the news crosses a large network in well under a second.
+
+::spf graph=five from=A mode=flood | Send an LSA from A through the network. Dashed links carry a copy that the receiver already had.
+
+Duplicates are intended: they make sure that the news arrives even if one link fails at this very moment. Each LSA is confirmed by the neighbour and repeated after 5 seconds if no confirmation comes.
+### Which copy is newer?
+Two copies of R2’s LSA meet. The router keeps the one with the **higher sequence number** and discards the other. Without this number, old news could circle for ever.
+
+| Field | Meaning |
+|---|---|
+| Sequence number | starts at 0x80000001, plus 1 with every new version |
+| Age | counts up in seconds; the owner renews it at **1800** |
+| Maximum age | at **3600** the entry is deleted: the owner is gone |
+
+Only the owner may change its LSA. If a router wants to withdraw one, it floods it with the age 3600, and everybody deletes it.
+
+A sequence number that rises every few seconds therefore betrays a flapping link, or two routers with the same router ID that keep correcting each other.
+@example One number finds the culprit
+In a network with 90 routers the processors are constantly busy. Nobody knows why. An administrator lists the database sorted by sequence number. 89 entries are around 0x80000200, which fits a renewal every half hour. One stands at 0x8000F3A0. It belongs to a router in a warehouse whose radio link goes up and down every four seconds. Each change makes all 90 routers calculate anew. The link is repaired, and the load is gone.
+@check
+? What does R2 write into its LSA?
++ Its own links with their costs
+- Its complete routing table :: These would be conclusions. That is how RIP works.
+- The distances it learned from its neighbours :: It does not pass on hearsay.
+- The shortest path to each network :: Everyone calculates this alone, nobody announces it.
+= Observations are announced, conclusions are not.
+? A router receives an LSA it already has with the same sequence number. What happens?
++ It does not pass it on any further
+- It raises the number and sends it back :: Only the owner may change the number.
+- It recalculates all paths :: Nothing has changed in the map.
+- It deletes both copies to be safe
+= This is how flooding ends by itself.
+?input After how many seconds without renewal does an LSA disappear from the map?
++ 3600
+= Renewed every 1800 seconds, deleted at 3600.
+? Why does OSPF not count to infinity like RIP?
++ Every router knows the original description from the router at the failed link
+- Its metric has no upper limit, so that counting would take for ever :: That would make it worse, not better.
+- It sends its messages by TCP, so that none of them is ever lost :: It uses IP protocol 89 with its own confirmations.
+= Nobody can be misled by a neighbour’s outdated conclusion.
+@practice Watch the news spread | spf graph=five from=A mode=flood
+Start with the five routers, seen from A, without a broken link. Go through all steps.
+?input In which step do all five routers have the LSA for the first time?
++ 3
+= Step 1: only A. Step 2: B and C. Step 3: D and E as well.
+?input How many copies have been sent in the end?
++ 10
+= Four of them were needed, six were duplicates that ended at once.
+? Now break the link C–E. What changes?
++ E gets the news from D, one step later
+- E gets no news any more :: There is still a way over D.
+- Nothing, E always gets it from D :: Look at the picture without a broken link: the copy from C is first.
+= That is why flooding uses every link.
 
 == spf-and-cost | Map, Dijkstra and cost | 14
 @goals
@@ -554,8 +770,8 @@ Use `show ip ospf neighbor` and `show ip route`.
 - SPF: Shortest Path First, Dijkstra’s algorithm
 - Reference bandwidth: numerator in the cost formula
 @theory
-### Collecting the map
-Every router describes *only itself*: “I am R2, cost 1 to R1, cost 1 to R3, network 10.2.0.0/24.” This **LSA** is passed on unchanged to everyone (*flooding*). In the end, all routers in an area have the same database. It is renewed every 30 minutes even without changes.
+### From the map to the route
+All routers in an area hold the same collection of LSAs. But nobody tells them the way: each router puts *itself* in the centre of the map and calculates the shortest path to every destination. The result is a tree, and only the first step of each path goes into the routing table: the next hop.
 ### Dijkstra by hand
 Links: R1–R2 cost 1, R2–R3 cost 1, R1–R3 cost 10, R3–network N cost 1. Seen from R1:
 
@@ -566,6 +782,10 @@ Links: R1–R2 cost 1, R2–R3 cost 1, R1–R3 cost 10, R3–network N cost 1. S
 | 3 | R3 (2) | N = 3 |
 
 Rule: always fix the candidate with the *smallest* total, then look at its neighbours. Result: N via R2, cost 3, although the direct link has fewer hops.
+
+Why may it be fixed? All other candidates are already more expensive, and each further link only adds to them. Nothing cheaper can come any more.
+
+::spf graph=triangle from=R1 mode=spf | Go through the steps, then change a cost and watch whether the path moves.
 ### Cost
 ```
 cost = reference bandwidth / bandwidth of the outgoing interface
@@ -593,36 +813,467 @@ A 10-gigabit link is installed between two data centres, but traffic keeps runni
 = 10,000 / 1,000.
 ? Which interface’s cost counts for the path from R1 to N?
 + The outgoing interfaces along the path
-- The incoming interfaces
-- Both added
-- Only the last one
+- The incoming interfaces along the path :: These count for the opposite direction.
+- Both ends of each link, added together :: Each direction uses only one end.
+- Only the slowest interface on the path :: That was the idea of the EIGRP bandwidth.
 = Hence paths can be asymmetrical.
 ? Links: A–B 5, B–D 5, A–C 3, C–D 9. Which path does A take to D?
 + A–B–D with 10
-- A–C–D with 12
-- Both
-- A–D directly
+- A–C–D with 12 :: The first step is cheaper, the total is not.
+- Both, half of the traffic each :: Only equal totals are shared.
+- A–D directly with 1 :: There is no such link.
 = 10 < 12, although the first step to C is cheaper.
 ? Why should the reference bandwidth be raised on all routers?
 + Otherwise they calculate with different scales
-- Otherwise the routers do not become neighbours
-- It saves memory
-- It is transmitted in the hello
+- Otherwise the routers do not become neighbours :: The reference does not appear in the hello.
+- Otherwise the DR sends the wrong reference to all :: The value is purely local.
+- Otherwise fast links are throttled to 100 Mbit/s :: The cost never limits the speed.
 = Different scales lead to strange paths.
 @practice Prove the path | terminal net=ospf dev=PC1
 Trace the path with `tracert 10.3.0.10`.
 ? Which path does the packet take?
 + R1 – R2 – R3
-- R1 – R3
-- R1 – R3 – R2
-- R2 – R1 – R3
+- R1 – R3 :: Fewer hops, but cost 10.
+- R1 – R3 – R2 :: The server is behind R3.
+- R2 – R1 – R3 :: PC1 is connected to R1.
 = 1 + 1 is cheaper than 10.
 ?input How many routers does tracert show before the server?
 + 3
 = R1, R2 and R3.
 
+@practice Dijkstra with five routers | spf graph=five from=A mode=spf
+Calculate each step on paper before you move on. All links carry their cost.
+? Which router is fixed first after A, and at what cost?
++ C with 2
+- B with 4 :: B is a neighbour too, but 2 is smaller than 4.
+- B with 1 :: 1 is only the last link, the way to C is missing.
+= Always the cheapest candidate.
+?input What is the cost of the best path from A to B?
++ 3
+= Over C: 2 + 1. The direct link costs 4.
+?input And to E?
++ 10
+= A–C–B–D–E: 2 + 1 + 5 + 2. Over C–E directly it would be 12.
+? Now raise the cost of B–C to 9. How does A reach B and D?
++ B directly with 4, D over B with 9
+- B directly with 4, D over C with 10 :: 2 + 8 is possible, but 4 + 5 is cheaper.
+- B over C with 11, D over B with 16 :: The direct link to B is now cheaper.
+= One changed cost can move several paths.
+
 == challenge | Challenge: predict every path | 26
 @lab ospf-build
+
+%% ospf-networks | OSPF: Kinds of Links | Two routers on a cable, ten in a VLAN.
+== network-types | Network types and passive interfaces | 12
+@goals
+- Choose the network type that fits a link
+- Predict from the type whether there will be a DR
+- Keep OSPF away from user networks without losing them
+@terms
+- Network type: how OSPF treats an interface
+- Point-to-point: exactly two routers, no election
+- Broadcast: any number of routers that all hear each other
+- Passive interface: the network is announced, but no hellos are sent
+@theory
+### OSPF has to know what is behind the interface
+A cable between two routers and a VLAN with ten routers look the same to an Ethernet port. For the map they are different things. OSPF therefore gives each interface a **type**:
+
+| Type | Typical for | DR? | Hello / dead | Finds neighbours |
+|---|---|---|---|---|
+| Broadcast | Ethernet (default) | yes | 10 / 40 s | by itself |
+| Point-to-point | one cable between two routers, GRE tunnels | no | 10 / 40 s | by itself |
+| Non-broadcast | old WANs without multicast | yes | 30 / 120 s | entered by hand |
+| Point-to-multipoint | hub and branches that cannot hear each other | no | 30 / 120 s | by itself |
+
+Look at the timers: if one side is broadcast and the other non-broadcast, hellos do not match, and no neighbour appears.
+### Two routers on one cable
+Most links between routers are exactly this, yet the default on Ethernet is broadcast. Then two routers hold an election for a job that nobody needs: they wait up to 40 seconds for it, and the map gets an extra entry for the segment.
+
+```
+interface g0/1
+ ip ospf network point-to-point
+```
+
+Enter it on **both** ends. If you forget one, the neighbours even become Full, as the timers are the same. But one side describes a cable and the other a segment. The pieces do not fit together in the map, and the routes over this link are missing.
+### Passive: announce, but do not talk
+The network of the office PCs must be in the map, so its interface takes part in OSPF. But there is no other router there. Hellos into this network are useless, and dangerous: a PC with routing software could answer and become a neighbour.
+
+```
+router ospf 1
+ passive-interface default
+ no passive-interface g0/1
+ no passive-interface g0/2
+```
+
+So **everything is passive unless you say otherwise**. New VLANs are then safe by default. The opposite mistake is more visible: whoever makes the link to the neighbour passive loses the neighbour.
+@example The student’s neighbour
+In a university laboratory a student starts a routing program on a laptop, for a course. The teaching network is part of OSPF and not passive. Forty seconds later the laptop is a neighbour of the building router, and announces a default route from a practice file. Half the building sends its Internet traffic to the laptop. After the incident `passive-interface default` is entered on all 70 routers, and authentication on the links between them.
+@check
+? Two routers are connected by one Ethernet cable. Which type is best on both ends?
++ Point-to-point
+- Broadcast, as it is Ethernet :: It works, but with a needless election and delay.
+- Non-broadcast, as there are only two :: Then you would have to enter the neighbours by hand.
+- Passive on one of them :: Then they would not become neighbours.
+= No election, a simpler map, Full within a few seconds.
+? What happens to the network behind a passive interface?
++ It is still announced to all routers
+- It disappears from the map of the others :: This would be the case if the interface were not in OSPF at all.
+- It becomes reachable only from its own router :: The others have a route to it.
+- Its PCs can no longer reach the Internet :: User traffic is not affected by this setting.
+= Only the hellos are missing.
+? One end is broadcast, the other non-broadcast. What do you see?
++ No neighbour: the timers differ
+- Full, but routes are missing :: This is the picture of broadcast against point-to-point.
+- ExStart on both sides :: This would suggest different MTUs.
+= 10 / 40 on one side, 30 / 120 on the other.
+? Why is `passive-interface default` better than a list of passive interfaces?
++ An interface added later is protected without anyone having to remember it
+- It makes the calculation of the shortest paths faster on every router :: The calculation stays the same.
+- It is the only way in which user networks get into the map :: They also get there without being passive.
+= The safe state is the one that needs no action.
+
+== dr-election | Designated router: who speaks for the segment | 13
+@goals
+- Calculate how many adjacencies a DR saves
+- Predict the DR and BDR after each change
+- Put the role where you want it
+@terms
+- DR: designated router, collects and distributes changes on a segment
+- BDR: its deputy, which knows everything and can take over at once
+- Priority: 0 to 255, the higher one wins the election; 0 never takes part
+- Pre-emption: replacing the holder of a role by a better one; the DR election has none
+@theory
+### Everyone with everyone is too much
+Ten routers in one VLAN could form 10 × 9 ÷ 2 = **45** pairs. Each change would travel over all of them. So they choose a speaker, the **DR**, and a deputy, the **BDR**. All others synchronise only with these two: 2 × 8 + 1 = **17** pairs.
+
+| Who sends | To | Meaning |
+|---|---|---|
+| A DROTHER | 224.0.0.6 | “DR and BDR, I have news” |
+| The DR | 224.0.0.5 | “To everyone: here is the news” |
+
+User data is *not* affected: packets still go directly from router to router. The DR distributes news, it does not forward traffic.
+### The election
+A router that starts first listens for as long as the dead interval (40 s). If it hears of a DR, it accepts it. If not, the routers elect:
+
+1. The highest **priority** wins; 0 does not take part.
+2. If equal, the highest **router ID** wins.
+3. The second best becomes BDR.
+
+After that the roles are **kept**. A better router that comes later becomes DROTHER. If the DR fails, the BDR moves up at once, as it has all the data already, and only the place of the BDR is filled by an election.
+
+::dr | Switch routers off and on and change priorities. Predict the roles before you press.
+
+Why so conservative? Every change of the DR means that all routers have to synchronise again. Calm is worth more here than the perfect holder.
+### Choosing it yourself
+Left to itself, the election favours whoever started first or has the highest router ID, which may be the weakest device. Decide it:
+
+```
+interface vlan20
+ ip ospf priority 200
+```
+
+200 on the intended DR, 100 on the intended BDR, **0** on all devices that must never have the job. The priority alone does not remove an existing DR. Plan a maintenance window: restart the OSPF process on the old DR, then on the BDR.
+@example The oldest router speaks for all
+In a data centre, 14 routers share a VLAN. Each change of a route takes noticeably long. The DR is a router from 2011 that is only kept for one old customer. It was running when all the others were installed, so nobody ever replaced it in the role. It gets priority 0 and a restart of OSPF. The BDR, a modern device, takes over within a second, and the processor of the old router falls from 90 to 5 percent.
+@check
+?input Six routers share a segment and have a DR and a BDR. How many pairs reach Full?
++ 9
+= 2 × 4 + 1. Without a DR there would be 15.
+? DR fails. R7 has the highest priority, R3 is BDR. Who becomes DR?
++ R3, and R7 may become BDR
+- R7, as its priority is higher :: The deputy moves up first. Priority only fills the free place.
+- Nobody until 40 seconds have passed :: That is what the BDR is for.
+= The BDR already has all the data.
+? All user traffic of a VLAN with ten routers: does it pass the DR?
++ No, the DR only distributes OSPF news
+- Yes, it is the gateway of the segment :: The next hop in the table is the router that leads to the destination.
+- Yes, as long as there is no BDR :: The BDR does not change the path of user data either.
+- Only the traffic between DROTHER routers :: They exchange packets directly as well.
+= Control and forwarding are separate things.
+? A weak access router must never become DR. What do you configure?
++ Priority 0 on this router
+- Priority 255 on this router :: This would make it the favourite.
+- Priority 1 on this router :: This is the default, and with it the router ID may decide in its favour.
+- A lower router ID :: It only reduces the chance.
+= 0 means: does not take part.
+@practice Predict the roles | dr
+Press “Reset” before the first question, then do the steps one after the other without resetting.
+? All start at the same time with priority 1. Who is DR, who is BDR?
++ R4 and R3
+- R1 and R2 :: With equal priority the highest router ID wins, not the lowest.
+- R4 and R1
+- R3 and R4 :: R4 has the higher router ID.
+= Equal priorities, so the router ID decides.
+? Switch R4 off and on again. Which role does it have now?
++ DROTHER
+- DR, as before :: R3 moved up in the meantime and keeps the role.
+- BDR :: This place was filled by R2 when R3 moved up.
+= Nobody gives up a role because somebody better returns.
+? Set the priority of R1 to 100. What changes immediately?
++ Nothing
+- R1 becomes DR :: Only at the next election.
+- R1 becomes BDR
+= Priority counts only when a place is free.
+? Now restart OSPF on all at once. Who is DR and BDR?
++ R1 and R4
+- R1 and R3 :: R3 loses its role with the restart. R4 has the higher router ID.
+- R4 and R3 :: The priority counts before the router ID.
+- R3 and R2
+= First priority 100, then the highest router ID among the rest.
+
+== challenge | Challenge: clean up a campus segment | 11
+@text
+VLAN 20 connects eight routers: two strong core routers K1 and K2 (router IDs 10.255.0.1 and .2), five access routers A1 to A5 (.11 to .15), and an old measuring device M (.99) that speaks OSPF. All have priority 1. M was restarted last, K1 has been running longest and is BDR, A5 is DR.
+
+In addition there are two dark fibres, K1–K2 and K2–A1, with OSPF at default settings on Ethernet, and 40 user VLANs on the access routers without passive interfaces.
+@quiz
+? Why is M not DR, although it has the highest router ID?
++ It came when the roles were already taken
+- Its priority is lower than that of the others :: All have priority 1.
+- Measuring devices are excluded from elections :: OSPF knows no such difference.
+- The lowest router ID wins :: It is the highest one.
+= There is no pre-emption.
+? A5 fails now. Who becomes DR, and who BDR?
++ K1 DR, M BDR
+- M DR, K1 BDR :: The deputy moves up first.
+- K1 DR, K2 BDR :: Sensible, but the election only looks at priority and router ID.
+- K2 DR, K1 BDR
+= The free place goes to the highest router ID: the old measuring device.
+?sort Which priority do you give?
++ 200: K1
++ 100: K2
++ 0: A1; A5; M
+= Strong devices get the job, all others can never get it.
+?input How many pairs are Full on this VLAN when all eight routers run?
++ 13
+= 2 × 6 + 1.
+? What do you change on the two dark fibres?
++ Point-to-point on both ends of each
+- Point-to-point on the K2 side only :: Then neighbours are Full, but routes are missing.
+- Priority 0 on both ends of each :: Then there is no DR, and both stay in 2-Way.
+= No election is needed between two routers.
+? What do you do with the 40 user VLANs?
++ Make everything passive except the links between routers
+- Take their interfaces out of OSPF completely :: Then nobody in the network knows a route to the users.
+- Block their hellos with an ACL on each switch port :: This works, but needs 40 rules instead of two lines.
+= Announced, but without hellos.
+
+%% ospf-configuration | OSPF: From Plan to Running Network | A single area, built and proven step by step.
+== single-area | A single area from zero | 14
+@goals
+- Write a plan that fits on one page before typing
+- Configure OSPF in both common styles
+- Prove each step with one command
+@terms
+- Process number: local number of the OSPF process, means nothing to neighbours
+- Wildcard mask: inverted mask, 0 means “must match”
+- default-information originate: announces a default route into OSPF
+@theory
+### First the plan
+OSPF forgives typing mistakes, but not a missing plan. Five decisions are enough:
+
+| Decision | Recommendation |
+|---|---|
+| Router ID | set by hand, same as the loopback address |
+| Area | 0 for all, as long as there are fewer than a few hundred routers |
+| Reference bandwidth | the same everywhere, at least the fastest link |
+| Who may talk? | passive by default, open only between routers |
+| Links between two routers | point-to-point |
+
+If you decide this in advance, the configuration of all routers differs in one line: the router ID.
+### Two styles, one result
+The modern style names the area at the interface:
+
+```
+router ospf 1
+ router-id 10.255.0.1
+ auto-cost reference-bandwidth 100000
+ passive-interface default
+ no passive-interface g0/1
+interface g0/1
+ ip ospf 1 area 0
+ ip ospf network point-to-point
+```
+
+The older style sits in many existing networks. It selects interfaces by their *address*:
+
+```
+router ospf 1
+ network 10.0.12.0 0.0.0.3 area 0
+ network 10.1.0.0 0.0.0.255 area 0
+```
+
+A common misunderstanding: this line does not say “announce this network”. It says: “every interface whose address matches takes part in OSPF”. The interface’s own mask is then announced. So `network 0.0.0.0 255.255.255.255 area 0` catches *all* interfaces, including the one to your provider.
+### Prove it in this order
+Go from bottom to top, and do not take the next step before the present one is right:
+
+| Step | Command | Should be |
+|---|---|---|
+| 1 | `show ip ospf interface brief` | every intended interface, right area and cost |
+| 2 | `show ip ospf neighbor` | as many neighbours as in the plan, Full |
+| 3 | `show ip ospf database` | one router LSA per router |
+| 4 | `show ip route ospf` | all remote networks, sensible next hops |
+| 5 | ping and traceroute from a PC | there and back |
+### The way out
+The router at the Internet has a static default route. OSPF does not tell it to the others by itself. One line is needed there:
+
+```
+router ospf 1
+ default-information originate
+```
+
+It works **only as long as the router has a default route itself**. That is good: if the line to the provider fails, the announcement disappears, and a second exit can take over. With the addition `always` the router keeps promising a way out that no longer exists.
+@example Twelve routers before lunch
+A logistics company opens a new site with twelve routers. The team writes the five decisions and a table with loopbacks on one page. A template is filled with each router ID. At 11 o’clock all are connected, step 2 shows one neighbour too few: on router 7 `no passive-interface` names the wrong port. Because they test in order, they find it in three minutes, and not in the afternoon as “the scanner in hall 3 does not work”.
+@check
+? What does `network 10.1.0.0 0.0.0.255 area 0` do?
++ It lets interfaces with addresses 10.1.0.x take part in OSPF
+- It announces 10.1.0.0/24, even without such an interface :: Without a matching interface nothing happens.
+- It creates a static route to 10.1.0.0/24 in area 0 :: It creates no route at all.
+- It permits neighbours only from 10.1.0.0/24
+= It selects interfaces. The announcement follows from them.
+?order In which order do you prove a new configuration?
++ Interfaces take part
++ Neighbours are Full
++ All routers are in the database
++ Routes are in the table
++ A PC reaches the destination
+= Each step presupposes the one before.
+? The provider line fails. Why should `default-information originate` be used without `always` here?
++ So that the others stop sending traffic into a dead end
+- Because `always` is only permitted in area 0 :: The area does not matter.
+- Because otherwise every router announces a default route :: Only routers with this line do so.
+= The announcement is tied to the router’s own default route.
+? Two neighbours have `router ospf 1` and `router ospf 20`. What follows?
++ Nothing, the number is only local
+- They do not become neighbours :: The area has to match, not the process number.
+- Their routes need redistribution :: This is only needed between two processes on one router.
+- The router with 20 becomes DR
+= The number is not even transmitted.
+@practice Prove a running network | terminal net=ospf dev=R2
+Three routers in a triangle; the direct link R1–R3 has cost 10, the others 1. Use `show ip ospf neighbor` and `show ip route` on R2, and then change to other devices with the selection above the terminal.
+?input How many neighbours does R2 have?
++ 2
+= R1 and R3.
+?input What is the metric of R2’s route to 10.3.0.0/24?
++ 2
+= 1 for the link to R3, and 1 for R3’s interface into the network.
+?input And what is the metric of R1’s route to the same network?
++ 3
+= Through R2: 1 + 1 + 1. The direct link would cost 11.
+
+== authentication | Authentication: who may join | 12
+@goals
+- Explain what an uninvited OSPF neighbour can do
+- Compare the methods of authentication
+- Change a key without an interruption
+@terms
+- Key chain: list of keys with numbers and periods of validity
+- HMAC: checksum that only someone with the secret key can calculate
+- Replay: sending a recorded genuine packet again
+@theory
+### The uninvited neighbour
+Without authentication OSPF accepts everyone who knows area and timers, and these stand in every hello. A neighbour may announce whatever it likes: a default route, a more specific prefix for the mail server, or constantly changing links that keep all processors busy. All routers of the area believe it.
+
+The first protection costs nothing: **passive** interfaces towards users. The second one is a shared secret on the links between routers.
+### Three stages
+| Method | What is sent | Judgement |
+|---|---|---|
+| Plain text | the password itself | prevents accidents only, every capture shows it |
+| MD5 | a checksum with key and counter | old, better than nothing |
+| HMAC-SHA | the same with a modern method (RFC 5709) | choose this |
+
+```
+key chain OSPF-KEYS
+ key 1
+  key-string <long random secret>
+  cryptographic-algorithm hmac-sha-256
+interface g0/1
+ ip ospf authentication key-chain OSPF-KEYS
+```
+
+The counter in the packet must never go down. So a recorded packet cannot simply be played again.
+
+Two limits: the content is **not encrypted**, anyone on the link can still read the map. And a router with the right key is believed in everything: authentication protects against strangers, not against mistakes of colleagues.
+### Introducing and changing keys
+Key **number**, method and secret must all match. If you enter them on one side first, hellos are refused from that moment, and after the dead interval the neighbour is gone. So there are two rules:
+
+1. Start with the **far** end. If you lock yourself out there, you still reach the router over another path, or you return by a timed rollback.
+2. Change keys with **overlapping** validity: first key 2 is *accepted* everywhere in addition to key 1, then everyone *sends* with key 2, and only at the end is key 1 removed.
+
+Key chains with `accept-lifetime` and `send-lifetime` do this by the clock. Then all clocks must be right: NTP becomes a condition for routing.
+@example The key that expired at midnight
+A provider lets its keys change automatically on 1 January at 00:00. One router had lost contact with its time server weeks ago, and its clock is nine minutes slow. At midnight it still sends with key 1, while its neighbours accept only key 2. For nine minutes a town is offline, then everything heals by itself and nobody finds a fault. Since then the old key has been accepted for a day longer, and monitoring watches the clocks of the routers.
+@check
+? What does OSPF authentication with HMAC-SHA protect against?
++ Routers without the key joining in
+- Strangers on the link reading the map :: The content is not encrypted.
+- A colleague’s wrong route being spread :: The colleague’s router has the key.
+- The loss of hellos on a bad line
+= It proves who sent the packet, not that the content is right.
+? You enter authentication on one side only. What happens?
++ The neighbour is lost after the dead interval
+- The link keeps running without protection :: Both sides check, and both refuse.
+- The state changes from Full to 2-Way :: Refused hellos count as if they had never come.
+- Both use the weaker method
+= From then on each hello is discarded.
+?order Change a key without interruption.
++ Accept the new key everywhere in addition
++ Send with the new key everywhere
++ Check that nobody sends with the old one any more
++ Remove the old key
+= At every moment, both sides have at least one key in common.
+? Key chains with periods of validity are in use. What must work reliably on all routers?
++ The time synchronisation
+- The name resolution :: OSPF and key chains know no names.
+- The address allocation by DHCP :: Routers have fixed addresses.
+- The election of the DR
+= A wrong clock uses the wrong key.
+
+== challenge | Challenge: review a configuration | 12
+@text
+A colleague asks you to check the configuration of the new branch router F7 before it goes live. The plan says: router ID = loopback 10.255.0.7, area 0, reference bandwidth 100000, g0/1 leads to the core router K1 over its own fibre, g0/2 leads to the provider, VLAN 30 (10.70.30.0/24) holds the users.
+
+```
+interface loopback0
+ ip address 10.255.0.7 255.255.255.255
+router ospf 1
+ router-id 10.255.0.3
+ network 0.0.0.0 255.255.255.255 area 0
+ default-information originate always
+interface g0/1
+ ip ospf network point-to-point
+```
+
+On K1, router 10.255.0.3 is already listed as a neighbour: branch F3.
+@quiz
+? What happens with the router ID as it stands?
++ Routes of both branches appear and disappear
+- OSPF picks the loopback address instead :: A value set by hand has priority.
+- F7 becomes the deputy of F3 :: Router IDs have nothing to do with such roles.
+= F3 and F7 overwrite each other’s LSA in the whole area.
+? Which interfaces take part because of the `network` line?
++ All of them, including the one to the provider
+- None, as 0.0.0.0 matches no address :: With this wildcard mask every address matches.
+- Only the loopback and g0/1 :: Nothing in the line restricts it to these.
+= So hellos go to the provider and to the users.
+?order Put the corrections in a sensible order.
++ Set the router ID to 10.255.0.7
++ Make everything passive and open only g0/1
++ Take g0/2 out of OSPF
++ Add authentication on g0/1, together with K1
++ Connect the router and check the neighbours
+= First everything that would harm others, then the connection.
+? The line to the provider at F7 is only a reserve. What does `always` do when it is down?
++ F7 still announces a way out that does not exist
+- F7 announces the line as soon as it is up again :: It announces it all the time.
+- Nothing, without a default route there is no announcement :: This is the behaviour without `always`.
+= Traffic that follows this announcement ends at F7.
+? The line `auto-cost reference-bandwidth 100000` is missing. What is the effect?
++ F7 calculates costs on another scale than the rest
+- F7 and K1 do not become neighbours :: The reference is not compared in the hello.
+- F7 uses only 100 Mbit/s of its lines :: The cost never limits the speed.
+= Its links look far too cheap, and there and back may differ.
 
 %% ospf-areas | OSPF Areas and LSAs | Large networks in digestible parts.
 == areas-and-abrs | Areas and border routers | 12
@@ -669,21 +1320,21 @@ A company with 22 routers has seven areas, because “that is how you do it”. 
 @check
 ? What must every area be connected to?
 + Area 0
-- The Internet
-- Every other area
-- A DR
+- An ASBR :: It is only needed for routes from outside.
+- Every other area :: The star shape is meant to avoid exactly this.
+- A DR :: The DR belongs to a segment, not to an area.
 = The backbone joins them all.
 ? What is an ABR?
 + A router with interfaces in several areas
-- A router to the Internet
-- The deputy of the DR
-- A router without neighbours
+- A router that imports routes from outside :: This is the ASBR.
+- The deputy of the DR on a shared segment :: This is the BDR.
+- A router that lies only in area 0 :: It is a backbone router without a border.
 = It passes on results between the areas.
 ? When does splitting into areas bring the greatest benefit?
 + When the ABR can summarise the networks of the area
-- When every router has its own area
-- When all areas have the same number
-- Always, the more the better
+- When every building gets an area, whatever its addresses are :: Without summaries the routing table stays as large as before.
+- When all areas have the same number of routers in them :: The size is not what matters, but the address plan.
+- When virtual links connect the areas with each other :: They are a crutch for a transition period.
 = Without summarisation, the routing table stays large.
 
 == lsa-types-and-stubs | LSA types, stub and NSSA | 13
@@ -740,21 +1391,21 @@ A branch router from 2012 is running out of memory: 4,200 routes, of which 3,900
 = Map, signpost, news from outside.
 ? A branch with a single exit is to have the smallest possible table. Which area type?
 + Totally stubby
-- Normal
-- Backbone
-- NSSA
+- Stub :: It still receives every network of the other areas.
+- NSSA :: This is meant for a branch that imports external routes.
+- Normal :: It receives everything.
 = Only a default route plus its own networks.
 ? A branch must import routes from a local partner but should not receive any external ones from outside. Type?
 + NSSA
-- Stub
-- Totally stubby
-- Area 0
+- Stub :: It must not import anything external.
+- Totally stubby :: It must not import anything external either.
+- Normal :: It could import, but would also receive all external routes.
 = That is precisely what type 7 is for.
 ? What does “O IA” mean?
 + The route comes from another area
-- The route is invalid
-- The route is external
-- The route is static
+- The route comes from outside OSPF :: These carry E1 or E2.
+- The route comes from the own area :: It carries only the O.
+- The route is inactive at the moment :: Such a route is not in the table at all.
 = Inter-area.
 
 == challenge | Challenge: 200 routers, five regions | 12
@@ -777,15 +1428,15 @@ A company with 200 routers uses a single area 0. Addressing: headquarters 10.0.0
 = A default route. Instead of 1,800 there are 301.
 ? A line in South fails. Which routers recalculate their map?
 + Those in area South
-- All 200
-- Only the two routers at the line
-- None
+- All 200 in the network :: Outside South only the unchanged summary is known.
+- Only the two at the line :: All routers of the area have the same map.
+- Those in area 0 and South :: Area 0 sees one line, and that stays the same.
 = The summary remains stable.
 ? Why are two ABRs per region better than one?
 + If one fails, the region stays connected
-- OSPF requires two
-- It halves the number of routes
-- One of them is the BDR
+- OSPF refuses an area with one ABR :: One is permitted.
+- Each of them carries half the routes :: Both announce the same summary.
+- One is the DR, and the other the BDR :: These roles belong to a segment.
 = And both need a good connection within the region.
 
 %% ospf-troubleshooting | OSPF Troubleshooting | Why neighbours do not become friends.
@@ -801,10 +1452,10 @@ A company with 200 routers uses a single area 0. Addressing: headquarters 10.0.0
 ### The state reveals the cause
 | State | Suspicion |
 |---|---|
-| No neighbour at all | interface not in OSPF, passive, area, timers, mask, authentication, ACL blocks protocol 89, link down |
-| **Init** | hellos arrive only in one direction: ACL, one-sided multicast problem, authentication on one side |
+| No neighbour at all | interface not in OSPF, passive, area, timers, mask, authentication, same router ID, ACL blocks protocol 89, link down |
+| **Init** | hellos arrive only in one direction: ACL, one-sided multicast problem |
 | **2-Way** | normal between non-DRs; a problem if both have priority 0 |
-| **ExStart / Exchange** | **MTU different**, or duplicate router ID |
+| **ExStart / Exchange** | **MTU different** |
 | **Loading** | packets are lost or damaged |
 | Full, then away, then Full | flapping link, duplicate address, CPU overloaded |
 
@@ -826,9 +1477,9 @@ After replacing a switch, an adjacency remains in ExStart. Ping works, area and 
 @check
 ? The neighbour hangs in ExStart. What do you check first?
 + The MTU on both sides
-- The area number
-- The hello interval
-- The process number
+- The area number on both sides :: Then there would be no neighbour.
+- The hello interval on both sides :: Then there would be no neighbour either.
+- The process number on both sides :: It is only local.
 = Hellos work, large packets do not.
 ? Ping to the neighbour works, but no neighbour appears. Which causes are possible? Choose all that apply.
 + Different areas
@@ -838,9 +1489,9 @@ After replacing a switch, an adjacency remains in ExStart. Ping works, area and 
 = A broken cable would also prevent the ping.
 ? A neighbour is in Init. What does it mean?
 + I receive its hellos, but it does not receive mine
-- Everything is in order
-- The databases are being exchanged
-- It is the BDR
+- It receives my hellos, but I do not receive its hellos :: Then I would not see the neighbour at all.
+- The two databases are just being compared entry by entry :: This is Exchange.
+- Both routers have the priority 0 on this shared segment :: Then they would stay in 2-Way.
 = Check the direction from here to there.
 
 == dr-and-segments | DR effects and strange paths | 11
@@ -870,28 +1521,28 @@ This last line is nasty: the timers are the same, the adjacency comes up, everyt
 2. Is it in the database? `show ip ospf database`.
    - No → filter, area type (stub), summary.
    - Yes, but not in the routing table → network type, or **another source** with a lower distance wins.
-3. **Duplicate router ID**: two routers overwrite each other’s LSA. Routes appear and disappear every few seconds. Typical after copying configurations.
+3. **Duplicate router ID** of two routers that are *not* direct neighbours: they overwrite each other’s LSA. Routes appear and disappear every few seconds. Typical after copying configurations.
 4. Does the route appear, but the path is strange? Compare the *costs* at both ends.
 @example The copied router
 A new branch router is a copy of an existing one; host name and addresses have been changed. Since then, routes of both branches flicker every five seconds. The router ID 10.255.0.31 was set by hand, and copied along. In the database, the sequence number of this one LSA has risen to 40,000 within a day. After changing the ID and restarting the process, there is calm.
 @check
 ? One side is configured as broadcast, the other as point-to-point. What do you see?
 + FULL, but routes are missing
-- No neighbour
-- ExStart
-- Everything works
+- No neighbour on either side :: The timers of both types are the same.
+- ExStart on both sides :: This would suggest different MTUs.
+- FULL, and everything works :: The neighbour table gives this impression.
 = The descriptions of the link do not match.
 ? Routes of two branches appear and disappear every few seconds. What do you suspect?
 + A duplicate router ID
-- An MTU problem
-- Too much bandwidth
-- A wrong DNS server
+- A different MTU at one branch :: This branch would stay in ExStart.
+- A wrong area at one branch :: This branch would be missing all the time.
+- An overloaded line to one branch :: Then only that one would be affected.
 = Both overwrite each other’s description.
 ? You set a higher OSPF priority on the desired DR. Nothing happens. Why?
 + An existing DR is not replaced as long as it lives
-- Priority only counts for IPv6
-- The highest priority is 1
-- The DR is chosen by MAC address
+- The priority only counts if the router IDs are equal :: It is the other way round.
+- The DR is chosen by the highest address on the segment :: Priority first, then router ID.
+- A higher value means a lower priority in this election :: 255 is the strongest.
 = There is no pre-emption.
 
 == challenge | Challenge: five adjacencies, five mismatches | 26

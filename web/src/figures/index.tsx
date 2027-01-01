@@ -8,12 +8,14 @@ import { Flow, Seq, TerminalFig } from './network.tsx'
 import { Airtime, Channels, Drill, Ipv6, LinkBudget, RuleChecker, Wildcard, ZoneEditor } from './extra.tsx'
 import { Bits, Signal, Split, Subnet, Transfer, Vlsm } from './numbers.tsx'
 import { Visualizer } from './visualizer.tsx'
+import { BestPath, DrElection, Mtree, OutageFig, Rip, Rpki, Spf } from './routing.tsx'
 import { Inline } from '../ui/Markdown.tsx'
 
 /** Names used by `::figure` lines and `@practice` headers in the content files. */
 export const FIGURES: Record<string, { title: string; C: ComponentType<{ opts: Record<string, string> }>; sim?: boolean }> = {
   visualizer: { title: 'Network visualiser', C: Visualizer },
   flow: { title: 'Packet flow', C: Flow, sim: true }, terminal: { title: 'Terminal', C: TerminalFig, sim: true }, seq: { title: 'Protocol sequence', C: Seq }, capture: { title: 'Packet analysis', C: CaptureFig }, import: { title: 'Capture file analyser', C: ImportFig }, qos: { title: 'Queue simulator', C: Qos, sim: true }, fabric: { title: 'Fabric calculator', C: Fabric }, flowtable: { title: 'Flow table editor', C: FlowTable, sim: true }, load: { title: 'Averages and bursts', C: Load }, counter: { title: 'Counter calculator', C: Counter },
+  spf: { title: 'Map and shortest paths', C: Spf, sim: true }, rip: { title: 'RIP round by round', C: Rip, sim: true }, dr: { title: 'Designated router', C: DrElection, sim: true }, bestpath: { title: 'BGP path selection', C: BestPath, sim: true }, rpki: { title: 'Origin validation', C: Rpki }, outage: { title: 'Length of an interruption', C: OutageFig }, mtree: { title: 'Multicast trees', C: Mtree, sim: true },
   sliding: { title: 'Sliding window', C: Sliding, sim: true }, cwnd: { title: 'Congestion window', C: Cwnd, sim: true }, bytes: { title: 'Byte explorer', C: ByteMap },
   subnet: { title: 'Subnet visualiser', C: Subnet }, bits: { title: 'Binary switchboard', C: Bits }, transfer: { title: 'Transfer time calculator', C: Transfer }, signal: { title: 'Signals', C: Signal },
   split: { title: 'Subnet division', C: Split }, vlsm: { title: 'VLSM planner', C: Vlsm }, drill: { title: 'Subnetting drill', C: Drill }, ipv6: { title: 'IPv6 explorer', C: Ipv6 }, wildcard: { title: 'Wildcard matcher', C: Wildcard }, zone: { title: 'DNS zone editor', C: ZoneEditor }, rules: { title: 'Rule set checker', C: RuleChecker }, link: { title: 'Link budget calculator', C: LinkBudget }, airtime: { title: 'Airtime calculator', C: Airtime }, channels: { title: 'Wi-Fi channels', C: Channels },

@@ -86,3 +86,29 @@ Mark what has come across the border, and do not let it back again. || A stamp o
 Check from both sides and with a failure, not only the normal case. || You test the new door from inside, from outside, and also when someone holds it shut.
 Choose by size, devices and knowledge. Do not run several protocols without need. || One language for the family dinner. Three would be possible but tiring.
 Let the new protocol run alongside with a worse grade, compare, and then switch over. || The new heating runs a week beside the old one before the old one is taken out.
+
+== ospf-neighbours/neighbour-states
+Six columns tell you who the neighbour is, how far you have got and how long you will still wait. || A contact list: name, role, when you last heard from them, and through which door you reach them.
+First compare the list of contents, then order only the missing pages. || Two friends compare their sticker albums by number and swap only the ones that are missing.
+The countdown shows whether the greetings arrive regularly. If it often falls low, the line is ill. || Grandma calls every evening. If she misses two evenings, you look in, even if nothing has happened yet.
+== ospf-basics/lsdb-flooding
+Each router writes down only what it sees itself. All the notes together are the map. || Everyone in the house draws only their own flat. Laid side by side, this gives the plan of the whole building.
+News is copied and passed on without a single word being changed. || A photo of the notice goes through all the chat groups. It stays the same photo, no matter who sends it on.
+Every note has a version number. The higher one counts, and very old ones are thrown away. || Of two timetables on the door, the one with the later date applies.
+== ospf-networks/network-types
+You have to tell OSPF whether there is one neighbour behind the port or a whole room. || A phone call and a conference need different rules, although both use a microphone.
+Two routers on one cable need no chairperson. Say so on both sides. || Two people at a kitchen table do not elect a chair before they talk.
+The network is made known, but nobody there is greeted. || The hotel prints the address of the kitchen in the plan, but guests are not invited in.
+== ospf-networks/dr-election
+Instead of everyone talking to everyone, all report to one speaker, who tells the others. || Parents tell the class representative, who writes to everybody once.
+The best one is elected, but then stays until it fails. The deputy takes over at once. || A team captain is not replaced in the middle of the season because a better player joins.
+Decide with the priority who may have the job, and who never. || Before the election you write down who is a candidate at all.
+== ospf-configuration/single-area
+Five decisions on paper save a hundred corrections on devices. || Carpenters say: measure twice, cut once.
+You tell OSPF which interfaces take part. What they announce follows from that. || You do not write the guest list of the village, you only say whose door is open.
+Check from the bottom up: ports, neighbours, map, routes, and the PC last of all. || First the foundation, then the walls, then the roof. Nobody checks the curtains first.
+The router at the exit says “everything else through me”, but only as long as the exit is open. || The sign “way out” should be switched off when the door is bricked up.
+== ospf-configuration/authentication
+Without a password, anyone who says the right words may draw on the map. || If anybody can write on the notice board, sooner or later something wrong is on it.
+Do not send the password itself, but a proof that you know it. || At the door you do not call out the PIN. You type it in covered by your hand.
+When changing the lock, both keys fit for a while, so that nobody stands outside. || New keys are handed out first. Only then is the old lock removed.

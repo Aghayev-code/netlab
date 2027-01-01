@@ -552,5 +552,20 @@
  "Congestion window": "Tıxanma pəncərəsi",
  "How a TCP sender finds the speed of a line, and how it reacts to loss.": "TCP göndərəni xəttin sürətini necə tapır və itkiyə necə cavab verir.",
  "Sliding window": "Sürüşən pəncərə",
- "What limits a transfer: the line, the receiver’s window or the program behind it?": "Ötürməni nə məhdudlaşdırır: xətt, alıcının pəncərəsi, yoxsa arxasındakı proqram?"
+ "What limits a transfer: the line, the receiver’s window or the program behind it?": "Ötürməni nə məhdudlaşdırır: xətt, alıcının pəncərəsi, yoxsa arxasındakı proqram?",
+ "Routing": "Marşrutlaşdırma",
+ "Map and shortest paths": "Xəritə və ən qısa yollar",
+ "Spread a link-state message and run Dijkstra step by step with your own costs.": "Link-state xəbərini yayın və Dijkstra-nı öz dəyərlərinizlə addım-addım işlədin.",
+ "RIP round by round": "RIP dövrə-dövrə",
+ "How distances spread, and why they count to 16 after a failure.": "Məsafələr necə yayılır və nasazlıqdan sonra niyə 16-ya qədər sayır.",
+ "Designated router": "Designated router",
+ "Switch routers on and off and see who speaks for the segment.": "Routerləri yandırıb söndürün və seqmentin adından kimin danışdığını görün.",
+ "BGP path selection": "BGP-də yol seçimi",
+ "Change the attributes of three paths and see which step decides.": "Üç yolun atributlarını dəyişin və hansı addımın həll etdiyini görün.",
+ "Origin validation": "Mənşə yoxlaması",
+ "Compare an announcement with a signed ROA.": "Elanı imzalanmış ROA ilə müqayisə edin.",
+ "Length of an interruption": "Kəsilmənin uzunluğu",
+ "What BFD, timers and a prepared spare path bring.": "BFD, taymerlər və hazır ehtiyat yol nə verir.",
+ "Multicast trees": "Multicast ağacları",
+ "Count the copies of a stream with and without multicast.": "Axının surətlərini multicast ilə və onsuz sayın."
 }

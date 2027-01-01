@@ -90,3 +90,27 @@ Record on your own lab link between two IS-IS routers.
 > isis
 > isis.hello
 ! Look between Ethernet and IS-IS: there is no IP header. Without such a lab, the result is empty, since home networks do not use this protocol.
+
+== ospf-neighbours/neighbour-states 2 | wireshark:ospf-hello | Which packet type is it?
+> ospf.msg == 1
+= 16
+> ospf.msg > 1
+= 0
+! All 16 packets are hellos. In this capture nobody gets as far as the table of contents, which would be type 2: the timers do not match.
+
+== ospf-networks/dr-election 1 | powershell | How much does a DR save?
+> foreach ($n in 2, 4, 6, 10, 20) { "$n routers: $($n * ($n - 1) / 2) pairs, with DR $(2 * ($n - 2) + 1)" }
+= 2 routers: 1 pairs, with DR 1
+= 4 routers: 6 pairs, with DR 5
+= 6 routers: 15 pairs, with DR 9
+= 10 routers: 45 pairs, with DR 17
+= 20 routers: 190 pairs, with DR 37
+! With two routers there is nothing to save. This is why a cable between two routers is set to point-to-point.
+
+== ospf-configuration/single-area 2 | powershell | Which addresses does a wildcard mask catch?
+> $net = [int[]]'10.0.12.0'.Split('.'); $wild = [int[]]'0.0.0.3'.Split('.')
+> foreach ($ip in '10.0.12.1', '10.0.12.2', '10.0.12.5') { $b = [int[]]$ip.Split('.'); "$ip  $(-not (0..3 | Where-Object { ($b[$_] -bor $wild[$_]) -ne ($net[$_] -bor $wild[$_]) }))" }
+= 10.0.12.1  True
+= 10.0.12.2  True
+= 10.0.12.5  False
+! The router does the same with the address of each interface. `True` means: this interface takes part in OSPF.

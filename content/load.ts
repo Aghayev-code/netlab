@@ -83,10 +83,12 @@ function parseStage(moduleId: string, sub: string, head: string, body: string[])
   }
   const theory: Step = { id: `${id}#theory`, kind: 'theory', title: STEP_TITLE.theory, threshold: 1, sections: [], goals: [], terms: [] }
   const tested = (kind: StepKind, arg: string, lines: string[], heading?: string): Step => {
-    const over = /pass=([\d.]+)/.exec(arg), at = lines.findIndex((l) => l.startsWith('?')), questions = at < 0 ? [] : parseQuestions(lines.slice(at), `${id}#${kind}`)
+    // A lesson may have more than one exercise: the first keeps the short id, so that progress is not lost when another one is added after it.
+    const same = stage.steps.filter((s) => s.kind === kind).length, sid = `${id}#${kind}${same ? `-${same + 1}` : ''}`
+    const over = /pass=([\d.]+)/.exec(arg), at = lines.findIndex((l) => l.startsWith('?')), questions = at < 0 ? [] : parseQuestions(lines.slice(at), sid)
     const intro = lines.slice(0, at < 0 ? undefined : at).join('\n').trim()
     if (!questions.length) throw new Error(`${id}: @${kind} has no questions`)
-    return { id: `${id}#${kind}`, kind, title: heading || STEP_TITLE[kind], threshold: over ? +over[1] : PASS[kind], questions, intro: intro || undefined }
+    return { id: sid, kind, title: heading || STEP_TITLE[kind], threshold: over ? +over[1] : PASS[kind], questions, intro: intro || undefined }
   }
   const lab = (arg: string): Step => { const l = LABS[arg.trim()]; if (!l) throw new Error(`${id}: unknown lab ${arg}`); return { id: `${id}#lab`, kind: 'lab', title: l.title, threshold: 1, lab: l.id } }
   let tool: Fig | undefined, text = ''
