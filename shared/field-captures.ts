@@ -197,6 +197,13 @@ function trunk() {
   x.tagged(1, () => x.tagged(20, () => { x.echo(host('10.0.20.200', 200), p, false, 66, 900) }))
   return x
 }
+/** A trunk with native VLAN 1 on the left and 99 on the right: what the right side sends in VLAN 99 arrives on the left in VLAN 1. */
+function leakingTrunk() {
+  const x = new Field(), a = host('10.8.10.11', 11), b = host('10.8.10.12', 12), p = host('10.8.20.21', 21), q = host('10.8.20.22', 22), left = host('10.8.99.2', 2), right = host('10.8.99.3', 3)
+  x.tagged(10, () => { x.arp(a, b, false, 0).arp(b, a, true).ping(a, b, 1) }); x.tagged(20, () => { x.arp(p, q, false, 120).arp(q, p, true).ping(p, q, 1) })
+  for (let i = 0; i < 4; i++) { x.tagged(99, () => x.arp(left, right, false, i ? 800 : 300)); x.arp(right, left, true, 0.4); if (i < 3) x.tagged(10, () => x.ping(a, b, i + 2, 200)) }
+  return x
+}
 function twoNetworks() {
   const x = new Field(), srv = host('10.0.2.20', 20), r1l = '02:00:5E:00:00:01', r1r = '02:00:5E:00:01:01', a = host('10.0.1.10', 10), lost = host('10.9.9.9')
   for (let i = 1; i < 4; i++) x.echo(a, as(srv, r1l), false, i, i === 1 ? 0 : 1000).echo(as(a, r1r), srv, false, i, 0.1, { ttl: 63 }).echo(srv, as(a, r1r), true, i, 0.4, { ttl: 128 }).echo(as(srv, r1l), a, true, i, 0.1, { ttl: 127 })
@@ -389,7 +396,7 @@ function overlay() {
 export const FIELD_CAPTURES: Record<string, { module: string; make: () => Field }> = {
   'first-look': { module: 'networking-fundamentals', make: firstLook }, 'hub-or-switch': { module: 'network-devices', make: hubSwitch }, 'known-sizes': { module: 'osi-model', make: knownSizes }, 'two-logins': { module: 'network-devices', make: twoLogins }, 'five-stacks': { module: 'osi-model', make: stacks }, 'three-answers': { module: 'tcp-ip-model', make: handshake }, 'tcp-stories': { module: 'tcp-ip-model', make: tcpStories },
   'ethernet-mix': { module: 'ethernet-mac', make: ethernetMix }, 'igmp-joins': { module: 'ethernet-mac', make: igmpJoins }, 'fragments': { module: 'ipv4-addressing', make: fragments }, 'two-claims': { module: 'ipv4-addressing', make: twoClaims }, 'wrong-mask': { module: 'subnetting', make: wrongMask }, 'ipv6-join': { module: 'ipv6-addressing', make: ipv6Join }, 'dhcpv6': { module: 'ipv6-addressing', make: dhcp6 },
-  'root-change': { module: 'switching', make: rootChange }, 'lacp-talk': { module: 'switching', make: lacpTalk }, 'two-ways': { module: 'routing-fundamentals', make: twoWays }, 'trunk': { module: 'vlans-trunking', make: trunk }, 'two-networks': { module: 'routing-fundamentals', make: twoNetworks }, 'ospf-hello': { module: 'routing-protocols', make: ospf },
+  'root-change': { module: 'switching', make: rootChange }, 'lacp-talk': { module: 'switching', make: lacpTalk }, 'two-ways': { module: 'routing-fundamentals', make: twoWays }, 'trunk': { module: 'vlans-trunking', make: trunk }, 'leaking-trunk': { module: 'vlans-trunking', make: leakingTrunk }, 'two-networks': { module: 'routing-fundamentals', make: twoNetworks }, 'ospf-hello': { module: 'routing-protocols', make: ospf },
   'two-servers': { module: 'dhcp', make: twoServers }, 'dns-mix': { module: 'dns', make: dnsMix }, 'dns-long': { module: 'dns', make: dnsLong }, 'inside-outside': { module: 'nat-pat', make: insideOutside }, 'mail': { module: 'network-services', make: mail }, 'aaa': { module: 'network-services', make: aaa }, 'tickets': { module: 'network-services', make: tickets }, 'join': { module: 'wireless-networking', make: join }, 'walk': { module: 'wireless-networking', make: walk }, 'eap': { module: 'wireless-networking', make: eap }, 'wifi': { module: 'wireless-networking', make: wifi },
   'scan': { module: 'network-security', make: scan }, 'stuck-upload': { module: 'troubleshooting', make: stuckUpload }, 'two-days': { module: 'troubleshooting', make: twoDays }, 'four-tickets': { module: 'troubleshooting', make: fourTickets }, 'poll-and-log': { module: 'monitoring-analysis', make: pollLog }, 'three-transfers': { module: 'monitoring-analysis', make: threeTransfers }, 'probe-run': { module: 'monitoring-analysis', make: probeRun }, 'overlay': { module: 'advanced-networking', make: overlay },
 }

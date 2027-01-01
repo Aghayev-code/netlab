@@ -11,7 +11,7 @@ import { sliding } from '../shared/tcp.ts'
 
 const dir = join(import.meta.dirname, '../content'), en = loadCourse(dir), az = loadCourse(dir, 'az')
 /** Modules whose questions and wording have been revised to the standard of docs/TCP_IP_PILOT_QUALITY_REVIEW.md. Add a module here when it is revised. */
-const REVISED = ['subnetting', 'osi-model', 'network-devices', 'networking-fundamentals', 'advanced-networking', 'tcp-ip-model', 'routing-protocols', 'network-security', 'ipv6-addressing', 'ethernet-mac', 'ipv4-addressing', 'switching', 'routing-fundamentals', 'dns', 'network-services', 'wireless-networking', 'troubleshooting', 'monitoring-analysis']
+const REVISED = ['vlans-trunking', 'subnetting', 'osi-model', 'network-devices', 'networking-fundamentals', 'advanced-networking', 'tcp-ip-model', 'routing-protocols', 'network-security', 'ipv6-addressing', 'ethernet-mac', 'ipv4-addressing', 'switching', 'routing-fundamentals', 'dns', 'network-services', 'wireless-networking', 'troubleshooting', 'monitoring-analysis']
 type Single = Question & { type: 'single' }
 const size = (s: string) => s.replace(/[`*]/g, '').length
 const longest = (q: Question): boolean => q.type === 'single' && q.options.every((o) => o.correct || size(o.text) < size(q.options.find((x) => x.correct)!.text))

@@ -31,22 +31,22 @@ The number is purely a label. Priority or security do not depend on it. Use a pa
 A dentist’s practice has two switches: one for practice computers, one for the waiting-room Wi-Fi. When the Wi-Fi switch fails, a replacement seems necessary. In fact, eight ports are free on the first switch. Two VLANs, two minutes of configuration, and the practice needs one device less. Separation is just as strict as before.
 @check
 ? Two PCs are on the same switch, in VLAN 10 and VLAN 20, with addresses from the same subnet. Can they ping each other?
-+ No, there is no layer 2 connection between the VLANs
-- Yes, the subnet decides
-- Yes, since it is the same switch
-- Only with a broadcast
+- Yes, as they have the same subnet :: The subnet does not build a bridge between VLANs.
+- Yes, since it is the same switch :: It works like two separate switches.
++ No, the VLANs are separate on layer 2
+- Only if one of them sends a broadcast :: It stays in its own VLAN.
 = The ARP request never leaves VLAN 10.
 ? What is needed for communication between two VLANs?
-+ A router or layer 3 switch
-- A longer cable
-- A hub
-- The same VLAN name
++ A router or a layer 3 switch
+- A second cable between both of the PCs :: VLANs are not a question of cables.
+- A hub that connects the two VLANs :: It would undo the separation.
+- The same name for the two VLANs :: Names have no effect.
 = Two VLANs are two networks.
 ? What is VLAN 1?
-+ The default VLAN to which all ports belong at first
-- The fastest VLAN
-- The VLAN for routers
-- An encrypted VLAN
+- The VLAN with the highest priority :: The number has nothing to do with priority.
+- The VLAN reserved for routers :: Nothing of the kind is fixed.
+- The VLAN that is encrypted :: VLANs do not encrypt.
++ The default VLAN of all ports
 = For exactly this reason it should not be used for users.
 
 == grouping | Designing VLANs | 11
@@ -82,22 +82,22 @@ Give every VLAN a **name** and use the same number for the same purpose everywhe
 In a flat network, the smart coffee machine and the payroll server are neighbours. The machine’s manufacturer stopped providing updates two years ago. After an intrusion through it, attackers were able to reach the server without crossing any boundary. With an IOT VLAN they would have seen a coffee machine, a control server and nothing else.
 @check
 ? Which grouping is most useful for access rules?
-+ By function and need for protection
-- By the colour of the cable
-- By floor alone
-- Alphabetically by user name
+- By the colour of the cable :: It says nothing about rights.
++ By function and protection
+- By the floor of the building :: Phones, PCs and cameras would be mixed.
+- By the names of the users :: The name gives no right.
 = Devices with the same rules belong together.
 ? Why use the same VLAN number for phones in every building, but different subnets?
-+ Uniform rules, yet small broadcast domains
-- Because switches do not permit otherwise
-- To save IP addresses
-- So that phones can broadcast to all buildings
+- Switches only permit one number per device type :: They know no device types.
+- So that phones reach all buildings by broadcast :: The router between them stops broadcasts.
+- So that fewer IP addresses are needed altogether :: The number of addresses stays the same.
++ Uniform rules, small broadcast domains
 = A router lies between the buildings.
 ? Two VLANs have identical rules and are both small. What follows?
+- One of them has to become VLAN 1 :: Nobody should use VLAN 1.
+- They need switches of their own :: VLANs exist to avoid that.
 + They could be merged
-- One of them must become VLAN 1
-- They need separate switches
-- Both must be deleted
+- Both of them must be deleted :: The devices still need a network.
 = Separation without different rules brings only effort.
 
 == challenge | Challenge: from floor plan to VLAN concept | 10
@@ -118,22 +118,22 @@ A small clinic (two floors, one switch per floor, one router/firewall) has:
 + SURVEILLANCE: Cameras; Recorder
 = Same partners and same protection.
 ? Do the two floors need different VLANs for staff?
-+ No, with 22 devices one VLAN across both switches is fine
-- Yes, one VLAN per floor is mandatory
-- Yes, since a VLAN cannot span two switches
-- No VLAN at all for staff
++ No, for 22 devices one is enough
+- Yes, every floor must have its own VLAN :: There is no such rule.
+- Yes, a VLAN cannot span two switches :: A trunk carries it across.
+- No, staff do not need any VLAN at all :: Then they would be mixed with others.
 = The group is small and has the same rules.
 ? Which rule applies between MEDICAL and SERVERS?
-+ Only the connection to the image server is permitted
-- Everything is permitted
-- MEDICAL gets Internet access
-- Servers and devices belong in the same VLAN :: Then there would be no checkpoint between them.
+- Everything in both directions is permitted :: Then the boundary would be useless.
+- Both of them belong in the same VLAN :: Then there would be no checkpoint between them.
+- MEDICAL additionally gets Internet access :: The devices talk only to the image server.
++ Only the image server is permitted
 = Precisely what is needed, no more.
 ? How many VLANs must an access point carry that offers both Wi-Fi networks and is managed itself?
+- 1 :: Then patients would be in the staff network.
+- 2 :: Its own management is missing.
 + 3
-- 1
-- 2
-- 0
+- 4 :: This is the number of access points.
 = Staff, guests and management.
 
 %% access-ports | Access Ports and Membership | One port, one network.
@@ -179,36 +179,36 @@ Switch them off and assign them to a parking VLAN that goes nowhere. Then even a
 A department moves to the neighbouring offices. On Monday, twelve PCs have addresses from the guest network and reach no server. DHCP works perfectly, for guests. The new sockets had been used for a trade fair and belong to VLAN 50. `show vlan brief` shows it at a glance, and twelve ports are changed with one command (`interface range`).
 @check
 ? How does a switch know to which VLAN a frame from a PC belongs?
-+ By the port through which it enters
-- By the IP address
-- By the tag set by the PC
-- By the MAC address of the router
+- By the IP address in the packet :: A switch does not need it here.
++ By the port it enters through
+- By the tag that the PC has set :: PCs normally send untagged frames.
+- By the MAC address of the router :: It is the same for many.
 = On access ports, frames arrive untagged.
 ? A PC works at the desk but not in the meeting room. What do you check first?
-+ The VLAN of the meeting room socket
-- The PC’s operating system
-- The Internet connection
-- The router’s firmware
++ The VLAN of the socket there
+- The operating system of the PC :: It worked a minute ago.
+- The speed of the Internet line :: Others in the house work normally.
+- The firmware of the router :: It is the same for both rooms.
 = The socket determines the network.
 ? fa0/8 does not appear in show vlan brief. What is probable?
+- It is defective :: Even a defective port would be listed.
+- It has been deleted :: Ports cannot be deleted.
+- It is in VLAN 0 :: This number is reserved.
 + It is a trunk
-- It is defective
-- It has been deleted
-- It is in VLAN 0
 = The list only contains access ports.
 @practice Read the membership | terminal net=trunk dev=SW1
 Use `show vlan brief` and `show interfaces trunk`.
 ? Which port is in VLAN 20?
+- fa0/1 :: This one is in VLAN 10.
+- fa0/8 :: This is the trunk.
 + fa0/2
-- fa0/1
-- fa0/8
-- fa0/3
+- fa0/3 :: Nobody is connected there.
 = The guest is connected there.
 ? Which port is the trunk?
 + fa0/8
-- fa0/1
-- fa0/2
-- fa0/7
+- fa0/1 :: A PC is connected there.
+- fa0/2 :: The guest is connected there.
+- fa0/7 :: It is an access port without a cable.
 = It connects SW1 and SW2.
 
 == voice-and-dynamic | Voice VLANs and dynamic assignment | 12
@@ -251,22 +251,22 @@ If the RADIUS server fails, nobody can log in. Plan two servers and define what 
 New phones from another manufacturer receive addresses from the staff network and do not find the telephone system. The switch announces the voice VLAN only via CDP, and the new phones understand only LLDP-MED. After `lldp run` on the switches, they enter VLAN 20 at the next start.
 @check
 ? On a port with access VLAN 10 and voice VLAN 20: which frames are tagged?
+- Those of the PC, with 10 :: The PC sends ordinary frames.
 + Those of the phone, with 20
-- Those of the PC, with 10
-- All
-- None
+- The frames of both devices :: Then the PC would have to know its VLAN.
+- None, it is an access port :: The voice VLAN is the exception.
 = The PC knows nothing about VLANs.
 ? How does the phone learn which VLAN it should use?
-+ By LLDP-MED or CDP from the switch
-- By ARP
-- By the PC
-- By Spanning Tree
+- By an ARP question to the gateway :: ARP asks for MAC addresses.
+- By the PC connected behind it :: The PC knows nothing about VLANs.
+- By a message of Spanning Tree :: It is about loops.
++ By LLDP-MED or CDP
 = The announcement comes at start-up.
 ? What is the advantage of dynamic assignment?
-+ Rights follow the user, and every socket has the same configuration
-- It needs no server
-- It replaces IP addresses
-- It speeds up the cable
++ The rights follow the user
+- It works without any server :: The RADIUS server makes the decision.
+- It replaces the IP addresses :: They are still needed.
+- It makes the cable faster :: Speed is not affected.
 = The RADIUS server decides at each login.
 
 == challenge | Challenge: move a department | 10
@@ -281,22 +281,22 @@ The finance department (14 desks, PC behind phone at each) is to move from VLAN 
 + Move the printers and adjust their addresses
 = First the road, then the traffic.
 ? Which command changes the PCs without touching the phones?
+- switchport voice vlan 30 :: This moves the phones.
+- shutdown :: It switches off both.
 + switchport access vlan 30
-- switchport voice vlan 30
-- shutdown
-- no switchport voice vlan 20
+- no switchport voice vlan 20 :: It takes the VLAN from the phones.
 = The voice VLAN stays at 20.
 ? After the change, PCs keep their old address 10.4.10.x for a while. Why?
-+ The link did not go down, so they have not asked DHCP again
-- VLAN 30 has no DHCP
-- The phones block DHCP
-- The switch has not saved the change
+- VLAN 30 does not have a DHCP pool :: It was set up before.
++ The link never went down
+- The phones hold back the DHCP replies :: They pass the PC’s frames on.
+- The switch has not saved the change :: It is effective at once, even unsaved.
 = The PC is connected to the phone and does not notice the change; renew the lease or disconnect the PC briefly.
 ? How do you avoid having to change printer addresses at the next move?
-+ Reservations in DHCP and names instead of addresses
-- Longer cables
-- The same address in both VLANs
-- Put the printers into VLAN 1
+- By using longer cables to the old switch :: This does not solve it for the next time.
+- By using the same address in both VLANs :: Each VLAN has its own subnet.
+- By placing all the printers in VLAN 1 :: Every unset port belongs there.
++ By DHCP reservations and names
 = Then the address is only changed on the server.
 
 %% dot1q | 802.1Q Tagging | Four bytes that carry the difference.
@@ -325,6 +325,8 @@ Dst MAC | Src MAC | 8100 A00A | 0800 | IP packet … | FCS
 Reading the second half: `A00A` = 1010 0000 0000 1010. The first three bits 101 = priority 5, then DEI 0, then 12 bits `0x00A` = VLAN 10. The last three hexadecimal digits are always the VLAN ID: `0x064` = 100.
 ### In and out
 The tag exists only *on the way*. SW1 inserts it when sending on the trunk; SW2 reads it, removes it and delivers an ordinary frame at the access port. As the frame changes, the switch recalculates the checksum.
+::tagjourney fault=none | Step through the journey across three switches first without a fault, then with each of the four faults.
+
 ### Twelve bits
 2¹² = 4096 values, 4094 of them usable. For a company this is plenty, for a provider with 50,000 customers it is not. **Q-in-Q** nests two tags, and **VXLAN** uses 24 bits.
 ### Four bytes more
@@ -333,10 +335,10 @@ A full frame grows from 1518 to 1522 bytes. Every switch that supports VLANs acc
 An administrator wants to know whether the phones really mark their voice. In the capture on the trunk: `81 00 A0 14`. 0xA = 1010 → priority 5; 0x014 = VLAN 20. For the PC’s frames: `81 00 00 0A` → priority 0, VLAN 10. The marking is right, so the fault must be in the queue configuration.
 @check
 ? At which position is the 802.1Q tag inserted?
-+ Between source MAC address and EtherType
-- Before the destination MAC address
-- After the IP header
-- In the FCS
++ After the source MAC address
+- Before the destination MAC address :: The frame still begins with it.
+- After the IP header of the packet :: The tag belongs to layer 2.
+- In the checksum at the end :: The checksum is recalculated.
 = The TPID stands where the EtherType is expected.
 ?input The tag is 81 00 60 1E. Which VLAN?
 + 30
@@ -345,10 +347,10 @@ An administrator wants to know whether the phones really mark their voice. In th
 + 3
 = 6 = 0110 → the first three bits 011 = 3.
 ? Why can 802.1Q only distinguish 4094 VLANs?
-+ The field has 12 bits, and two values are reserved
-- Switches only have 4094 ports
-- The standard limits it for security
-- MAC addresses are too short
+- Switches have at most 4094 ports :: Ports and VLANs are independent.
+- The standard limits it for security :: It is a question of space.
++ 12 bits, two values reserved
+- A MAC address is too short for more :: It has nothing to do with the tag.
 = 2¹² = 4096 minus 0 and 4095.
 
 == native-vlan | The native VLAN | 11
@@ -385,22 +387,22 @@ This also closes a gap that attackers use: *double tagging*, a topic in the subm
 After replacement of a distribution switch, users work normally, but three access switches can no longer be managed. Their management address is in VLAN 1. The new switch has native VLAN 99 according to the new standard, the old ones have 1. The management frames land in VLAN 99. After adjusting the old switches, everything is reachable, and management moves to VLAN 98, which is always tagged.
 @check
 ? What does a switch do with an untagged frame on a trunk?
+- It always discards the frame :: Only if it has been set that way.
 + It assigns it to the native VLAN
-- It always discards it
-- It assigns it to all VLANs
-- It returns it
+- It sends the frame to all VLANs :: This would end every separation.
+- It sends the frame back :: A switch never returns a frame.
 = By default this is VLAN 1.
 ? SW1 has native 1, SW2 native 99. Who notices it?
+- All the devices in all the VLANs :: Tagged VLANs run normally.
+- Only the devices in VLAN 10 :: VLAN 10 is tagged at both ends.
+- Nobody, because it has no effect :: Two VLANs are mixed.
 + Devices in VLAN 1 and VLAN 99
-- All devices in all VLANs
-- Only devices in VLAN 10
-- Nobody, ever
 = Tagged VLANs are not affected.
 ? Which setting for the native VLAN is recommended?
-+ An unused VLAN, the same at both ends
-- VLAN 1 with all users
-- Different ones at both ends
-- The voice VLAN
++ An unused one, the same at both ends
+- VLAN 1, in which all users are working :: It opens the door to double tagging.
+- A different one at each of the two ends :: This mixes two VLANs.
+- The voice VLAN, because it has priority :: Without a tag, the priority is lost, too.
 = No useful traffic should run untagged.
 
 == challenge | Challenge: ten frames on a trunk | 10
@@ -424,31 +426,31 @@ A capture on the trunk between SW1 and SW2 (native VLAN 999 on both). Shown are 
 + 40
 = 0x28 = 40.
 ? Which frame contradicts the address plan?
+- 2 :: 0x14 = 20 and the address 10.7.20.55.
+- 7 :: 0x28 = 40 and the address 10.7.40.9.
 + 8
-- 2
-- 7
-- 10
+- 10 :: 0x63 = 99 and the address 10.7.99.2.
 = VLAN 30 (0x1E), but the address belongs to VLAN 50: wrong port or wrong static address.
 ? What is special about frame 5?
-+ It is untagged and therefore belongs to VLAN 999
-- It belongs to VLAN 10
-- It is an ARP frame
-- It is damaged
+- It belongs to VLAN 10 by its tag :: It does not have one.
+- It is an ARP frame without a tag :: 08 06 would stand there.
+- It has been damaged on the way :: Nothing suggests this.
++ Untagged, so it is in VLAN 999
 = 08 00 follows directly; the switch assigns it to the native VLAN, although the address belongs to VLAN 10.
 ? Which frames are probably voice?
+- 1 and 3 :: Priority 0 and VLAN 10.
 + 2 and 6
-- 1 and 3
-- 4 and 8
-- 9 and 10
+- 4 and 8 :: Priority 0 and VLAN 30.
+- 9 and 10 :: IPv6, and priority 7 for network control.
 = Priority 5 and VLAN 20.
 ?input Which priority does frame 10 have?
 + 7
 = E = 1110 → 111 = 7, network control.
 ? What does frame 3 carry?
 + ARP
-- IPv4
-- IPv6
-- A voice packet
+- IPv4 :: This would be 08 00.
+- IPv6 :: This would be 86 DD.
+- Voice :: It runs in IPv4 and has priority 5 here.
 = EtherType 08 06.
 
 %% trunks | Trunk Links | Many VLANs, one cable.
@@ -486,28 +488,44 @@ switchport trunk allowed vlan add 40    ← adds 40
 Without `add`, all other VLANs are gone instantly. If you are managing the switch over precisely this trunk, you have locked yourself out as well. This single word has caused more network failures than many a hardware defect. Remember the emergency brake `reload in 10`.
 ### Automatic trunks
 With **DTP**, some switch ports decide themselves whether to become a trunk: *dynamic auto* and *dynamic desirable*. If an attacker’s laptop sends suitable messages, the wall socket becomes a trunk and they see **all** VLANs. That is why access ports are explicitly set to `access` and trunks to `trunk`, with `nonegotiate` on both. Other manufacturers do not have this protocol at all, and nobody misses it.
+### Which side decides what?
+A cable has two ends, and each end has its own setting. Which link results is decided by **both together**:
+
+| One end | Other end | Result |
+|---|---|---|
+| access | access | Access link |
+| trunk | trunk | Trunk |
+| dynamic auto | dynamic auto | Access link: both wait for the other |
+| dynamic auto | trunk or dynamic desirable | Trunk |
+| trunk with `nonegotiate` | any dynamic mode | **Unequal**: one sends tags, the other expects none |
+| trunk | access | **Unequal**, whatever else is set |
+
+The third line surprises most people: two new switches, both on *auto*, are connected, and only VLAN 1 gets across. Nobody has made a mistake, and nobody has asked for a trunk. The dynamic modes are a speciality of Cisco. On other devices, you only have the first two lines and the last one.
+
+::portmodes a=auto b=auto | Find all the pairs that end up unequal. Then find the only setting that does not depend on the neighbour.
+
 ### Both ends
 A trunk works only as far as both sides agree: mode, native VLAN, allowed list. When checking, always place both outputs side by side. If one end is access and the other trunk, only one VLAN gets through by chance.
 @example Friday, 16:55
 A technician wants to permit a new VLAN 40 on the uplink of building C and leaves out `add`. The trunk now carries only VLAN 40. 200 employees lose their connection, and so does the technician. Building C is 3 km away. If they had previously entered `reload in 5`, the weekend would have started on time.
 @check
 ? What does “switchport trunk allowed vlan 40” do on a trunk that carries 10, 20 and 30?
+- It then carries 10, 20, 30 and 40 :: For this, `add` would be needed.
+- An error message appears at once :: The command is valid.
 + It then carries only VLAN 40
-- It then carries 10, 20, 30 and 40
-- An error message appears
-- VLAN 40 becomes the native VLAN
+- VLAN 40 becomes the native VLAN :: That is another command.
 = The word add is missing.
 ? Why should access ports not negotiate automatically?
-+ A device could turn the port into a trunk and reach all VLANs
-- Negotiation takes 50 seconds
-- Then the PC would get no power
-- Because it would switch off STP
+- Each negotiation takes 50 seconds :: This was the old Spanning Tree.
+- The PC would no longer get any power :: PCs have a power supply of their own.
+- It would switch off Spanning Tree :: The two are independent.
++ A device could turn them into a trunk
 = This is called switch spoofing.
 ? Which settings must agree at both ends of a trunk?
-+ Mode, native VLAN and allowed VLANs
-- The names of the switches
-- The IP addresses
-- The number of ports
++ Mode, native VLAN, allowed VLANs
+- The names of the two switches :: Each should have its own.
+- The IP addresses of the switches :: They must be different.
+- The number of ports on each side :: It has no influence.
 = Every difference affects certain VLANs only, which makes the fault hard to see.
 
 == pruning | Pruning: only where needed | 10
@@ -534,6 +552,8 @@ Chain: CORE – SW-B – SW-C. SW-C has ports in VLAN 30, SW-B does not.
 - Trunk CORE – SW-B: VLAN 30 **also required**, as SW-B passes it on.
 
 The question is not “does the neighbour have this VLAN?” but “is there anyone needing it *in this direction*?” Forgotten transit switches are the most frequent mistake in pruning.
+::trunkmatrix | One VLAN is missing in the middle. Correct the trunks by hand first, then compare with the solution. Then place VLAN 20 on SW-C.
+
 ### By hand or automatically
 Automatic methods (VTP pruning, MVRP) adjust the list themselves. In practice, fixed lists from a template are more common: they are documented and predictable. The disadvantage is maintenance. Whoever adds a VLAN must touch all trunks on the way, and that is what automation is for.
 
@@ -542,23 +562,23 @@ A sensible compromise: identical list for all access switches of a building with
 In building D someone produces a loop in VLAN 70 (exhibition area). Because all trunks permit all VLANs, all 30 switches are busy with the storm, including those without a single port in VLAN 70. Building E, whose trunk was limited to 10, 20 and 99, does not notice anything.
 @check
 ? CORE – SW-B – SW-C. Only SW-C has ports in VLAN 30. Where must VLAN 30 be permitted?
+- Only on SW-B – SW-C :: Then it ends at SW-B.
 + On both trunks
-- Only on SW-B – SW-C
-- Only on CORE – SW-B
-- Nowhere, SW-C is the end
+- Only on CORE – SW-B :: The last part is missing.
+- On none, SW-C is the end :: It still has to get there.
 = SW-B is a transit switch.
 ? What is the main benefit of pruning besides bandwidth?
-+ Faults in one VLAN stay away from switches that do not need it
-- More MAC addresses per switch
-- Longer cables are possible
-- PCs start faster
+- Each switch can store more MAC addresses :: The table does not grow.
+- Longer cables between switches are possible :: The length depends on the medium.
+- The PCs in all of the VLANs start faster :: Starting does not depend on it.
++ Faults reach fewer switches
 = The blast radius becomes smaller.
 ? What does a switch do with a broadcast from a VLAN in which it has no port?
-+ It discards it, but the bandwidth of the trunk has already been used
-- It passes it on to all ports
-- It converts it into unicast
-- It reports an error
-= Superfluous traffic to the very end.
++ Discards it, but too late
+- Passes it on to all its ports :: Only to ports in this VLAN.
+- Turns it into a unicast :: A switch does not change addresses.
+- Reports an error to the sender :: There is no such message.
+= The trunk has already carried it. The bandwidth is used, and nobody has benefited.
 
 == challenge | Challenge: three of five VLANs | 20
 @lab trunk-five
@@ -603,23 +623,23 @@ As soon as the sub-interfaces exist, the router forwards between **all** of them
 A small office sets up a router on a stick for STAFF and GUESTS: “Internet for both, separation by VLAN.” A visitor starts a network scan and finds the accounts server. The router did exactly what a router does. Missing was the rule: `deny ip 10.0.20.0 0.0.0.255 10.0.10.0 0.0.0.255`. The VLANs were right, the policy was missing.
 @check
 ? What determines which VLAN a sub-interface serves?
-+ The command encapsulation dot1q with the VLAN number
-- The number after the dot alone
-- The MAC address
-- The IP address
+- The number after the dot in its name :: It is only a name.
+- The MAC address of the interface :: It is the same for all sub-interfaces.
++ The command encapsulation dot1q
+- The IP address of the interface :: It has to match, but does not decide.
 = The name is freely selectable; the tag decides.
 ? The switch port to the router is an access port in VLAN 10. What works?
-+ At most VLAN 10, and tagged sub-interfaces receive nothing
-- All VLANs
-- Only VLAN 20
-- Everything except DHCP
-= A trunk is required, because access ports send no tags.
++ At most VLAN 10
+- All VLANs of the switch :: Only a trunk carries several.
+- Only VLAN 20 :: The port is not in it.
+- Everything except DHCP :: DHCP is not the problem.
+= An access port sends without a tag. Tagged sub-interfaces therefore receive nothing.
 ? Three sub-interfaces have been set up. What additional routes do the VLANs need among each other?
-+ None, the networks are directly connected
-- Three static routes
-- A default route per VLAN
-- OSPF
-= The router knows its own networks.
+- Three static routes :: The router is connected to all three.
+- A default route for each VLAN :: It leads outside.
+- A routing protocol like OSPF :: It is for other routers.
++ None at all
+= The networks are directly connected. The router enters these routes by itself.
 
 == walk-and-bottleneck | A packet between VLANs, and the bottleneck | 12
 @goals
@@ -658,16 +678,16 @@ Measure: how much traffic really goes between VLANs? In small offices, 95 % goes
 An architect’s office introduces VLANs: workplaces in 10, file server in 30. Opening drawings takes three times as long. Previously PC and server were neighbours on the switch, now everything passes the small router at 280 Mbit/s. A layer 3 switch replaces the router internally. It forwards between the VLANs at full port speed, and the router only handles the Internet.
 @check
 ? Where does the VLAN tag change from 10 to 20?
+- In the switch on the way to the router :: It sets the tag 10 there.
 + In the router
-- In the switch when sending to the router
-- In STAFF1
-- In the cable
+- In the network adapter of STAFF1 :: It sends without a tag.
+- In the cable between the two :: A cable changes nothing.
 = It receives in one VLAN and sends in the other.
 ? Which addresses stay unchanged from STAFF1 to GUEST1?
 + The IP addresses
-- The MAC addresses
-- The TTL
-- The tags
+- The MAC addresses :: The router writes new ones.
+- Both of these kinds :: Only one of them survives the router.
+- Neither of them :: One kind leads to the destination.
 = Everything else is renewed per section.
 ?input Ten PCs copy simultaneously into another VLAN over a router on a stick with 1 Gbit/s. How many Mbit/s remain for each at most?
 + 100
@@ -675,16 +695,16 @@ An architect’s office introduces VLANs: workplaces in 10, file server in 30. O
 @practice Watch the tag | flow net=stick from=STAFF1 to=GUEST1
 Step through the ping.
 ? How many times does a ping request cross the link between SW1 and R1?
+- Once :: It also has to come back to the switch.
+- Not at all :: The VLANs are only connected in R1.
 + Twice
-- Once
-- Not at all
-- Four times
+- Four times :: This is request and reply together.
 = Once in VLAN 10, once in VLAN 20.
 ? Which TTL does GUEST1 see if STAFF1 starts with 128?
+- 128 :: There is a router in between.
+- 126 :: This would be two routers.
+- 64 :: This is another starting value.
 + 127
-- 128
-- 126
-- 64
 = Exactly one router lies between them.
 
 == challenge | Challenge: three VLANs routed, a fourth isolated | 24
@@ -743,22 +763,22 @@ A routed port needs no Spanning Tree and reports a failure to the routing immedi
 A training room with a VLAN of its own is not used during the holidays. Monitoring reports “gateway 10.0.70.1 unreachable”, and a colleague searches for an hour. All PCs are switched off, no trunk carries VLAN 70: the SVI is down as intended. When the first PC is switched on, it comes up again. The alarm is now linked to whether the room is booked.
 @check
 ? An SVI has an address and is not switched off, but shows “down”. Most likely cause?
-+ No active port carries this VLAN
-- The IP address is private
-- The SVI needs a cable
-- Its VLAN number is even
+- Its IP address is a private one :: This is usual.
++ No active port has this VLAN
+- A cable is missing in the SVI :: An SVI is a logical interface.
+- Its VLAN number is an even one :: The number plays no role.
 = At least one active port in the VLAN is required.
 ? Which command do you need so that a layer 3 switch forwards between its SVIs?
 + ip routing
-- no switchport
-- spanning-tree portfast
+- no switchport :: It turns a port into a layer 3 interface.
+- spanning-tree portfast :: It lets a port start faster.
 - ip default-gateway :: This is for switches that do not route.
 = Otherwise it behaves like a layer 2 switch with several addresses.
 ? You connect a layer 3 switch directly to a router. What do you choose?
+- An access port in VLAN 1 :: Nothing productive belongs in VLAN 1.
+- A trunk with all the VLANs :: The router does not need them.
+- A mirror port for the router :: It only copies traffic.
 + A routed port
-- An access port in VLAN 1
-- A trunk with all VLANs
-- A mirror port
 = Two devices, one link, no VLAN required.
 
 == migrating-gateways | Moving gateways | 11
@@ -798,22 +818,22 @@ Going VLAN by VLAN, starting with the least important, turns a risk into a routi
 On Saturday the gateways are moved, all tests are green. On Monday at 8 a.m. nobody gets an IP address. On Saturday the PCs still had valid leases. The DHCP relay on the new SVIs is missing. The lesson for the checklist: always test DHCP with a *new* lease (`ipconfig /release` and `/renew`), not only with ping.
 @check
 ? Why do the PCs not have to be reconfigured?
-+ The new switch takes over the same gateway address
-- They ask DNS for the gateway
-- They use broadcast
-- The switch changes them automatically
+- They ask DNS for their gateway every time :: The address is set in the PC.
+- They send everything by broadcast anyway :: They send to the MAC address of the gateway.
++ The gateway address stays the same
+- The switch enters the new values in them :: It cannot do that.
 = Only the MAC address behind it changes.
 ? What must not happen during the cutover?
-+ Both gateways active with the same address
-- Both devices switched on
-- A test ping
-- The use of a maintenance window
++ Both gateways active at once
+- Both devices switched on at once :: Only the interfaces matter.
+- A test ping to the new gateway :: It is even necessary.
+- A DHCP request from one PC :: It is a useful test.
 = That would be an address conflict.
 ? Everything works after the move, but new PCs get no address. What is missing?
+- The default route to the router :: Then the Internet would be missing.
+- The trunk to the access switches :: Then nothing would work.
+- A new entry in the DNS server :: Names are not involved in this.
 + The DHCP relay on the new SVI
-- The default route
-- The trunk
-- A new DNS server
 = Previously this setting was on the router.
 
 == challenge | Challenge: ten minutes for the cutover | 11
@@ -835,23 +855,190 @@ Router now:   g0/0.10 10.0.10.1/24   helper 10.0.30.5   acl GUEST-IN on g0/0.20
 + 10.255.0.1
 = The router in the transit network.
 ? Which route does the router need for VLAN 20 afterwards?
+- 10.0.20.0/24 via 10.0.20.1 :: This address lies in the network that is being looked for.
 + 10.0.20.0/24 via 10.255.0.2
-- 10.0.20.0/24 via 10.0.20.1
-- None, it is directly connected :: No longer, after the sub-interface is switched off.
-- 0.0.0.0/0 via 10.255.0.2
+- None, as it is directly connected :: No longer, after the sub-interface is switched off.
+- 0.0.0.0/0 via 10.255.0.2 :: The Internet lies in the other direction.
 = The way back leads through the new switch.
 ? The rule GUEST-IN was forgotten. How does this show itself?
-+ Everything works, and guests additionally reach the internal networks
-- Guests have no Internet
-- VLAN 20 is down
-- The router reports an error
+- The guests no longer have any Internet :: Without the rule more is permitted, not less.
+- VLAN 20 goes down after the cutover :: Rules do not switch off any VLAN.
+- The router reports a missing rule :: Nobody compares old and new.
++ Guests reach internal networks
 = Missing rules do not cause complaints; test them deliberately.
 ? Minute 8: VLAN 10 and 30 work, 20 does not. What do you do?
-+ Switch VLAN 20 back to the router, analyse calmly later
-- Continue for another hour
-- Undo everything
-- Restart all devices
++ Move only VLAN 20 back
+- Continue searching for another hour :: The window ends in two minutes.
+- Undo everything, including 10 and 30 :: These two are working.
+- Restart all the devices once :: It costs the remaining time.
 = The migration goes VLAN by VLAN, and so does the rollback.
+
+%% vlan-design | VLAN Design | Numbers, names and limits that last.
+== numbers-and-names | A scheme for numbers and names | 11
+@goals
+- Choose VLAN numbers that explain themselves
+- Give names that are still right in five years
+- Leave gaps where growth is expected
+@terms
+- Numbering scheme: the rule by which a VLAN gets its number
+- VLAN sheet: one table with number, name, subnet, gateway, owner and purpose
+@theory
+### A number that tells you something
+The switch does not care whether a VLAN is called 10 or 3871. People do. A good number leads to the subnet, and the subnet to the number:
+
+| VLAN | Subnet in building 1 | Subnet in building 2 |
+|---|---|---|
+| 10 STAFF | 10.1.10.0/24 | 10.2.10.0/24 |
+| 20 PHONES | 10.1.20.0/24 | 10.2.20.0/24 |
+| 30 SERVERS | 10.1.30.0/24 | – |
+
+Somebody reports the address 10.2.20.55, and you know without looking it up: building 2, phones, VLAN 20. The scheme has a limit: an octet ends at 255. For higher VLAN numbers you need another rule, for example 10.site.(number − 1000).0. Write the rule down, otherwise everybody guesses it.
+### Steps of ten
+Number in steps of ten: 10, 20, 30. When a second staff network becomes necessary, 11 lies next to 10. If you had numbered 1, 2, 3, it would become 47, and the order would be gone.
+
+Do not use these numbers: **1** (default on every switch) and **1002 to 1005** (reserved). Reserve one number for “unused native VLAN”, for example 999, and one for free ports, for example 998.
+### Names that survive a move
+| Poor name | Why? | Better |
+|---|---|---|
+| VLAN0030 | says nothing | SERVERS |
+| MILLER | the person leaves | FINANCE |
+| FLOOR3 | the department moves | STAFF |
+| NEW | for how long? | PHONES |
+
+Short, capital letters, no spaces, **the same spelling on every switch**. On the wire only the number counts. Two switches with VLAN 30 as SERVERS and as GUESTS connect both without hesitation: nobody compares names.
+@example Two times number 30
+Two companies merge and connect their switches by a trunk. In one of them, VLAN 30 is SERVERS, in the other GUESTS. On the same evening, visitors’ phones receive addresses from the server network. Nothing is defective. The trunk has done what a trunk does: it carried number 30 to number 30. Since then, the first step of every merger has been to place both VLAN sheets side by side.
+@check
+? A device reports 10.3.40.17. The scheme is 10.building.VLAN.0/24. Where do you look?
+- Building 40, VLAN 3 :: The building comes first.
++ Building 3, VLAN 40
+- Building 3, VLAN 17 :: 17 is the host.
+- Building 10, VLAN 3 :: 10 is the same everywhere.
+= Second octet building, third octet VLAN.
+? VLAN 30 is called SERVERS on SW1 and GUESTS on SW2. What does the trunk do?
+- It blocks VLAN 30 and reports an error :: Names are not transmitted in the tag.
+- It translates the one name into the other :: It knows only numbers.
+- It sends the frames to VLAN 1 :: Tagged frames keep their number.
++ It connects both of them
+= The tag contains twelve bits for the number, and nothing for the name.
+? Why are VLANs numbered in steps of ten?
++ To leave room for related networks
+- Since switches only accept multiples of ten :: Any number from 1 to 4094 works.
+- So that the priority of the VLAN rises :: The number has nothing to do with priority.
+- To make the broadcast domain smaller :: The number has no influence on it.
+= 11 and 12 can later stand next to 10.
+@practice Repair a VLAN sheet | planmap plan=hierarchy nets=9
+Compare the two ways of giving numbers. Then judge the sheet: `10 STAFF 10.1.10.0/24`, `20 PHONES 10.1.20.0/24`, `25 STAFF2 10.1.77.0/24`, `1 PRINTERS 10.1.1.0/24`.
+? Which two lines break the scheme?
+- 10 and 20 :: Number and subnet belong together there.
+- 20 and 25 :: 20 is right.
++ 25 and 1
+- 10 and 1 :: 10 is right.
+= 25 does not match .77, and VLAN 1 should not have any users.
+?input Which number would suit STAFF2 best, next to STAFF?
++ 11
+= Next to 10, with 10.1.11.0/24.
+
+== reach-and-matrix | How far a VLAN reaches, and who may talk to whom | 12
+@goals
+- Decide whether a VLAN stays in one building or spans several
+- Write down permitted conversations as a matrix
+- Derive trunks and rules from the same table
+@terms
+- Local VLAN: exists only on the switches of one building or floor
+- End-to-end VLAN: spans the whole site
+- Communication matrix: a table of who may start a conversation with whom
+@theory
+### Local or everywhere?
+| | Local VLAN | End-to-end VLAN |
+|---|---|---|
+| A loop or storm affects | one building | the whole site |
+| Between buildings | routing | trunk |
+| A device moves | new address by DHCP | keeps its address |
+| Spanning Tree | small, in each building | one large tree |
+
+Today, **local** is the normal case: VLAN 10 exists in every building, but each time it is a *different* network with its own subnet. Phones and laptops do not mind a new address. End-to-end is right only if something really needs the same layer 2 network, for example an old machine control system that finds its partners by broadcast.
+### The matrix before the configuration
+Before you enter a single command, fill in one table with the people who use the network. Rows start a conversation, columns answer:
+
+| From ↓ to → | STAFF | PHONES | SERVERS | GUESTS | Internet |
+|---|---|---|---|---|---|
+| STAFF | – | no | files, mail | no | yes |
+| PHONES | no | – | telephone system | no | no |
+| SERVERS | no | no | – | no | updates |
+| GUESTS | no | no | no | – | yes |
+
+An empty field is an open question and not a “yes”. Two VLANs with identical rows *and* columns can usually be merged.
+### One table, three results
+From the matrix and the VLAN sheet follow almost mechanically:
+
+1. **Trunks**: every VLAN that has ports behind a trunk goes into its allowed list.
+2. **Rules** at the gateway: each field with content becomes one permission, everything else is prohibited.
+3. **Tests**: each field is a test, including the “no”. 25 fields, 25 tests, ready before the work begins.
+@example The camera that reached everywhere
+A school plans VLANs for teachers, pupils and administration. While filling in the matrix, the caretaker asks: “And the cameras?” Nobody had thought of them; they are connected to sockets of the administration. A row CAMERAS is added, with one single entry: the recorder. The question took two minutes. After the work was finished, it would have cost a weekend.
+@check
+? VLAN 10 exists in both buildings as a local VLAN. Is it one network?
++ No, two subnets with a router in between
+- Yes, as the number is the same in both buildings :: The number only counts where a trunk carries it.
+- Yes, provided that the two names are identical as well :: Names have no effect at all.
+- No, since a number may only be used once per company :: That is not a rule.
+= Without a trunk between them, they have nothing to do with each other.
+? A field in the matrix is empty. What do you do?
+- Permit it, so that nobody complains :: Nobody will ever notice this opening.
+- Prohibit it and mention it to nobody :: Then the first day will be full of calls.
++ Ask those who use the network
+- Create a further VLAN for this case :: It does not answer the question.
+= Empty means: nobody has thought about it yet.
+? What is the strongest argument against a VLAN across all buildings?
+- Its tag is longer than that of a local VLAN :: Every tag has four bytes.
+- DHCP does not work in such a VLAN :: It works as in any other.
+- The devices in it cannot use the Internet :: They can, through their gateway.
++ One loop reaches all of them
+= A large layer 2 network is a large common failure.
+
+== challenge | Challenge: the VLAN sheet of a library | 11
+@text
+A library has two buildings, connected by fibre. In each: staff PCs, public PCs, phones. Only in building 1: three servers and the lending machines, which talk to one of the servers. The draft:
+
+```
+VLAN  NAME        BUILDING 1      BUILDING 2
+1     STAFF       10.1.1.0/24     10.2.1.0/24
+20    PUBLIC      10.1.20.0/24    10.2.20.0/24
+21    PUBLIC-NEW  10.1.21.0/24    10.2.21.0/24
+30    PHONES      10.1.30.0/24    10.2.30.0/24
+40    SERVERS     10.1.40.0/24    -
+50    ANNA        10.1.50.0/24    -      (lending machines)
+```
+Buildings are connected by routing. PUBLIC and PUBLIC-NEW have identical rules; the new PCs arrived last year.
+@quiz
+? Which line must be changed first?
+- 20, because public PCs need a secret number :: Numbers are not a secret.
++ 1, as every unset port belongs to it
+- 30, because phones may only use VLAN 20 :: Any number is fine for phones.
+- 40, because servers need a number above 100 :: There is no such rule.
+= Any free socket in the public room would be in the staff network.
+? What do you do with PUBLIC-NEW?
+- Keep it, because new PCs need newer networks :: The network does not notice the age.
+- Rename it to VLAN0021 :: Then it says even less.
+- Connect it to SERVERS :: Public PCs have no business there.
++ Merge it with PUBLIC
+= Same rules, same zone. The name was wrong after one year anyway.
+? Which name suits VLAN 50?
++ LENDING
+- BUILDING1 :: Everything else is there as well.
+- ANNA2 :: People come and go.
+- TEMPORARY :: It will stay for ten years.
+= A name describes the task.
+? Must the link between the buildings be a trunk that carries all VLANs?
+- Yes, otherwise the phones cannot call each other :: Calls are routed.
+- Yes, since the numbers are the same in both :: The subnets are different.
++ No, the subnets differ and are routed
+- No, fibre cannot carry any tags :: It can, just like copper.
+= Local VLANs: a storm in one building stays there.
+?input With how many others does the row of the lending machines contain a “yes”?
++ 1
+= Only SERVERS, and there only the one server.
 
 %% vlan-protocols | VLAN Distribution Protocols | Convenience with a history of outages.
 == vtp | VTP and its revision number | 11
@@ -892,22 +1079,22 @@ VTP only distributes the *list* of VLANs. Which port belongs to which VLAN still
 At 10:14:02 a trainee connects a used switch. At 10:14:13 the first call comes in. At 10:20 the entire support team stands in front of screens that show only three VLANs. The restore from backup takes 50 minutes, because the list has to be entered by hand. Since then, all switches have been in transparent mode, and used devices are erased before they leave the storage room.
 @check
 ? Which switch’s VLAN list wins in VTP (version 1 and 2)?
-+ The one with the highest revision number
-- The one with the lowest MAC address
-- The oldest server
-- The one with the most VLANs
+- The one with the lowest MAC address :: This decides in Spanning Tree.
+- The one that has been running longest :: The age plays no role.
++ The one with the highest revision
+- The one with the largest number of VLANs :: An almost empty list can win as well.
 = Even if its list is wrong.
 ? Which mode prevents a switch from adopting foreign lists?
 + Transparent
-- Client
+- Client :: It adopts them in any case.
 - Server :: Servers adopt higher revisions too.
-- None
+- Primary :: This is a role in version 3, and not a mode for all.
 = It only passes the messages on.
 ? How do you make a used switch harmless before installation?
-+ Delete configuration and vlan.dat, check that the revision is 0
-- Restart it twice
-- Set the mode to client :: A client with a higher revision is also dangerous.
-- Give it a new IP address
+- Restart it twice without any cable :: vlan.dat survives every restart.
+- Set its VTP mode to client :: A client with a higher revision is also dangerous.
+- Give it a new IP address :: VTP does not look at addresses.
++ Delete configuration and vlan.dat
 = Then it can no longer overwrite anything.
 
 == mvrp-automation | MVRP and automation | 10
@@ -950,22 +1137,22 @@ An automated error is, however, also distributed quickly to all switches. Hence 
 A colleague deletes VLAN 60 from the file, “nobody uses it any more”. The check before the rollout queries all switches and finds two active ports in VLAN 60: the fire alarm system. The rollout stops automatically. With VTP the VLAN would have been gone within seconds, and nobody would have noticed the silence of the alarm system.
 @check
 ? What does MVRP transmit?
-+ Registrations: which VLANs are needed in this direction
-- The entire list with a revision number
-- Passwords
-- MAC addresses
+- The entire list with a revision number :: This is VTP.
++ Which VLANs are needed here
+- The passwords of the switches :: They are never distributed like this.
+- The MAC addresses of all the hosts :: The switch learns these itself.
 = Demand decides, not a list.
 ? What is the greatest advantage of automation from a file over VTP?
-+ Changes can be reviewed before they take effect and rolled out gradually
-- It works without switches
-- It needs no knowledge of VLANs
-- It is faster than light
+- It needs no switches that support VLANs :: They still do the work.
+- Nobody has to understand VLANs any more :: Whoever writes the file must.
+- It distributes a change even more quickly :: VTP is quick, too, and that was the problem.
++ Changes are reviewed beforehand
 = Distribution is not the problem, uncontrolled distribution is.
 ? Which check should run before a VLAN is deleted?
-+ Whether any port in it is still active
-- Whether the number is even
-- Whether the name is short enough
-- Whether STP is switched off
++ Whether a port in it is still active
+- Whether its number is an even one :: This has no meaning.
+- Whether its name is short enough :: A name disturbs nobody.
+- Whether Spanning Tree is switched off :: It should stay on.
 = Forgotten devices do not complain.
 
 == challenge | Challenge: reconstruct a VTP accident | 9
@@ -981,40 +1168,40 @@ A colleague deletes VLAN 60 from the file, “nobody uses it any more”. The ch
 ```
 @quiz
 ? What triggered the failure?
-+ A switch with revision 212 was connected to CORE g0/19
-- A power cut at ACC1
-- A loop
-- Someone deleted the VLANs on CORE by hand
+- A power cut at the switch ACC1 :: ACC1 reports a new revision, so it is running.
+- A loop between CORE and ACC2 :: Nothing in the log suggests it.
++ A new switch at CORE g0/19
+- Somebody deleted the VLANs on CORE :: The update came from 10.9.99.77.
 = Two seconds after the link came up, the update arrived.
 ? Why did CORE adopt the list?
-+ 212 is higher than its own revision 58
-- 10.9.99.77 is the administrator
-- CORE was in client mode with an empty list
-- The list was longer
++ 212 is higher than 58
+- 10.9.99.77 is the administrator :: VTP does not know people.
+- CORE had an empty list :: It had five VLANs.
+- The new list was longer :: It has only two entries.
 = Same domain, higher number.
 ? Which switch still knows its VLANs?
+- ACC1 :: It went from 58 to 212.
+- ACC2 :: It went from 58 to 212.
+- CORE :: Its VLANs were deleted first.
 + ACC3
-- ACC1
-- ACC2
-- CORE
 = Transparent switches do not adopt anything.
 ? Why did the SVIs go down?
+- They were switched off by hand :: The log shows no such command.
 + Their VLANs no longer exist
-- They were switched off by hand
-- The IP addresses were deleted
-- The routing protocol stopped them
+- Their IP addresses were deleted :: VTP does not change addresses.
+- The routing protocol stopped them :: It only reacts to their state.
 = The first condition for an active SVI is missing.
 ? Is unplugging the foreign switch sufficient?
-+ No, the wrong list is now stored everywhere and must be corrected
-- Yes, the old list returns automatically
-- Yes, after 300 seconds
-- Yes, after a restart of the PCs
+- Yes, the old list returns by itself :: No switch remembers it.
+- Yes, but only after 300 seconds :: This is the lifetime of MAC addresses.
+- Yes, after a restart of the PCs :: The fault is in the switches.
++ No, the wrong list stays stored
 = The damage remains after the cause has been removed.
 ? Which prevention is most effective?
-+ VTP transparent or off on all switches
-- A longer domain name
-- More clients
-- Restarting CORE weekly
++ VTP transparent or off everywhere
+- A longer domain name for all of them :: The accident happened in the same domain.
+- More switches in the client mode :: These adopt everything.
+- A weekly restart of the switch CORE :: It changes no revision.
 = Then no list is adopted any more.
 
 %% private-vlans | Isolation within a VLAN | Neighbours that cannot see each other.
@@ -1057,22 +1244,22 @@ In Wi-Fi the function is called *client isolation* and is standard for guest net
 A hotel guest wants to show photos on the TV in their room and finds 30 devices named “Bedroom TV” in the selection list. By mistake, the pictures appear two rooms further on. After switching on port isolation, the list is empty, now including the guest’s own TV. The solution is a small personal network per room, assigned at check-in.
 @check
 ? Which ports must not be protected?
+- The ports of the guests :: These in particular.
+- Any of the ports at all :: Then there would be no isolation.
 + The port to the gateway
-- The ports of the guests
-- All ports
 - The ports of the printers :: Depends on who should reach them; the gateway is indispensable.
 = Two protected ports cannot talk to each other.
 ? Room 12 (switch A) reaches room 60 (switch B) although all room ports are protected. Why?
-+ The function only applies within one switch
-- Protected ports are only for IPv6
-- The DHCP server connects them
-- The rooms are in different VLANs
+- Protected ports are only for IPv6 :: They work on layer 2.
++ It only works within one switch
+- The DHCP server connects the two :: It only hands out addresses.
+- The rooms are in different VLANs :: They are in the same one.
 = Between the switches the frames arrive at a normal port.
 ? Which additional rule belongs on the router?
-+ No traffic from the guest network back into the guest network
-- No Internet for guests
-- Permit everything
-- Only ARP
+- No Internet access for the guests :: This is what they came for.
+- Permit everything from the guests :: Then the isolation has a detour.
+- Permit nothing but ARP requests :: Then nothing would work.
++ Nothing from guests to guests
 = Otherwise the gateway would be a detour around the isolation.
 
 == private-vlan-roles | Private VLANs | 11
@@ -1118,21 +1305,21 @@ In a DMZ with nine servers in one ordinary VLAN, the web server of a small campa
 @check
 ? Which port type is right for the gateway?
 + Promiscuous
-- Isolated
-- Community
-- Protected on both sides
+- Isolated :: Then only promiscuous ports would reach it.
+- Community :: Only one group would reach it.
+- Protected :: This belongs to another function.
 = Everyone must be able to reach it.
 ? Two servers of the same customer must talk to each other but not to other customers. Role?
+- Isolated, each one for itself :: Then they could not see each other.
+- Promiscuous, both of them :: Then all customers would reach them.
 + A common community VLAN
-- Isolated
-- Promiscuous
-- Two primary VLANs
+- One primary VLAN for each :: Then they would be separate networks.
 = Communities are closed groups.
 ? What is the advantage of private VLANs over protected ports?
-+ They work across several switches and know groups
-- They need no configuration
-- They encrypt traffic
-- They work with every cheap switch
+- They work without any configuration :: They need even more of it.
+- They encrypt the traffic of the ports :: VLANs never encrypt.
+- They run on every cheap switch :: Many do not support them.
++ They span several switches
 = The secondary numbers are carried on the trunks.
 
 == challenge | Challenge: hotel rooms on two switches | 18
@@ -1169,22 +1356,22 @@ Most “breakouts” in practice are more ordinary: a router without rules betwe
 During an authorised test, a tester connects a laptop to the socket behind the plant in the lobby. A free tool negotiates a trunk within seconds. The laptop sees broadcasts from 14 VLANs, including MGMT. The port was still in the delivery state. The test report recommends one line per port and takes the tester longer to write than the attack.
 @check
 ? Which condition does switch spoofing require?
-+ A port that negotiates trunks automatically
-- A password for the switch
-- A duplicate IP address
-- A MAC address of the router
++ A port that negotiates trunks
+- A password for the switch :: The attack does not log in.
+- An IP address used twice :: Addresses play no role here.
+- The MAC address of the router :: It is not needed.
 = Fixed access mode takes the basis away.
 ? Double tagging works only if …
-+ the attacker’s VLAN is the native VLAN of the trunk
-- STP is switched off
-- both switches have the same manufacturer
-- the attacker knows the router’s password
+- Spanning Tree is switched off on both of them :: It has nothing to do with tags.
++ the attacker is in the native VLAN
+- both switches come from the same manufacturer :: The tag is a standard.
+- the attacker knows the router’s password :: The router is not involved.
 = The first switch removes the outer tag only then.
 ? Why is double tagging a one-way attack?
-+ Replies from the target VLAN are not returned to the attacker’s VLAN
-- The second switch deletes the frame
-- The frame becomes too large
-- TCP is not supported by VLANs
+- The second switch deletes the frame :: It delivers it into the target VLAN.
+- The frame becomes too large for it :: Eight bytes do no harm to a small frame.
+- VLANs do not support any TCP :: TCP does not notice them.
++ Replies stay in the target VLAN
 = Nobody inserts a second tag for the way back.
 
 == hardening-and-rules | Hardening and rules between VLANs | 12
@@ -1232,22 +1419,22 @@ Simple access lists have no memory. If you block traffic *from* SERVERS to STAFF
 For guests the rule list says: 10 permit ip any any, 20 deny ip any 10.0.0.0/8. “But the prohibition is in there!”, says the administrator. The router finds a match in line 10 for each packet and stops reading. A test ping from the guest network to a server would have shown it immediately. Rules are tested with something that should *not* work.
 @check
 ? The first rule permits everything, the second forbids access to servers. Effect?
+- The prohibition wins, as it is stricter :: Strictness does not count, the order does.
+- The two of them cancel each other out :: The first match ends the search.
 + The prohibition never takes effect
-- The prohibition takes precedence, since it is stricter
-- Both cancel each other out
-- The router reports an error
+- The router reports an error in the list :: It reads line by line and is satisfied.
 = The first match counts.
 ? What should happen with unused switch ports?
-+ Switch them off and assign them to an unused VLAN
-- Leave them in VLAN 1
-- Configure them as trunks
-- Assign them to the management VLAN
++ Off, and into an unused VLAN
+- They may simply stay in VLAN 1 :: Anyone could plug in there.
+- They are configured as trunks :: This would open all VLANs.
+- They go into the management VLAN :: This is the most sensitive one.
 = Two safeguards, one of which survives accidental activation.
 ? You block SERVERS → STAFF without state tracking. Which side effect arises?
-+ Replies from servers to staff queries are blocked too
-- Staff have no Internet
-- None
-- The servers lose their IP address
+- The staff no longer have any Internet :: This traffic does not come from SERVERS.
+- There is no side effect at all :: Think of the way back.
+- The servers lose their IP addresses :: Rules do not change addresses.
++ Replies to staff are blocked, too
 = A simple list does not recognise replies.
 
 == challenge | Challenge: close every gap | 11
@@ -1275,27 +1462,167 @@ Configuration of an access switch and its gateway, slightly abbreviated:
 ? What do you change in line 3? Choose all that apply.
 + Native VLAN to an unused number
 + Limit the allowed list
-- Switch the port to access
-- Native VLAN to 1
+- Switch the port to access mode :: Then only one VLAN would pass.
+- Native VLAN to the number 1 :: Every unset port belongs there.
 = Trunk remains, but with clear limits.
 ? What is wrong with line 4?
-+ Management is in VLAN 1, where every unconfigured port belongs
-- /24 is not permitted
-- Switches must not have an address
-- 10.0.1.11 is a public address
-= Line 2 makes this particularly dangerous.
+- A mask of /24 is not permitted here :: Any mask is permitted.
++ Management is in VLAN 1
+- A switch must not have an address :: For management it needs one.
+- 10.0.1.11 is a public address :: 10.x is private.
+= Every unconfigured port belongs there as well, and line 2 makes this particularly dangerous.
 ? How must line 6 look?
-+ First deny towards 10.0.0.0/8 (with exceptions for DNS and DHCP above it), then permit
-- Delete both rules
-- Only permit ip any any
-- Reverse the wildcard mask
-= Specific before general.
+- Delete both of the rules without a replacement :: Then the gateway decides nothing at all.
+- Only “permit ip any any” should remain :: This is exactly the gap.
++ First deny 10.0.0.0/8, then permit
+- Reverse the wildcard mask in the second rule :: It is correct; the order is wrong.
+= Specific before general. The exceptions for DNS and DHCP come above it.
 ? With what do you verify the correction?
-+ Ping and connection attempts from the guest network to internal addresses, which must fail
-- A ping to the Internet alone
-- The number of rules
-- A restart
-= Test what should not work.
++ With connections that must fail
+- With a ping to the Internet alone :: It worked before, too.
+- By counting the lines of the rules :: The number proves nothing.
+- With a restart of all the devices :: It tests only the saving.
+= From the guest network, try internal addresses. Test what should not work.
+
+%% vlan-build | VLAN Build | From the plan to a tested office.
+== build-in-steps | Build in steps, check every step | 13
+@goals
+- Put the steps of a VLAN build into the right order
+- Name the check that proves each step
+- Work without cutting yourself off
+@terms
+- Checkpoint: a test that must pass before the next step begins
+- Acceptance test: the tests at the end, with the people who use the network
+@theory
+### Five steps, each on top of the last
+| # | Step | Check before you go on |
+|---|---|---|
+| 1 | Create the VLANs on **every** switch on the way | `show vlan brief`: number and name everywhere |
+| 2 | Trunks: mode, native VLAN, allowed list, both ends | `show interfaces trunk` on both sides, side by side |
+| 3 | Access ports | Ping **within** a VLAN, across the trunk |
+| 4 | Gateways and DHCP | New lease, ping to the own gateway |
+| 5 | Rules between the VLANs | One permitted and one **prohibited** connection |
+
+If step 4 fails and step 3 was proved, the fault can only be in step 4. Whoever configures all five first and then tests has five places to search at once.
+### The configuration of one switch
+```
+vlan 10
+ name STAFF
+vlan 20
+ name PHONES
+vlan 999
+ name UNUSED-NATIVE
+interface g0/1
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 10,20,99
+interface range fa0/1-20
+ switchport mode access
+ switchport access vlan 10
+ switchport voice vlan 20
+ spanning-tree portfast
+interface range fa0/21-24
+ switchport mode access
+ switchport access vlan 998
+ shutdown
+```
+
+Read it as three groups: the list, the uplink, the sockets. The commands are Cisco syntax. Other manufacturers write them differently, often from the point of view of the VLAN: “VLAN 10: port 1 untagged, port 24 tagged”. The meaning is the same: **untagged** corresponds to access, **tagged** to a VLAN on a trunk.
+### Do not saw off the branch
+You usually work over the network that you are changing. Three habits save a trip:
+
+1. **Far end first.** Change the distant switch first and the near one last. If the link breaks, you still sit at the near one.
+2. **Management VLAN into the allowed list** before you make the trunk.
+3. **Safety net**: `reload in 10` before, `reload cancel` after. Without your confirmation, the switch goes back to the stored state.
+
+Save only when the check has passed. An unsaved mistake is repaired by a restart, a saved one is not.
+@example The order makes the difference
+Two technicians each set up one floor. The first enters everything in an hour, plugs in the PCs, and nothing works. They search for two hours: a missing VLAN on the middle switch, a gateway with the wrong number, a rule in the wrong order, all at the same time. The second needs 80 minutes with five checks. The missing VLAN is noticed after eight minutes, in step 1, and costs one line.
+@check
+? Two PCs in VLAN 10 on different switches reach each other, but not their gateway. Which steps are proved?
+- None of them, because the gateway is missing :: The ping across the trunk proves a lot.
+- Only step 1 :: Without trunk and access ports there would be no ping.
++ 1 to 3, the fault is in step 4
+- All five of them :: Gateway and rules have not been tested.
+= VLAN, trunk and access port work for VLAN 10. Next you check the gateway and the trunk to it.
+? You are changing a trunk over the network. Which end do you change first?
++ The far one
+- The near one :: Then you no longer reach the other.
+- The one with more ports :: The number plays no role.
+- Both at the same moment :: Nobody can type that exactly.
+= As long as the near end is unchanged, you can still react there.
+? Why does step 5 include a connection that must fail?
+- To see how long a timeout lasts :: The duration is a side effect.
+- Because a ping never succeeds between VLANs :: It does, if the router permits it.
+- To fill the log with an entry for the auditor :: This is not its purpose.
++ Only this proves the prohibition
+= Without rules, everything that is permitted works just as well.
+
+== vlan-on-linux | VLANs on a server, and the handover | 12
+@goals
+- Connect a server to several VLANs over one cable
+- Explain which side removes the tag in this case
+- Hand over a build so that others can operate it
+@terms
+- VLAN interface: a logical interface of a host that sends and receives with one tag
+- Parent interface: the physical adapter below it
+@theory
+### A host that knows tags
+Until now, the PC knew nothing about VLANs. A server with virtual machines, a firewall or an access point often needs **several** VLANs on one cable. Then the switch port is a trunk, and the host itself puts on the tags and removes them.
+
+On Linux, one line creates a logical interface for VLAN 10 on the adapter eth0:
+
+```
+ip link add link eth0 name eth0.10 type vlan id 10
+ip addr add 10.1.10.5/24 dev eth0.10
+ip link set eth0.10 up
+ip -d link show eth0.10
+```
+
+The last command must show `vlan protocol 802.1Q id 10`. It is the same idea as the sub-interface of a router: the name `eth0.10` is free, what counts is `id 10`. These settings are gone after a restart; for permanent ones, each distribution has its own configuration file.
+### If only one side knows
+| Switch port | Host | Result |
+|---|---|---|
+| access VLAN 10 | `eth0` without tag | works |
+| trunk with 10 | `eth0.10` | works |
+| access VLAN 10 | `eth0.10` | silence: the switch expects no tag |
+| trunk with 10 | `eth0` without tag | the frames end up in the **native** VLAN |
+
+The last two lines are the classic of every new server installation: the link is up, the address is right, and no ping gets through. The question to the network team is short: “Is my port tagged or untagged, and with which number?”
+### The handover
+A build is finished when somebody else can operate it. One page is enough:
+
+- the VLAN sheet with number, name, subnet, gateway
+- a port list: switch, port, VLAN, socket number
+- for each trunk: both ends, native VLAN, allowed list
+- the matrix with the date of the last test
+- saved configurations of all devices
+
+Test the page as well: give it to a colleague and ask which VLAN socket 2.14 is in. If they need you for the answer, something is missing.
+@example The silent server
+A new server for virtual machines stays silent. The system administrator has checked address, mask and cable three times. The network team says: “Your port is a trunk with VLANs 10, 20 and 30, as ordered.” The server sends without a tag, so its frames land in native VLAN 999, where nobody lives. After an interface `eth0.10` was created, the first ping is answered. Both sides had worked correctly; only the sentence about the tags was missing in the order.
+@check
+? The switch port is a trunk with VLAN 10, native VLAN 999. The server sends without a tag. Where do its frames land?
+- In VLAN 10, since it is allowed there :: Allowed is not the same as assigned.
++ In VLAN 999
+- In VLAN 1, as always without a tag :: Here, 999 is set as native.
+- Nowhere, the port switches itself off :: It stays up; that is what makes it confusing.
+= Untagged frames belong to the native VLAN of the receiving port.
+? What decides the VLAN in “ip link add link eth0 name lan5 type vlan id 30”?
+- The name lan5 :: It could also be called coffee.
+- The adapter eth0 :: It carries several VLANs.
+- The order of the commands :: It plays no role.
++ The id 30
+= The name is only a label.
+? Which is the best test of a handover page?
++ A colleague finds a socket with it
+- It has at least twenty pages :: Nobody reads them in an emergency.
+- The author knows it by heart :: The author will be on holiday.
+- It contains all the passwords :: These belong in a password manager.
+= Documentation is for others.
+
+== challenge | Challenge: one office, from plan to test | 30
+@lab office-build
 
 %% vlan-troubleshooting | VLAN Troubleshooting | Link up, neighbour missing.
 == trunk-mismatches | Mismatches and missing VLANs | 12
@@ -1340,22 +1667,22 @@ show mac address-table vlan 30
 VLAN 45 is new on the ground floor and on the fourth floor. The trunks permit everything, the access ports are right, nothing works. On the switch on the second floor, through which the path leads, `show vlan brief` does not show a VLAN 45. After `vlan 45`, both sides see each other. The configuration of the two end switches had been checked four times before.
 @check
 ? All VLANs work across a trunk, only VLAN 30 does not. Most probable cause?
-+ VLAN 30 is missing in the allowed list or on a switch on the path
-- The cable is broken
-- The native VLAN is wrong
-- The PC has a virus
+- The cable of the trunk is broken :: Then all of them would be dead.
+- The native VLAN differs at the ends :: VLAN 30 is normally tagged.
+- The PC in VLAN 30 has a virus :: The whole VLAN is affected.
++ It is not allowed or not created
 = A defective link would affect all of them.
 ? Where must a VLAN exist so that it passes a transit switch?
-+ In the database of the transit switch as well
-- Only on the two end switches
-- Only on the router
-- Nowhere, trunks forward everything
+- Only on the two switches at the ends :: The middle one discards what it does not know.
++ On the transit switch as well
+- Only on the router behind them :: The frame never gets there.
+- Nowhere, as trunks forward everything :: They forward known and allowed VLANs.
 = Unknown VLANs are not forwarded.
 ? Only the management of the switches in VLAN 1 is disturbed. What do you check?
-+ The native VLAN at both ends of the trunk
-- The DHCP pool of the guests
-- The TTL
-- The cable category
++ The native VLAN at both ends
+- The DHCP pool for the guests :: Switches have fixed addresses.
+- The TTL of the ping packets :: There is no router in between.
+- The category of the cable :: The other VLANs use it without trouble.
 = VLAN 1 usually runs untagged.
 
 == layer-two-path-method | A method for layer 2 paths | 11
@@ -1396,112 +1723,201 @@ Test *all* VLANs of the trunk, not only the repaired one. Whoever has just chang
 Seven switches between a control room and a pump station. The technician begins in the middle, on switch 4: the control room’s MAC address is there in VLAN 80. Switch 6: not there. Switch 5: there. So the fault is between 5 and 6. At 6, port g0/1 does not permit VLAN 80. Three queries, one line. Beginning at the front, it would have been six.
 @check
 ? Why does the ARP request help when searching, even if no reply comes?
-+ All switches it reaches learn the sender’s MAC address
-- It changes the VLAN
-- It is routed
-- It contains the fault location
+- It changes the VLAN on its way :: Only a router or a fault does that.
+- It is routed to all networks :: ARP stays in its VLAN.
++ Every switch learns the sender
+- It contains the place of the fault :: It contains only addresses.
 = The trail ends where the frame was lost.
 ? A’s MAC address appears on SW2 in VLAN 1 instead of VLAN 30. What does this suggest?
-+ The frame was sent or received untagged: access port or native VLAN wrong
-- A has a virus
-- The table is full
-- VLAN 30 has too many hosts
-= Untagged frames end in the native VLAN.
+- A has a virus and changes its VLAN :: A PC does not choose its VLAN.
+- The MAC table of SW2 is full :: Then the entry would be missing.
+- There are too many hosts in VLAN 30 :: The number has no such effect.
++ The frame arrived untagged
+= Untagged frames end in the native VLAN. Check the access port and the native VLAN at both ends.
 ? What do you test after correcting an allowed list?
-+ All VLANs of this trunk
-- Only the repaired VLAN
-- Nothing
-- Only the Internet
++ All the VLANs of this trunk
+- Only the VLAN just repaired :: A forgotten `add` removes the others.
+- Nothing, if no error appears :: The switch does not report a wrong list.
+- Only access to the Internet :: It uses only one of the VLANs.
 = A forgotten add can have removed others.
+
+== six-faults | Six faults and how they look | 13
+@goals
+- Recognise six typical VLAN faults by their output
+- Choose the command that separates two suspicions
+- Explain why the link is “up” in all six cases
+@terms
+- Symptom: what the user notices
+- Evidence: the line of an output that proves the cause
+@theory
+### Six faults in one table
+In all six cases the light is on and `show interfaces status` says *connected*. Layer 1 is fine.
+
+| # | Fault | Who notices it? | Evidence |
+|---|---|---|---|
+| 1 | Access port in the wrong VLAN | one device | `show vlan brief`: port listed under another number |
+| 2 | VLAN not created | everybody in this VLAN behind this switch | number missing from `show vlan brief` |
+| 3 | VLAN not allowed on the trunk | the same people | number missing from *Vlans allowed on trunk* |
+| 4 | Native VLAN different | devices in the two native VLANs | message `Native VLAN mismatch`, column *Native vlan* |
+| 5 | One end trunk, other end access | nearly all VLANs | port missing from `show interfaces trunk` on one side |
+| 6 | SVI down | everybody who wants to leave the VLAN | `show ip interface brief`: Vlan30 down |
+
+Faults 2 and 3 look exactly alike from outside. Only the evidence separates them.
+### Created, allowed, active
+`show interfaces trunk` separates 2 from 3 on a single screen. The output on the middle switch:
+
+```
+Port     Vlans allowed on trunk
+Gi0/1    10,20,30
+Gi0/2    10,20
+
+Port     Vlans allowed and active in management domain
+Gi0/1    10,20
+Gi0/2    10,20
+```
+
+Read line by line. On Gi0/1, VLAN 30 is allowed, but not *active*: it does not exist on this switch (fault 2). On Gi0/2 it is not even allowed (fault 3). Here both faults are present. Whoever repairs only one sees no improvement and then, often, undoes the right change. So: **after every repair, read the evidence again and not only the ping.**
+
+::tagjourney fault=database | Compare “not created” with “not allowed”: the journey ends on the same switch. Then see how far the frame gets in the other two cases.
+### Which command first?
+Ask the question that halves the remaining faults:
+
+1. **One device or a whole VLAN?** One: fault 1, `show vlan brief`.
+2. **Does it work within the VLAN?** Then the trunks are fine, and it is the gateway: fault 6.
+3. **One VLAN or nearly all?** Nearly all: fault 5, mode at both ends.
+4. **One VLAN**: on every switch on the way `show interfaces trunk`, compare *allowed* and *active*: faults 2 and 3.
+5. **Strange neighbours** in the ARP table or a message about the native VLAN: fault 4.
+
+Four questions, without changing anything.
+@example The right repair, undone
+VLAN 30 does not reach the third floor. A technician adds 30 to the allowed list on the middle switch, pings, nothing. “So it was not that”, and the list is changed back. Then they create the VLAN, ping, again nothing, and delete it. Two right repairs, two undone. A colleague reads `show interfaces trunk` once: *allowed* without 30, *active* without 30. Two lines, entered one after the other, and the floor is online.
+@check
+? VLAN 30 stands in “allowed on trunk”, but not in “allowed and active”. What is missing?
+- The word add in the last command :: The list already contains 30.
+- The right native VLAN on both ends :: It does not appear in this comparison.
++ The VLAN itself on this switch
+- An address for the switch in VLAN 30 :: A switch passes frames on without one.
+= It is allowed to travel, but the switch does not know it: `vlan 30`.
+? All PCs in VLAN 30 reach each other, even across three switches, but no other network. Where do you look?
++ At the gateway
+- At the allowed lists of the trunks :: They let VLAN 30 through, otherwise there would be no ping.
+- At the access ports of the PCs :: They are in the right VLAN.
+- At the cables between the switches :: The pings run over them.
+= SVI or sub-interface: down, missing or with another VLAN number.
+? After one repair the ping still fails. What is the best next step?
+- Undo the repair at once, it was wrong :: It may have been one of two necessary ones.
+- Restart all the switches on the way :: This also destroys the evidence.
+- Permit all VLANs on all the trunks :: It hides the cause and opens the network.
++ Read the evidence again
+= Has the line that you wanted to change really changed? Then the repair was right, and there is a second fault.
 
 == challenge | Challenge: five VLANs, four switches, six faults | 28
 @lab vlan-six
 
 %% exam | VLANs and Trunking: final assessment
 ? What is a VLAN?
-+ A broadcast domain defined by configuration
-- An encrypted connection
-- A type of cable
-- A routing protocol
+- An encrypted connection :: VLANs separate, they do not encrypt.
+- A special type of cable :: The cable stays the same.
++ A configured broadcast domain
+- A protocol for finding routes :: This is done by OSPF, for example.
 = Ports are assigned to it regardless of the switch.
 ? Two hosts in different VLANs on the same switch want to communicate. What is needed?
 + A router or layer 3 switch
-- A trunk between the two ports
-- The same subnet
-- Nothing
+- A trunk between the two ports :: It carries VLANs, it does not connect them.
+- The same subnet on both hosts :: ARP would still not cross the boundary.
+- Nothing, it works by itself :: Layer 2 ends at the VLAN.
 = Layer 2 ends at the VLAN boundary.
 ?input The bytes 81 00 00 C8 stand after the source MAC address. Which VLAN?
 + 200
 = 0x0C8 = 200.
 ? How large is a full 802.1Q frame?
+- 1518 bytes :: This is a frame without a tag.
+- 1500 bytes :: This is the IP packet in it.
+- 9000 bytes :: This is a jumbo frame.
 + 1522 bytes
-- 1518 bytes
-- 1500 bytes
-- 9000 bytes
 = Four bytes more than an untagged one.
-? What does a switch do with an untagged frame on a trunk?
-+ Assign it to the native VLAN
-- Discard it in every case
-- Send it to all VLANs
-- Tag it with 4095
+? An untagged frame arrives on a trunk. What happens?
+- It is discarded in every case :: Only if it has been set that way.
+- It is sent to all the VLANs :: This would end the separation.
+- It gets the tag 4095 :: This number is reserved.
++ It joins the native VLAN
 = Default is VLAN 1.
 ? Which command adds VLAN 40 without removing others?
+- switchport trunk allowed vlan 40 :: It replaces the list.
 + switchport trunk allowed vlan add 40
-- switchport trunk allowed vlan 40
-- switchport access vlan 40
-- switchport trunk native vlan 40
+- switchport access vlan 40 :: It is for access ports.
+- switchport trunk native vlan 40 :: It changes the untagged VLAN.
 = Without add, the list is replaced.
 ? Router on a stick: which part assigns the VLAN to the sub-interface?
 + encapsulation dot1q
-- ip address
-- no shutdown
-- description
+- ip address :: It gives the gateway address.
+- no shutdown :: It switches the interface on.
+- description :: It is a comment.
 = The number in the name is only a convention.
 ? An SVI is down although it is not switched off. Why?
+- It has a private IP address :: This is the normal case.
+- The switch has too many VLANs :: This would show in other ways.
 + No active port carries the VLAN
-- It has a private address
-- The switch has too many VLANs
-- ARP is missing
+- The ARP table of the switch is empty :: It fills up afterwards.
 = Or the VLAN does not exist.
 ? Why is a used switch dangerous with VTP?
-+ A higher revision number can overwrite all VLANs
-- It has old MAC addresses
-- It is slower
-- It switches off STP
-= That is why VTP is set to transparent or off.
+- Its old MAC addresses confuse the others :: They expire after minutes.
+- It is slower than the new switches :: This would only be annoying.
+- It switches off Spanning Tree everywhere :: VTP distributes only the VLAN list.
++ It can overwrite all the VLANs
+= A higher revision number wins. That is why VTP is set to transparent or off.
 ? Protected ports isolate …
-+ ports of the same switch from each other
-- entire buildings
-- VLANs from the Internet
-- the gateway from everyone
++ ports of one switch from each other
+- entire buildings from one another :: They do not act across switches.
+- a VLAN from the whole of the Internet :: A rule at the gateway does this.
+- the gateway from everyone else :: Its port must stay normal.
 = They do not act across switches.
 ? Private VLAN: which role does the gateway have?
+- Isolated :: It may only talk to promiscuous ports.
+- Community :: It is a closed group.
+- Native :: This word belongs to trunks.
 + Promiscuous
-- Isolated
-- Community
-- Native
 = All ports must be able to reach it.
 ? Which measure prevents double tagging?
-+ A native VLAN that no access port uses
-- A longer allowed list
-- Faster trunks
-- VTP server mode
+- A longer list of allowed VLANs :: It makes the attack easier.
++ A native VLAN nobody uses
+- Faster trunks between the switches :: The speed does not matter.
+- The VTP mode server on both :: It has nothing to do with tags.
 = The attack requires both to be the same.
 ? Only VLAN 30 fails across a trunk. What do you check first?
-+ The allowed lists at both ends
-- The cable
-- The power supply
-- The Internet connection
+- The cable of the trunk :: The other VLANs prove that it works.
+- The power supply :: The switch is running.
++ The lists at both ends
+- The Internet line :: It comes only after the gateway.
 = Other VLANs prove that the link works.
 ? Phone and PC on one port with access VLAN 10 and voice VLAN 20. Which frames carry a tag?
 + Those of the phone
-- Those of the PC
-- Both
-- Neither
+- Those of the PC :: They belong to the access VLAN.
+- Those of both devices :: Only one of the two knows its VLAN.
+- Those of neither device :: One of them sets a tag.
 = The PC’s frames stay untagged.
 ? Rule list: 10 permit any any, 20 deny guests → servers. Result?
+- The guests are blocked :: Line 20 is never read.
+- All users are blocked :: Line 10 permits everything.
+- The order does not matter :: It decides.
 + Guests reach the servers
-- Guests are blocked
-- All are blocked
-- The order does not matter
 = The first match decides.
+
+? Two new Cisco switches, both ports on dynamic auto, are connected. What kind of link do you get?
+- A trunk with all the VLANs :: For this, one side would have to ask.
++ An access link
+- No link, both ports stay dark :: Layer 1 works as always.
+- A trunk on one side only :: Both wait, so both stay the same.
+= Both wait for the other to begin. Only VLAN 1 gets across.
+? VLAN 40 is listed under “allowed on trunk”, but not under “allowed and active”. Which command helps?
+- switchport trunk allowed vlan add 40 :: It is already allowed.
+- switchport trunk native vlan 40 :: This would send it untagged.
+- spanning-tree portfast trunk :: It changes only the start of the port.
++ vlan 40
+= The VLAN has not been created on this switch.
+? A server sends untagged, its switch port is a trunk with native VLAN 999. What do you change so that it reaches VLAN 10?
++ A VLAN interface 10 on the server
+- The IP address of the server to 10.0.0.10 :: The address does not set a tag.
+- The name of the VLAN from 999 to 10 :: Names have no effect.
+- The cable to one of a higher category :: The link is up.
+= Or you turn the port into an access port in VLAN 10. Both sides must agree.

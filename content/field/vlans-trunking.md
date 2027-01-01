@@ -12,16 +12,16 @@ The capture comes from the cable between a switch and a router. Several networks
 + 10
 = The ID in the 802.1Q header.
 ? What are the packets without a tag (11 and 12)?
+- Faulty packets :: Wireshark reads them without complaint.
+- Broadcasts to all :: They have one sender and one recipient.
 + Traffic of the native VLAN
-- Faulty packets
-- Broadcasts
-- Packets from VLAN 0
+- Packets from VLAN 0 :: This number is reserved.
 = The native VLAN crosses the trunk without a tag.
 ? What do packets 13 and 14 show?
-+ The router moved the ping from VLAN 20 to VLAN 10
++ The router moved the ping to VLAN 10
 - The switch copied the ping :: The TTL fell by one, and only a router does that.
-- A loop
-- Two different PCs
+- There is a loop between the switches :: The packet appears twice, not endlessly.
+- Two PCs have sent the same ping :: The source address is the same.
 = Inter-VLAN routing over a single cable.
 ?input Which inner VLAN does the double-tagged packet 15 aim at?
 + 20
@@ -41,22 +41,22 @@ Two departments, two VLANs, one router cable.
 @plain VLANs divide one switch into several. To get from one to the other you need a router. || Two flats in one house without a connecting door: to visit the neighbours, you go out through the stairwell.
 @quiz
 ? What does “encapsulation dot1q 10” on g0/0.10 mean?
-+ This subinterface handles frames with the tag 10
-- The interface has 10 ports
-- It is the tenth interface
-- Ten VLANs are allowed
+- The interface has ten ports :: It is a single logical interface.
++ It handles frames with the tag 10
+- It is the tenth interface :: The number of the name is free.
+- It allows ten different VLANs :: Exactly one.
 = The number of the subinterface is only a name. The tag counts.
 ? After step 8 PCs in VLAN 10 still reach their gateway, those in VLAN 20 do not. Where do you see the cause?
-+ In `show interfaces trunk`, list of allowed VLANs
-- In `show mac address-table`
-- In the ARP table of a PC
-- In `show version`
+- In `show mac address-table` :: It shows learned addresses, not permissions.
+- In the ARP table of a PC :: It only shows that the reply is missing.
+- In `show version` :: It names the software.
++ In `show interfaces trunk`
 = The VLAN exists, but is not allowed across the trunk.
 ? Two PCs in different VLANs sit on the same switch. Which way does their ping take?
-+ Over the trunk to the router and back over the same cable
-- Directly through the switch
-- It is not possible at all
-- Over the native VLAN
+- Directly through the switch :: The VLANs are separate there.
+- There is no way at all :: The router connects them.
++ To the router and back
+- Over the native VLAN :: Nobody here uses it.
 = That is why this cable becomes the bottleneck. A layer 3 switch avoids it.
 
 %% packet-tracer-native-mismatch | Packet Tracer: find a native VLAN mismatch | 25 | packettracer
@@ -72,19 +72,91 @@ Two departments, two VLANs, one router cable.
 @quiz
 ? Which protocol reports the mismatch in the console?
 + CDP
-- ARP
-- DHCP
-- OSPF
+- ARP :: It asks for MAC addresses.
+- DHCP :: It hands out addresses.
+- OSPF :: It exchanges routes.
 = CDP tells the neighbour its own native VLAN. The message reads “Native VLAN mismatch”.
 ? A frame from VLAN 10 leaves the first switch untagged. In which VLAN does it land if the other side has native VLAN 1?
-+ VLAN 1
 - VLAN 10 :: Without a tag the other side cannot know that.
-- VLAN 20
-- It is always discarded
+- VLAN 20 :: It is tagged at both ends.
+- None, it is discarded :: The receiver does accept it.
++ VLAN 1
 = Each side interprets untagged frames by its own setting.
 ? Why is an unused VLAN recommended as native?
-+ Then no user’s traffic crosses the trunk without a tag
-- It makes the trunk faster
-- VLAN 1 cannot be used in trunks
-- It saves MAC addresses
+- It makes the trunk faster :: Four bytes do not matter.
++ No user’s frames lack a tag
+- VLAN 1 is not possible in trunks :: It is even the default.
+- It saves MAC addresses in the table :: The number stays the same.
 = It also takes the ground away from double tagging.
+
+
+%% leaking-trunk | Wireshark: a question without an answer | 25 | wireshark | leaking-trunk
+The capture was made on the cable between two switches. Users do not complain. But switch 10.8.99.2 has not reached its neighbour 10.8.99.3 since yesterday.
+@steps
+1. Open the file. Select packet 1, open *802.1Q Virtual LAN*, right-click *ID* and choose **Apply as Column**.
+2. Look at VLANs 10 and 20: does every question get its answer, and with the same tag?
+3. Filter for `arp and not (vlan.id == 10 or vlan.id == 20)`. Compare question and answer in the new column.
+4. The answer is there, and still the question is asked again every time. Write down your explanation before you go on.
+5. Draw both switches and write at each end of the trunk which native VLAN it must have.
+@plain The answer arrives, but at the wrong door, because a label is missing. || You send your neighbour a letter with the flat number. They reply without one, and the caretaker puts the letter into flat 1.
+@quiz
+?input With which VLAN ID does 10.8.99.2 send its question?
++ 99
+= The left switch tags VLAN 99.
+?input How many frames in the file have no tag at all?
++ 4
+= These are the four answers of 10.8.99.3.
+? What is the cause?
+- The cable loses every second frame :: VLANs 10 and 20 are complete.
++ The right end has native VLAN 99
+- The address 10.8.99.3 is used twice :: Always the same MAC address answers.
+- VLAN 99 is missing from the allowed list :: The questions cross the trunk.
+= For the right switch, 99 is native, so it sends without a tag. The left one puts untagged frames into its own native VLAN.
+? Why do the users notice nothing?
+- Their PCs correct the tag themselves :: PCs never see a tag.
+- They only work in the evening :: The time plays no role.
+- The switches use another cable for them :: All VLANs share this one.
++ Their VLANs are tagged at both ends
+= Only the native VLANs are affected, and here management lives in one of them.
+
+%% python-tag | Python: build a tagged frame yourself | 30 | python
+You put a frame together byte by byte, write it into a file and let Wireshark judge it. Nothing is sent into the network.
+@steps
+1. Create a file `tag.py` with this content:
+```
+import struct
+dst = bytes.fromhex('ffffffffffff')
+src = bytes.fromhex('020000000011')
+vlan, prio = 20, 5
+tag = struct.pack('!HH', 0x8100, prio << 13 | vlan)
+arp = struct.pack('!HHBBH6s4s6s4s', 1, 0x0800, 6, 4, 1,
+    src, bytes([10, 0, 20, 11]), bytes(6), bytes([10, 0, 20, 1]))
+frame = dst + src + tag + struct.pack('!H', 0x0806) + arp
+frame += bytes(64 - len(frame))
+head = struct.pack('<IHHiIII', 0xa1b2c3d4, 2, 4, 0, 0, 65535, 1)
+with open('tag.pcap', 'wb') as f:
+    f.write(head + struct.pack('<IIII', 0, 0, len(frame), len(frame)) + frame)
+print(frame[12:18].hex(' '), len(frame))
+```
+2. Before you run it, work out on paper which four bytes the tag has for VLAN 20 and priority 5.
+3. Run `python tag.py` (on Linux and macOS `python3 tag.py`) and compare the printed bytes with your result.
+4. Open `tag.pcap` in Wireshark. Does it show the VLAN, the priority and the ARP question correctly?
+5. Change `vlan, prio` to `30, 3`, predict the bytes, and run it again.
+6. Set the VLAN to 0xFFF. Wireshark shows a number that no switch may use. Which one?
+@plain You write the label by hand and have a strict inspector check it. || Like filling in a customs form yourself: after that you know what every field means.
+@quiz
+?input Which two bytes follow 81 00 for VLAN 20 and priority 5? (four hexadecimal digits)
++ a014
++ A014
++ a0 14
++ A0 14
+= 101 0 in front gives a, then 0x014 = 20.
+? What does “prio << 13” do in the program?
+- It multiplies the VLAN by 13 :: The VLAN stays as it is.
+- It waits 13 milliseconds before sending :: Nothing is sent.
++ It moves the priority into the top three bits
+- It makes the frame 13 bytes longer :: The tag always has four bytes.
+= 16 bits: three for priority, one DEI, twelve for the VLAN. 16 − 3 = 13.
+?input Which VLAN number does 0xFFF stand for?
++ 4095
+= Twelve ones. 0 and 4095 are reserved.

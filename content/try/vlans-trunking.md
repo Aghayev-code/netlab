@@ -112,3 +112,28 @@ Record for one minute on a socket of your own switch.
 = vlan 30
 =  name printer
 ! The commands come out of the list and are the same for every switch. No typing errors, and the list can be checked before anything is changed.
+
+
+== vlan-design/reach-and-matrix 3 | powershell | From the matrix to the list of tests
+> $m = "from,to,ok`nSTAFF,SERVERS,yes`nGUESTS,SERVERS,no`nPHONES,SERVERS,yes" | ConvertFrom-Csv
+> $m | ForEach-Object { "$($_.from) to $($_.to): must " + @{ yes = 'work'; no = 'fail' }[$_.ok] }
+= STAFF to SERVERS: must work
+= GUESTS to SERVERS: must fail
+= PHONES to SERVERS: must work
+! Every field becomes a test, and the “no” is tested as well. Keep the table in a file, and you can repeat the tests after each change.
+
+== vlan-build/vlan-on-linux 2 | wireshark:trunk | Tagged or untagged?
+> vlan
+= 13
+> not vlan
+= 2
+! On a trunk you see both kinds. The two frames without a tag belong to the native VLAN. A server without a VLAN interface would be one of them.
+
+== vlan-troubleshooting/six-faults 1 | wireshark:leaking-trunk | Only one VLAN without a label
+> vlan.id == 10
+= 10
+> vlan.id == 99
+= 4
+> not vlan
+= 4
+! VLAN 10 is tagged in both directions. In VLAN 99, only the questions carry a tag, and the answers do not: the two ends disagree about the native VLAN.

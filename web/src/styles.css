@@ -319,3 +319,4 @@ td:has(> .meter) { white-space: nowrap; } td > .meter { display: inline-block; w
 @media (max-width: 640px) { .blockruler { grid-template-columns: 1fr; } .blockruler div { border-right: 0; border-bottom: 1px solid var(--line-2); } }
 .planbar { position: relative; height: 84px; margin: 14px 0; background: linear-gradient(var(--line-2), var(--line-2)) 50% 0 / 1px 100% no-repeat var(--sunk); border-radius: 6px; } .planbar i { position: absolute; overflow: hidden; height: 18px; font: 11px/18px var(--mono); padding: 0 4px; white-space: nowrap; background: var(--accent); color: var(--accent-ink); border-radius: 3px; } .planbar .bad { background: var(--red); }
 .btn[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.data tr.cur td, .data td.cur { background: color-mix(in srgb, var(--accent) 22%, transparent); }

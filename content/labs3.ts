@@ -512,4 +512,22 @@ export const REVISED_LABS: Lab[] = [
     ],
     debrief: 'The enlarged subnet had swallowed the network of the branch. The hosts at headquarters no longer asked the router, and the old, more specific route drew the replies for 10.30.0.128 to .255 to the wrong side. Enlarging means: first look at what lies in the other half. And when a network moves, its old route has to go.',
   },
+  {
+    id: 'office-build', title: 'One office, from plan to test', minutes: 30, quietFeedback: true,
+    scenario: 'An office moves in. The cables are in place, everything else is missing: all switch ports are in VLAN 1, no trunk, no gateway. The plan: VLAN 10 STAFF 10.40.10.0/24, VLAN 20 PHONES 10.40.20.0/24, VLAN 30 SERVERS 10.40.30.0/24, gateway always .1 on R1. The link SW1 – SW2 (fa0/7 on both) and the link SW1 (fa0/8) – R1 (g0/0) become trunks. The hosts have their addresses already. Check after every step.',
+    objectives: ['Carry out a VLAN plan in the right order', 'Check each layer before the next one is built on it', 'Allow on each trunk only what is needed behind it'],
+    start: net().add('router', 'R1', 400, 50).add('switch', 'SW1', 270, 210).add('switch', 'SW2', 540, 210)
+      .add('pc', 'DESK1', 60, 120, { ip: '10.40.10.11/24', gateway: '10.40.10.1' }).add('pc', 'PHONE1', 60, 260, { ip: '10.40.20.11/24', gateway: '10.40.20.1' }).add('server', 'FILES', 200, 390, { ip: '10.40.30.5/24', gateway: '10.40.30.1', services: { http: true } })
+      .add('pc', 'DESK2', 750, 120, { ip: '10.40.10.12/24', gateway: '10.40.10.1' }).add('pc', 'PHONE2', 750, 290, { ip: '10.40.20.12/24', gateway: '10.40.20.1' })
+      .wire('DESK1 SW1:fa0/1', 'PHONE1 SW1:fa0/2', 'FILES SW1:fa0/3', 'DESK2 SW2:fa0/1', 'PHONE2 SW2:fa0/2', 'SW1:fa0/7 SW2:fa0/7', 'SW1:fa0/8 R1:g0/0').done(),
+    palette: [], locked: ['DESK1', 'DESK2', 'PHONE1', 'PHONE2', 'FILES'], tools: ['Device settings', 'Terminal', 'Packet view'],
+    tasks: [
+      { id: 't1', text: 'Step 1, access ports: desks in VLAN 10, phones in VLAN 20, FILES in VLAN 30. Check with show vlan brief on both switches.', checks: [{ is: 'vlan', dev: 'DESK1', vlan: 10 }, { is: 'vlan', dev: 'DESK2', vlan: 10 }, { is: 'vlan', dev: 'PHONE1', vlan: 20 }, { is: 'vlan', dev: 'PHONE2', vlan: 20 }, { is: 'vlan', dev: 'FILES', vlan: 30 }, { is: 'ran', dev: 'SW1', cmd: '^sh(ow)?\\s+vlan' }, { is: 'ran', dev: 'SW2', cmd: '^sh(ow)?\\s+vlan' }] },
+      { id: 't2', text: 'Step 2, trunk between the switches: exactly the VLANs that have ports on both sides or a way to the gateway. Check: DESK1 reaches DESK2, PHONE1 reaches PHONE2.', hint: 'Who sits behind SW2? VLAN 30 does not.', checks: [{ is: 'trunk', a: 'SW1', b: 'SW2', vlans: [10, 20], not: [1, 30] }, { is: 'ping', from: 'DESK1', to: 'DESK2' }, { is: 'ping', from: 'PHONE1', to: 'PHONE2' }] },
+      { id: 't3', text: 'Step 3, trunk to the router and the three gateways. Check: DESK1 and FILES reach their own gateway.', hint: 'Device settings of R1, sub-interfaces for 10, 20 and 30.', checks: [{ is: 'trunk', a: 'SW1', b: 'R1', vlans: [10, 20, 30], not: [1] }, { is: 'pingIp', from: 'DESK1', ip: '10.40.10.1' }, { is: 'pingIp', from: 'PHONE2', ip: '10.40.20.1' }, { is: 'pingIp', from: 'FILES', ip: '10.40.30.1' }] },
+      { id: 't4', text: 'Step 4, across the VLANs: DESK2 opens the page on FILES.', checks: [{ is: 'http', from: 'DESK2', target: 'FILES' }] },
+      { id: 't5', text: 'Everything works now. What is still missing before you hand over the office?', options: ['A fourth VLAN as a reserve for later', 'Rules on R1: phones still reach FILES', 'A second address for each of the desks', 'The VLAN number 1 on both trunks'], checks: [{ is: 'choice', answer: 'Rules on R1: phones still reach FILES' }], explain: 'The router connects all VLANs with each other. Who may reach whom must be decided by rules.' },
+    ],
+    debrief: 'Access ports, trunk, gateway, across: each step stands on the one before, and each has its own test. If step 4 had failed, steps 1 to 3 would already have been proved, and the fault could only have been in step 4. Whoever configures everything first and then tests must search everywhere.',
+  },
 ]

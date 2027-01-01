@@ -13,6 +13,7 @@ import { BestPath, DrElection, Mtree, OutageFig, Rip, Rpki, Spf } from './routin
 import { AccessFig, Alarms, CertCheckFig, CryptoFig, Flood, PortScan, TunnelMtu, VulnRank, ZoneMap } from './security.tsx'
 import { FrameWire, PoeBudget, PoeLoss, PortReadings, SnoopTree } from './eth.tsx'
 import { ConfigLife, Fragments, HostView, PlanMap } from './host.tsx'
+import { PortModes, TagJourney, TrunkMatrix } from './vlans.tsx'
 import { BlockRuler, PlanFault, WrongAnswer } from './blocks.tsx'
 import { Evidence, ThreeWays } from './layers.tsx'
 import { CablePins, CliModes, FramePath, StateTable } from './boxes.tsx'
@@ -34,6 +35,7 @@ export const FIGURES: Record<string, { title: string; C: ComponentType<{ opts: R
   spf: { title: 'Map and shortest paths', C: Spf, sim: true }, rip: { title: 'RIP round by round', C: Rip, sim: true }, dr: { title: 'Designated router', C: DrElection, sim: true }, bestpath: { title: 'BGP path selection', C: BestPath, sim: true }, rpki: { title: 'Origin validation', C: Rpki }, outage: { title: 'Length of an interruption', C: OutageFig }, mtree: { title: 'Multicast trees', C: Mtree, sim: true },
   portscan: { title: 'Port scan from three places', C: PortScan, sim: true }, flood: { title: 'Overload', C: Flood, sim: true }, zonemap: { title: 'Zone matrix', C: ZoneMap, sim: true }, certcheck: { title: 'Certificate check', C: CertCheckFig, sim: true }, crypto: { title: 'Hash and key exchange', C: CryptoFig }, tunnel: { title: 'Packet size in the tunnel', C: TunnelMtu }, alarms: { title: 'Genuine and false alarms', C: Alarms }, vulnrank: { title: 'What is patched first?', C: VulnRank, sim: true }, access: { title: 'Decision for one access', C: AccessFig, sim: true },
   stpmap: { title: 'A tree that recalculates', C: StpMap }, maclearn: { title: 'A switch learns', C: MacLearn }, laghash: { title: 'Which cable of the bundle?', C: LagHash }, lacppair: { title: 'Do both ends agree?', C: LacpPair }, mstregion: { title: 'One region or several?', C: MstRegion }, guardchain: { title: 'The protection chain of an access switch', C: GuardChain, sim: true },
+  portmodes: { title: 'Port modes at both ends', C: PortModes }, tagjourney: { title: 'The tag on its way', C: TagJourney }, trunkmatrix: { title: 'VLANs on a chain of trunks', C: TrunkMatrix },
   blockruler: { title: 'Block ruler', C: BlockRuler }, wronganswer: { title: 'What went wrong?', C: WrongAnswer }, planfault: { title: 'One line is wrong', C: PlanFault },
   threeways: { title: 'One fault, three searches', C: ThreeWays }, evidence: { title: 'Same symptom, eight causes', C: Evidence },
   statetable: { title: 'A firewall takes notes', C: StateTable }, framepath: { title: 'A frame inside the device', C: FramePath }, cablepins: { title: 'Eight wires, five cables', C: CablePins }, climodes: { title: 'Where am I in the command line?', C: CliModes },

@@ -164,10 +164,12 @@ Segment one physical network into many, and route between them. *Intermediate, p
 4. **Trunk Links**: Configuring trunks deliberately · Pruning: only where needed · Challenge: three of five VLANs
 5. **Router on a Stick**: Sub-interfaces · A packet between VLANs, and the bottleneck · Challenge: three VLANs routed, a fourth isolated
 6. **Layer 3 Switches and SVIs**: SVIs and routed ports · Moving gateways · Challenge: ten minutes for the cutover
-7. **VLAN Distribution Protocols**: VTP and its revision number · MVRP and automation · Challenge: reconstruct a VTP accident
-8. **Isolation within a VLAN**: Protected ports · Private VLANs · Challenge: hotel rooms on two switches
-9. **VLAN Security**: VLAN hopping · Hardening and rules between VLANs · Challenge: close every gap
-10. **VLAN Troubleshooting**: Mismatches and missing VLANs · A method for layer 2 paths · Challenge: five VLANs, four switches, six faults
+7. **VLAN Design**: A scheme for numbers and names · How far a VLAN reaches, and who may talk to whom · Challenge: the VLAN sheet of a library
+8. **VLAN Distribution Protocols**: VTP and its revision number · MVRP and automation · Challenge: reconstruct a VTP accident
+9. **Isolation within a VLAN**: Protected ports · Private VLANs · Challenge: hotel rooms on two switches
+10. **VLAN Security**: VLAN hopping · Hardening and rules between VLANs · Challenge: close every gap
+11. **VLAN Build**: Build in steps, check every step · VLANs on a server, and the handover · Challenge: one office, from plan to test
+12. **VLAN Troubleshooting**: Mismatches and missing VLANs · A method for layer 2 paths · Six faults and how they look · Challenge: five VLANs, four switches, six faults
 
 ## 11. Routing Fundamentals
 

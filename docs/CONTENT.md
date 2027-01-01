@@ -91,6 +91,9 @@ say why they are wrong. Azerbaijani uses one word for one thing; the same file h
 | `sshpaths` | `kind` = J, L, R, D |
 | `frametime` | `rate` = 6/24/54/150/600/1200; `bytes` = 1500/200; `frames` = 1/8/32; `ask` = on |
 | `fouraddr` | `way` = up/down/mesh |
+| `portmodes` | `a`, `b` = access, trunk, fixed, auto, desirable |
+| `tagjourney` | `fault` = none, port, database, allowed, native |
+| `trunkmatrix` | |
 | `blockruler` | `cidr` |
 | `wronganswer` | `level` = 1–3 |
 | `planfault` | `plan` = 1–5 |

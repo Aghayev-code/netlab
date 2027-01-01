@@ -772,5 +772,11 @@
  "What went wrong?": "Səhv harada oldu?",
  "Subnetting tasks on three levels. A wrong answer is explained by the mistake that leads to it.": "Üç səviyyədə alt şəbəkə tapşırıqları. Səhv cavab ona gətirən yanlışlıqla izah olunur.",
  "One line is wrong": "Bir sətir səhvdir",
- "Five address plans: find the overlap, the crooked start, the network that is too small.": "Beş ünvan planı: üst-üstə düşməni, əyri başlanğıcı, çox kiçik şəbəkəni tapın."
+ "Five address plans: find the overlap, the crooked start, the network that is too small.": "Beş ünvan planı: üst-üstə düşməni, əyri başlanğıcı, çox kiçik şəbəkəni tapın.",
+ "The tag on its way": "Tag-in yolu",
+ "A frame across three switches: where the tag is, and where four faults end the journey.": "Kadr üç switch-dən keçir: tag haradadır və dörd nasazlıq yolu harada bitirir.",
+ "Port modes at both ends": "Hər iki ucda port rejimi",
+ "Access, trunk, dynamic: what two ports make of it together.": "Access, trunk, dinamik: iki port birlikdə nə alır.",
+ "VLANs on a chain of trunks": "Trunk zəncirində VLAN-lar",
+ "Which VLANs must each trunk allow, and which are too much?": "Hər trunk hansı VLAN-lara icazə verməlidir, hansılar artıqdır?"
 }

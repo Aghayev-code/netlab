@@ -28,6 +28,7 @@ Use an empty number at both ends or label everything. || Best of all, every chil
 For a trunk set four things: mode, native VLAN, allowed list, and no negotiation. || Before the ferry leaves: which harbour, which gate, who is allowed on board, and no discussions at the ramp.
 Without the word “add” the list is replaced and not extended. All others are gone. || “Buy milk” instead of “buy milk as well”: your partner comes home with nothing but milk.
 Ports that want to become a trunk by themselves can be fooled by an attacker. || A door that opens to everyone who says “I am a colleague” opens a bit too easily.
+Both ends together decide what the cable becomes. So set both, and do not let them guess. || Two people at a narrow door, both saying “after you”: nobody goes through.
 Both ends must have the same settings. Always look at both side by side. || On a seesaw it is no use to look only at one side.
 == trunks/pruning
 A trunk should carry only the VLANs that are needed on the other side. || The bus does not go to a village where nobody lives any more.
@@ -49,6 +50,15 @@ A port to another router needs no VLAN. It gets its own address. || A direct lin
 If the new device takes over the old gateway address, the PCs notice nothing. || The doctor’s practice has a new doctor, but the phone number is the same. The patients ring as before.
 Prepare everything beforehand, switch over quickly in one go, and have the way back ready. || On moving day the boxes are packed, the lorry is there, and you still have the old key.
 DHCP helper, rules and the routes back are often forgotten. || After moving you have the furniture, but the post still goes to the old flat.
+== vlan-design/numbers-and-names
+Choose numbers from which you can read the network. Then you need to look up less. || Hotel room 312 is on the third floor. Nobody has to ask at the desk.
+Leave gaps between the numbers, so that something can be added in the middle later. || In a card index you leave empty cards between the letters.
+Name a VLAN after its task and not after a person or a place. Switches look only at the number. || On the jar you write “sugar” and not “from grandma”, otherwise nobody else finds it.
+== vlan-design/reach-and-matrix
+Keep a VLAN within one building, if nothing speaks against it. Then a fault stays there as well. || Every ship has several watertight compartments. A leak fills one of them and not the whole ship.
+First write down who may talk to whom. Only then configure. || Before a wedding, you make a seating plan. Nobody moves tables while the guests come in.
+The same table gives you the trunks, the rules and the list of tests. || A shopping list that is also the recipe and the checklist for packing.
+
 == vlan-protocols/vtp
 VTP distributes the VLAN list to all switches by itself. || One person changes the shared calendar, and it is changed for the whole family.
 The list with the higher number wins, even if it is wrong. So an old switch can delete everything. || An old phone syncs with the cloud, and suddenly all your new contacts are gone.
@@ -72,6 +82,15 @@ Most real leaks are simpler: no rules at the router, or a server with one foot i
 Go through a fixed list: ports, trunks, services, unused sockets. || Before the holiday: windows shut, stove off, tap closed, key with the neighbour.
 The gateway needs rules for who may do what. First the exceptions, then the ban, then the rest. || “Guests may use the bathroom, not the bedroom, and otherwise do as they like.”
 Simple lists forget who has asked. So they can block the answer to a permitted question. || You may phone out, but the doorman turns away the person you invited, because they are not on the list.
+== vlan-build/build-in-steps
+One step, one test, then the next step. So you always know where the fault must be. || When you build a tower of bricks, you check every row with the spirit level and not only the roof.
+A switch needs three things: the list of VLANs, the way up, and the sockets. || A post office needs the list of districts, the lorry and the counters.
+Start at the far end and set a timer that undoes everything if you lose contact. || You paint the floor from the far corner towards the door, and not the other way round.
+== vlan-build/vlan-on-linux
+A server can also read the labels itself and then live in several networks over one cable. || A caretaker with several keys comes through one front door and can enter several flats.
+Switch and server must agree whether there is a label or not. Otherwise both are right and nothing works. || One of them speaks by sign language, and the other has closed their eyes.
+The work is done only when someone else can manage without you. || A good babysitter’s note: where the nappies are, when bedtime is, whom to call.
+
 == vlan-troubleshooting/trunk-mismatches
 Ask first: all VLANs or only one? That halves the search. || Is the whole house dark or only the kitchen? Then you know whether to look at the main switch or at one fuse.
 For one VLAN four things must be right: port, existence, every trunk, and the gateway. || For the parcel to arrive, the sender, the depot, every lorry and the letter box must play along.
@@ -81,3 +100,8 @@ Follow the MAC address from switch to switch. Where it is missing, the fault is 
 Begin in the middle. So each look rules out half of the way. || To find the page in a dictionary you open it in the middle and not at A.
 Compare both ends of the suspicious link line by line. || Two almost identical pictures: find the difference. It goes faster if they lie side by side.
 After the repair test all VLANs, not only the one that was broken. || After the plumber has gone, you turn on every tap and not only the new one.
+
+== vlan-troubleshooting/six-faults
+The lamp is on in all six cases. So do not look at the cable, but at the settings. || The car starts and still does not move: you need not check the battery, but the gear.
+“Allowed” and “exists” are two different things. Both are needed. || You have a ticket for the train, but the train does not stop here. Or it stops, and you have no ticket.
+Always ask the question that rules out most of what remains. || In the game “Who am I?” you first ask “Am I a person?” and not “Am I Napoleon?”.

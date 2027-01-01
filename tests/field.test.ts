@@ -52,6 +52,7 @@ const TYPED: Record<string, Read[]> = {
   'three-answers': [['tcp.flags.reset == 1', 'tcp.srcport', uniq], ['ip.dst == 203.0.113.9 and tcp.flags.syn == 1', 'frame.number', count], ['tcp.flags.syn == 1 and tcp.flags.ack == 0', 'tcp.options.mss_val', uniq]],
   'tcp-stories': [['tcp.analysis.duplicate_ack', 'tcp.ack', uniq], ['tcp.analysis.window_update', 'frame.number', uniq], ['tcp.flags.reset == 1', 'tcp.srcport', uniq], ['tcp.stream == 3 and tcp.analysis.retransmission', 'frame.number', count]],
   'stuck-upload': [['tcp.analysis.retransmission', 'frame.number', count]],
+  'leaking-trunk': [['arp.opcode == 1 and arp.src.proto_ipv4 == 10.8.99.2', 'vlan.id', (l) => l[0]], ['not vlan', 'frame.number', count]],
   trunk: [['ip.src == 10.0.10.15', 'vlan.id', (l) => l[0]], ['frame.number == 15', 'vlan.id', (l) => l[0].split(',')[1]]],
   join: [['wlan_rsna_eapol.keydes.msgnr == 1 and wlan.da == 02:00:5e:00:17:b2', 'frame.number', count], ['wlan.fc.type_subtype == 12', 'wlan.fixed.reason_code', (l) => parseInt(l[0], 16)], ['dns.a', 'dns.a']],
   walk: [['wlan.fc.type_subtype == 4', 'wlan_radio.channel', (l) => new Set(l).size], ['wlan.fc.type == 2 and wlan.bssid == 02:00:5e:00:17:11', 'wlan_radio.signal_dbm', (l) => l.at(-1)!], ['wlan.fc.retry == 1', 'frame.number', count]],
@@ -100,6 +101,6 @@ describe('plain words', () => {
       expect(sec.plain, `${s.id}: ${sec.title}`).toBeDefined(); expect(sec.plain!.simple.length, `${s.id}: ${sec.title}`).toBeGreaterThan(24); expect(sec.plain!.example.length, `${s.id}: ${sec.title}`).toBeGreaterThan(24)
       expect(seen.has(sec.plain!.example), `repeated: ${sec.plain!.example}`).toBe(false); seen.add(sec.plain!.example); n++
     }
-    expect(n).toBe(1862)
+    expect(n).toBe(1878)
   })
 })

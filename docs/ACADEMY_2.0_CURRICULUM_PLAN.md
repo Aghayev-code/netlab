@@ -1,6 +1,6 @@
 # Academy 2.0: curriculum plan
 
-Status: audit and target structure for all 21 modules. Modules 1 to 9, 11, 12, 14 and 16 to 21 are built to this plan. The other 3 modules are unchanged and follow one by one.
+Status: audit and target structure for all 21 modules. Modules 1 to 12, 14 and 16 to 21 are built to this plan. The other 2 modules are unchanged and follow one by one.
 
 The numbers of submodules and lessons below are targets that follow from the topics. They are not quotas. If a topic turns out to need less, it gets less.
 
@@ -358,7 +358,9 @@ Added beyond the list: six interactive figures (a tree that recalculates, a lear
 
 ### Module 10: VLANs and Trunking
 
-12 submodules, 25 lessons. Priority 3. Prerequisites: module 9.
+Built. 12 submodules, 25 lessons, 3 in-lesson practices, 5 simulator labs. Prerequisites: module 9.
+
+New: the submodules VLAN design and VLAN build, a lesson on six faults and their output, a table of port modes, the figures port modes, tag on its way and VLANs on a chain of trunks, the lab “One office, from plan to test”, and two field labs (a leaking native VLAN in Wireshark, a tagged frame built in Python). All choice questions were revised. Not tried here: the Cisco commands, the Linux VLAN interface (the kernel of the test machine has no support for it) and Packet Tracer.
 
 | # | Submodule | Action | Lessons | What changes |
 |---|---|---|---|---|
