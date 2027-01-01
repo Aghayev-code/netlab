@@ -84,6 +84,10 @@ say why they are wrong. Azerbaijani uses one word for one thing; the same file h
 | `alarms` | `events`, `attacks`, `noise` |
 | `vulnrank` | `by` = score, risk |
 | `access` | – |
+| `cloudpath` | `route` = igw, nat, none; `acl` = out; `service` = all, local, off |
+| `restapi` | `method`, `path` |
+| `kubepath` | `label`, `target` |
+| `availability` | `double` = numbers of the doubled parts, `common` |
 | `mtree` | `tree` = unicast, shared, source; `receivers=R4,R5` |
 | `bytes` | `id` = syn, query, error, reset; `names=off` hides the meanings for reading exercises |
 | `flowtable` | none |

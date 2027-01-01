@@ -319,13 +319,15 @@ See what the network is doing with SNMP, flows, logs and captures. *Advanced, pu
 
 Quality of service, overlays, data centres, automation, SDN and cloud. *Advanced, published.*
 
-1. **Quality of Service**: Marking and queuing · Shaping and policing · Challenge: clear calls on a full line
-2. **MPLS**: Labels and label-switched paths · Layer 3 VPNs and traffic engineering · Challenge: a customer packet through the core
-3. **SD-WAN**: Overlay, underlay and path selection · Migrating from MPLS · Challenge: a policy for two lines
-4. **VXLAN and EVPN**: VXLAN encapsulation · EVPN as the control plane · Challenge: one segment across two rows
-5. **Data-Centre Fabrics**: From three tiers to Clos · Sizing a fabric · Challenge: a fabric for 1,200 servers
-6. **Cloud Networking**: Virtual networks, gateways and security groups · Peering and hybrid connections · Challenge: office and cloud with the same addresses
-7. **Software-Defined Networking**: Separating the planes · When the controller fails · Challenge: you are the controller
-8. **Network Automation**: Data formats, APIs and scripts · Source of truth, testing and rollout · Challenge: one VLAN, fifty switches
-9. **Virtual and Container Networking**: Virtual switches, namespaces and Docker · Kubernetes networking · Challenge: two containers that do not see each other
-10. **Designing for Resilience**: Calculating availability · Failure domains, safe changes and review · Capstone: a company with four sites
+1. **Quality of Service: Classes and Queues**: Marking and queuing · From applications to classes · Challenge: clear calls on a full line
+2. **Shaping, Policing and Short Queues**: Shaping and policing · Short queues, and a policy along the whole path · Challenge: three routers, three counters
+3. **MPLS**: Labels and label-switched paths · Labels in operation and their faults · Challenge: the night of the new link
+4. **MPLS Services and Segment Routing**: Layer 3 VPNs and traffic engineering · Layer 2 services and segment routing · Challenge: a customer packet through the core
+5. **SD-WAN**: Overlay, underlay and path selection · Migrating from MPLS · Challenge: a policy for two lines
+6. **VXLAN and EVPN**: VXLAN encapsulation · EVPN as the control plane · Reading EVPN routes · Challenge: one segment across two rows
+7. **Data-Centre Fabrics**: From three tiers to Clos · Sizing a fabric · Challenge: a fabric for 1,200 servers
+8. **Cloud Networking**: Virtual networks, gateways and security groups · Peering and hybrid connections · Challenge: office and cloud with the same addresses
+9. **Software-Defined Networking**: Separating the planes · When the controller fails · Challenge: you are the controller
+10. **Network Automation**: Data formats, APIs and scripts · Source of truth, testing and rollout · Challenge: one VLAN, fifty switches
+11. **Virtual and Container Networking**: Virtual switches, namespaces and Docker · Kubernetes networking · Challenge: two containers that do not see each other
+12. **Designing for Resilience**: Calculating availability · Failure domains, safe changes and review · Capstone: a company with four sites

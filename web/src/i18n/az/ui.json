@@ -586,5 +586,14 @@
  "What is patched first?": "Əvvəlcə nə yamaqlanır?",
  "Sort findings by score alone, then by reachability and exploitation.": "Tapıntıları əvvəl yalnız bala, sonra əlçatanlığa və istismara görə sıralayın.",
  "Decision for one access": "Bir giriş üçün qərar",
- "Person, device, target and place: who gets in, and who does not?": "Şəxs, cihaz, hədəf və yer: kim daxil olur, kim olmur?"
+ "Person, device, target and place: who gets in, and who does not?": "Şəxs, cihaz, hədəf və yer: kim daxil olur, kim olmur?",
+ "Cloud and automation": "Bulud və avtomatlaşdırma",
+ "Path to a cloud instance": "Bulud instansiyasına yol",
+ "Route, address, filters and service: who causes a timeout, and who a refusal?": "Marşrut, ünvan, filtrlər və xidmət: timeout-a kim səbəb olur, rəddə kim?",
+ "REST interface of a switch": "Switch-in REST interfeysi",
+ "Send real requests to a small interface and watch status codes and VLANs.": "Kiçik interfeysə həqiqi sorğular göndərin, status kodlarını və VLAN-ları izləyin.",
+ "Path to a Kubernetes service": "Kubernetes xidmətinə yol",
+ "Labels, ports and policies: find out why a service does not answer.": "Label-lər, portlar və siyasətlər: xidmətin niyə cavab vermədiyini tapın.",
+ "Availability of a chain": "Zəncirin əlçatanlığı",
+ "Calculate downtime, double single parts, and add a shared cause.": "Dayanma vaxtını hesablayın, ayrı hissələri ikiləşdirin, ortaq səbəb əlavə edin."
 }

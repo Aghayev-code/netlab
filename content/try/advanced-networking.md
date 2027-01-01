@@ -22,11 +22,28 @@
 = 21 ms
 ! A buffer of 2 MB is full after 21 ms if gigabit comes in and only 200 Mbit/s may go out. After that, the provider discards blindly.
 
+== qos/designing-classes 2 | powershell | Calculate the voice class
+> $calls = 30; $bytes = 160 + 12 + 8 + 20
+> "$($bytes * 8 * 50 / 1000) kbit/s per call, $($calls * $bytes * 8 * 50 / 1e6) Mbit/s for $calls calls"
+= 80 kbit/s per call, 2.4 Mbit/s for 30 calls
+! Insert your own number of simultaneous calls. With G.729, only 20 bytes of voice are left instead of 160: a call then needs 24 kbit/s.
+
+== qos-shaping/aqm-and-path 1 | powershell | Measure your own bufferbloat
+> $r = Test-Connection 9.9.9.9 -Count 10; 'Empty: {0:n0} ms' -f ($r | Measure-Object -Average -Property ($r[0].PSObject.Properties.Name -match '^(Latency|ResponseTime)$')[0]).Average
+! Now start a large upload, for example to your cloud drive, and repeat the command. Under 30 ms more is very good; more than 200 ms more means that calls will suffer during every upload.
+
 == mpls/labels-lsp 4 | powershell | Take a label apart
 > $v = 0x0012D140
 > "label $($v -shr 12)  class $(($v -shr 9) -band 7)  bottom $(($v -shr 8) -band 1)  ttl $($v -band 255)"
 = label 301  class 0  bottom 1  ttl 64
 ! 32 bits: label 301, bottom of the stack, TTL 64. Now you can read an MPLS header with nothing but arithmetic.
+
+== mpls-vpn/segment-routing 2 | powershell | Read a list of segments
+> $names = @{ 16001 = 'PE1'; 16003 = 'P3'; 16004 = 'PE4' }
+> 0x03E83000, 0x03E84100 | ForEach-Object { $l = $_ -shr 12; "$l $($names[$l]) last=$(($_ -shr 8) -band 1)" }
+= 16003 P3 last=0
+= 16004 PE4 last=1
+! Each number is one label entry of 32 bits, without the TTL. The upper 20 bits are the label, and bit 8 says whether it is the last one. First to P3, then to PE4.
 
 == sd-wan/overlay-selection 2 | powershell | Which line is better right now?
 > $lines = @{ n = 'mpls'; loss = 0; ms = 40 }, @{ n = 'fibre'; loss = 0.2; ms = 18 }, @{ n = 'lte'; loss = 2.5; ms = 55 }

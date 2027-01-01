@@ -4,6 +4,12 @@ Voice needs punctuality, files need quantity. Each class gets what matters to it
 Mark at the entrance, where you know the device, and trust the mark from then on. || At the hospital entrance you get a coloured wristband. Nobody examines you again at each door.
 Different queues: one for all, one always first, or shares for each. || One queue, a lane for emergencies, or “three from the left, one from the right”.
 The priority lane must remain small, otherwise it is no longer one. || If every second car has a blue light, no ambulance gets through.
+== qos/designing-classes
+Few classes that everyone understands. And begin with what can wait. || Before guests arrive you do not sort the whole flat. You first clear away what is lying in the way.
+Count how many talk at the same time, not how many telephones there are. || A house has 40 residents, but the lift is planned for the morning, not for all 40 at once.
+The mark has to be translated at every border, and can get lost there. || A suitcase with a “fragile” sticker in three languages. In the fourth country nobody can read it.
+Whoever has never tried it under load only hopes. || A fire drill shows that the emergency exit is locked. The plan on the wall did not say so.
+
 == qos/shaping-policing
 One lets the surplus wait, the other throws it away. || “Please wait outside” or “sorry, full” – the club can do either.
 Slow down yourself before the provider does it blindly. || Better to brake yourself before the bend than to be braked by the wall.
@@ -14,10 +20,27 @@ The first router sticks on a label, and the others look only at the label. || At
 The core needs no knowledge about customers and can steer traffic deliberately. || The baggage belt does not know who you are. That is exactly why it works for everyone.
 Different protocols distribute the labels. Newer ones do with fewer. || The luggage tags are printed by the airline, by the airport, or already at home.
 Several labels: the outer one leads through the network, the inner one to the customer. || The container has a number for the ship, the box inside one for the shop.
+== qos-shaping/aqm-and-path
+A queue that is too long helps nobody. Everyone gets something, but much too late. || A restaurant that accepts every guest: nobody is turned away, and everybody waits two hours for the soup.
+Say early that it is getting tight. Then the senders become slower before everything is jammed. || The sign “traffic jam in 5 km” helps more than the brake lights directly in front of you.
+Each station has its own task, in both directions. || In a relay race it is not enough if the first runner is fast. And on the way back everything starts again.
+For a rush at noon you need order. If it is full all day long, you need a bigger shop. || One queue at the baker’s on Saturday morning is normal. Every day from eight to five means: a second counter.
+== mpls/label-operations
+A small sticker with four pieces of information: number, class, “last one” and remaining steps. || A luggage tag: flight number, priority, “final destination”, and how many changes are left.
+The map says where to go. But the parcel only moves on if the next one also knows the number. || The sat nav shows the new motorway. But the toll gate there does not know your badge yet.
+Every sticker makes the parcel a little thicker. So the letter box has to be larger. || Whoever wraps a present twice needs a larger bag.
+Do not test the road next to it, but the one the customers drive on. || The lift company presses the button and rides along. It does not take the stairs to check whether the top floor exists.
+
 == mpls/l3vpn-te
 Two customers may use the same addresses, because an extra number keeps them apart. || Two classes both have a pupil number 7. With the class name in front, it is clear.
 The packet gets two labels, crosses the core, and is ordinary again at the end. || Your letter travels in the bag to Rome, in the box for the south, and there it is again just a letter.
 Traffic can be led over a longer but free way. || The navigation app sends some of the cars over the country road, though the motorway would be shorter.
+== mpls-vpn/segment-routing
+The provider can play a router, a cable or a switch for you. With a switch, you also share the faults. || A shared wall with the neighbour is fine. A shared kitchen means that his burnt milk is your problem as well.
+The sender writes the stations on the packet. Those on the way just cross one off. || A treasure hunt with a note: first to the oak, then to the bridge. Nobody on the way has to know the whole plan.
+Everyone has thought about the detour before the road is closed. || Whoever knows the second way home does not stop to look at the map when the bridge is closed.
+There are newer forms. You do not need all of them, you only have to recognise them. || You do not have to be able to repair the lift to know when it is the right choice.
+
 == sd-wan/overlay-selection
 Several lines are used at once, and the best one at the moment is chosen for each application. || For the date you take the taxi, for the shopping the bus, depending on what is running well today.
 A rule says: which program, which quality, which order, and what if nothing is good enough. || “Take the train. If it is more than ten minutes late, the bus. If neither runs, ring me.”
@@ -37,6 +60,12 @@ The local VLAN number and the global number are linked at each switch. || In eve
 Instead of asking everybody, the switches tell each other who is where. || The school sends round a class list. Nobody has to shout “Is Tom with you?” any more.
 Different messages: where a device is, who takes part, which networks there are. || On the notice board: who lives where, who is coming to the party, which rooms are open.
 Every switch is the gateway, with the same address. So nobody has to take a detour. || On each floor there is a coffee machine instead of only one in the basement.
+== vxlan-evpn/evpn-routes
+Three kinds of notice: “I am in the group”, “this person lives with me”, “through me you get to that town”. || The notice board in a large building: members of the choir, who lives on which floor, and where the bus to the city leaves.
+Between two groups the traffic changes into a common lane and then out again. || Two flats, one staircase. You go out of your flat, through the staircase, and into the other one.
+A server with two cables must not receive everything twice. So one of the two is responsible. || Two parents, one child at kindergarten. They agree who picks it up, and the other one steps in if needed.
+First the floor, then the walls, then the lamp. Whoever starts with the lamp searches for a long time. || If the light does not work, you first check the fuse, then the switch, and only then the bulb of the third lamp.
+
 == datacenter-fabrics/clos-ecmp
 In the past traffic went mostly out and in, today mostly from server to server. The old design is too narrow for that. || The road to the town centre is wide, but now everyone wants to go from suburb to suburb.
 Every lower switch is connected to every upper one. So every way is equally long. || From each village there is a road to each market. Wherever you go, you change only once.

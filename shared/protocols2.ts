@@ -228,4 +228,49 @@ export const MORE_SEQUENCES: Record<string, Sequence> = {
       return [on, { from: 0, to: 2, label: 'Keepalive', note: 'After a quiet period the client sends a probe without new data. Its sequence number is one less than the next one, so the server has to answer.', fields: [['Len', '0']] }, { from: 2, to: 0, label: 'ACK', note: 'The server is alive, and the firewall has seen traffic: its clock starts again.', state: [['Firewall', 'entry renewed']] }, { from: 0, to: 2, label: 'Data', note: 'An hour later the connection still works. The interval must be shorter than the shortest idle limit on the way.' }]
     },
   },
+  mpls: {
+    id: 'mpls', title: 'MPLS: one packet, two labels', actors: ['CE 1', 'PE1', 'P1', 'P2', 'PE2', 'CE 2'],
+    options: [{ id: 'php', label: 'The outer label is removed', values: [['yes', 'by P2, the last but one'], ['no', 'by PE2 itself']] }],
+    build: (o) => [
+      { from: 0, to: 1, label: 'IP 10.5.0.7 → 10.6.0.9', note: 'An ordinary packet. The customer’s router knows nothing of MPLS.', fields: [['Labels', 'none']] },
+      { from: 1, to: 2, label: '[17] [301] IP', note: 'PE1 finds the destination in the customer’s own table. It puts on the inner label 301 for the customer and the outer label 17 for the way to PE2.', fields: [['Outer', '17'], ['Inner', '301']], state: [['PE1', 'push 301, push 17']] },
+      { from: 2, to: 3, label: '[42] [301] IP', note: 'P1 reads only the outer label and exchanges it. It has no route to 10.6.0.0.', fields: [['Outer', '42'], ['Inner', '301']], state: [['P1', 'swap 17 → 42']] },
+      ...(o.php === 'yes' ? [{ from: 3, to: 4, label: '[301] IP', note: 'P2 already removes the outer label. So PE2 needs only one lookup.', fields: [['Outer', 'removed'], ['Inner', '301']] as [string, string][], state: [['P2', 'pop 42']] as [string, string][] }] : [{ from: 3, to: 4, label: '[55] [301] IP', note: 'P2 exchanges the label as well. PE2 has to look twice: once for itself, once for the customer.', fields: [['Outer', '55'], ['Inner', '301']] as [string, string][], state: [['P2', 'swap 42 → 55']] as [string, string][] }]),
+      { from: 4, to: 5, label: 'IP 10.5.0.7 → 10.6.0.9', note: 'The inner label says which customer it is. PE2 removes it and delivers an ordinary packet.', fields: [['Labels', 'none']], state: [['PE2', 'pop 301']] }],
+  },
+  evpn: {
+    id: 'evpn', title: 'EVPN: a machine moves', actors: ['VM', 'Leaf 2', 'Leaf 9', 'Other leaves'],
+    options: [{ id: 'by', label: 'Addresses are learned', values: [['evpn', 'by EVPN'], ['flood', 'from the traffic only']] }],
+    build: (o) => {
+      const ev = o.by === 'evpn'
+      return [
+        { from: 0, to: 1, label: 'First frame', note: 'The machine runs behind leaf 2. The leaf learns its MAC address at the port, like any switch.', state: [['Leaf 2', 'MAC at port 7']] },
+        ...(ev ? [{ from: 1, to: 3, label: 'BGP: type 2, sequence 0', note: 'Leaf 2 tells all others: this MAC and IP are with me. They know it before the first packet.', fields: [['MAC', '02:00:00:00:00:0a'], ['IP', '10.1.10.5'], ['Next hop', '10.255.0.2']] as [string, string][], state: [['Other leaves', 'MAC behind leaf 2']] as [string, string][] }] : [{ from: 1, to: 3, label: 'Frame to all leaves', note: 'Nobody has announced anything. The others learn from the first frame that reaches them.', state: [['Other leaves', 'MAC behind leaf 2']] as [string, string][] }]),
+        { from: 0, to: 2, label: 'The VM moves and sends', note: 'The machine has been moved to another rack and keeps its addresses. Now leaf 9 sees it at its own port.', state: [['Leaf 9', 'MAC at port 3']] },
+        ...(ev ? [{ from: 2, to: 3, label: 'BGP: type 2, sequence 1', note: 'Leaf 9 announces the same address with a higher number. The higher number wins.', fields: [['Next hop', '10.255.0.9'], ['Sequence', '1']] as [string, string][], state: [['Other leaves', 'MAC behind leaf 9']] as [string, string][] }, { from: 2, to: 1, label: 'Withdraw', note: 'Leaf 2 sees the newer announcement and withdraws its own. The change is complete in well under a second.', state: [['Leaf 2', 'MAC behind leaf 9']] as [string, string][] }, { from: 3, to: 2, label: 'Data to the VM', note: 'Everyone sends to the right place.' }]
+          : [{ from: 3, to: 1, label: 'Data to the VM', lost: true, note: 'The others still believe the old place. Leaf 2 no longer has the machine, and the data is lost.' }, { from: 0, to: 3, label: 'Gratuitous ARP', note: 'Only when the machine itself sends something to everyone, or the old entry expires after minutes, do the others learn the new place.', state: [['Other leaves', 'MAC behind leaf 9']] as [string, string][] }])]
+    },
+  },
+  netconf: {
+    id: 'netconf', title: 'NETCONF: change with a safety net', actors: ['Script', 'Router'],
+    options: [{ id: 'ok', label: 'After the change the script', values: [['yes', 'still reaches the router'], ['no', 'has locked itself out']] }],
+    build: (o) => [
+      { from: 0, to: 1, label: '<hello>', note: 'Over SSH on port 830 both sides list what they can do.', fields: [['Capabilities', 'candidate, confirmed-commit, validate']] },
+      { from: 0, to: 1, label: '<lock> candidate', note: 'Nobody else may change the draft now.', state: [['Draft', 'locked'], ['Running', 'old']] },
+      { from: 0, to: 1, label: '<edit-config> candidate', note: 'The change goes into a draft. The router works on as before.', state: [['Draft', 'new'], ['Running', 'old']] },
+      { from: 0, to: 1, label: '<validate>', note: 'The router checks the draft as a whole: types, references, missing parts.' },
+      { from: 0, to: 1, label: '<commit> confirmed, 120 s', note: 'The draft becomes active, all at once. At the same time a clock starts.', state: [['Running', 'new'], ['Clock', '120 s']] },
+      ...(o.ok === 'yes' ? [{ from: 0, to: 1, label: '<get> neighbours', note: 'The script opens the connection again and compares: as many neighbours as before.' }, { from: 0, to: 1, label: '<commit>', note: 'The confirmation stops the clock. The change is permanent.', state: [['Running', 'new'], ['Clock', 'stopped']] as [string, string][] }, { from: 0, to: 1, label: '<unlock>', note: 'The draft is free for others.' }]
+        : [{ from: 0, to: 1, label: '<get> neighbours', lost: true, note: 'No answer. The change has cut off the script’s own way.' }, { from: 1, to: 1, label: 'Clock at zero', note: 'Nobody has confirmed. The router returns to the old configuration by itself.', state: [['Running', 'old'], ['Clock', 'expired']] as [string, string][] }, { from: 0, to: 1, label: '<get> neighbours', note: 'Two minutes later everything is as before. Nobody had to drive there.' }])],
+  },
+  container: {
+    id: 'container', title: 'From one container to another', actors: ['web', 'Bridge, DNS', 'db'],
+    options: [{ id: 'net', label: 'The containers are', values: [['same', 'in the same network of their own'], ['diff', 'in different networks'], ['def', 'both in the default network']] }, { id: 'host', label: 'The program calls', values: [['name', 'db:5432'], ['local', 'localhost:5432']] }],
+    build: (o) => {
+      if (o.host === 'local') return [{ from: 0, to: 0, label: 'SYN to 127.0.0.1:5432', note: 'In a container, localhost is the container itself. The packet does not leave it.' }, { from: 0, to: 0, label: 'RST', note: 'Nobody listens on port 5432 in the container web. The program reports “connection refused”.' }]
+      const ask = { from: 0, to: 1, label: 'Address of db?', note: 'The program asks the name server that Docker puts into every container: 127.0.0.11.' }
+      if (o.net !== 'same') return [ask, { from: 1, to: 0, label: 'Name not found', note: o.net === 'def' ? 'In the default network “bridge”, Docker does not resolve container names.' : 'The name server only knows containers that share a network with the one that asks.' }]
+      return [ask, { from: 1, to: 0, label: '172.18.0.3', note: 'Both are in the same network, so the name is known.' }, { from: 0, to: 2, label: 'SYN to 172.18.0.3:5432', note: 'Through the veth pair to the bridge and through the next pair into the other container. Like two PCs on one switch.' }, { from: 2, to: 0, label: 'SYN, ACK', note: 'The database listens on 0.0.0.0:5432. No published port was necessary.' }]
+    },
+  },
 }
