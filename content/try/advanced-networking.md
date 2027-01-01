@@ -97,6 +97,29 @@
 > Resolve-DnsName db.internal.example -Server 10.0.0.2
 ! The first command shows which names your PC sends to which DNS server. The second asks the cloud resolver directly. Use your own values.
 
+== cloud-networking/reachability 1 | powershell | Six subnets from one block
+> $plan = [ordered]@{ 'public-a' = '10.60.0.0/24'; 'public-b' = '10.60.1.0/24'; 'app-a' = '10.60.10.0/23'; 'app-b' = '10.60.12.0/23'; 'db-a' = '10.60.20.0/24'; 'db-b' = '10.60.21.0/24' }
+> $plan.Keys | ForEach-Object { $p = [int]$plan[$_].Split('/')[1]; '{0,-9} {1,-14} {2} usable' -f $_, $plan[$_], ([math]::Pow(2, 32 - $p) - 5) }
+= public-a  10.60.0.0/24   251 usable
+= public-b  10.60.1.0/24   251 usable
+= app-a     10.60.10.0/23  507 usable
+= app-b     10.60.12.0/23  507 usable
+= db-a      10.60.20.0/24  251 usable
+= db-b      10.60.21.0/24  251 usable
+! AWS and Azure reserve five addresses in each subnet. Change the plan for your own example and keep gaps for later.
+
+== cloud-networking/reachability 4 | powershell | Filter a flow log
+> $log = '203.0.113.50 10.60.0.15 443 ACCEPT', '10.60.0.15 10.60.10.27 8080 REJECT', '10.60.0.15 10.60.12.40 8080 REJECT'
+> $log | ForEach-Object { $s, $d, $p, $a = $_.Split(' '); [pscustomobject]@{ Source = $s; Port = $p; Action = $a } } | Where-Object Action -eq 'REJECT' | Group-Object Source, Port | ForEach-Object { "$($_.Count)x $($_.Name)" }
+= 2x 10.60.0.15, 8080
+! Group instead of reading line by line: one source, one port, twice. That is one cause and not two.
+
+== cloud-connectivity/hubs-endpoints 3 | powershell | What does the traffic cost?
+> $gb = 20000; $internet = 0.08; $nat = 0.045
+> "Internet: $($gb * $internet) EUR, through NAT as well: $($gb * ($internet + $nat)) EUR"
+= Internet: 1600 EUR, through NAT as well: 2500 EUR
+! Insert the current prices of your provider. The order of magnitude shows at once whether the design has to be changed.
+
 == sdn/planes 2 | powershell | A flow table in four lines
 > $flows = @{ prio = 100; dst = '10.0.0.3'; port = 80; act = 'output:2' }, @{ prio = 10; dst = '10.0.0.3'; port = 0; act = 'drop' }
 > function Decide($d, $p) { ($flows | Where-Object { $_.dst -eq $d -and ($_.port -eq 0 -or $_.port -eq $p) } | Sort-Object { -$_.prio } | Select-Object -First 1).act }
@@ -129,12 +152,78 @@
 > $hosts | ForEach-Object { [pscustomobject]@{ Host = $_; Ping = Test-Connection $_ -Count 1 -Quiet; SSH = (Test-NetConnection $_ -Port 22 -WarningAction SilentlyContinue).TcpTestSucceeded } } | Export-Csv inventory.csv -NoTypeInformation
 ! An inventory without any risk. Replace the list by `Get-Content hosts.txt`, and it works for 200 devices.
 
+== network-automation/yang-netconf 1 | powershell | Why text is a bad source
+> $old = 'Gi1/0/1 connected 10 a-full a-1000'; $new = 'Gi1/0/1 up 10 1000 full'
+> $old, $new | ForEach-Object { "speed: $($_.Split(' ')[4])" }
+> ('{"name":"Gi1/0/1","speed":1000}' | ConvertFrom-Json).speed
+= speed: a-1000
+= speed: full
+= 1000
+! The script always takes the fifth column. After the update it reads nonsense without any error message. The field with a name still fits.
+
+== automation-practice/python-practice 1 | powershell | The same plan in PowerShell
+> $want = @{ 10 = 'staff'; 20 = 'voice'; 40 = 'cameras' }; $have = @{ 10 = 'staff'; 20 = 'telephones'; 30 = 'lab' }
+> $want.Keys | Sort-Object | Where-Object { $have[$_] -ne $want[$_] } | ForEach-Object { "vlan $_; name $($want[$_])" }
+> "not in the plan: $($have.Keys | Where-Object { -not $want.ContainsKey($_) })"
+= vlan 20; name voice
+= vlan 40; name cameras
+= not in the plan: 30
+! This is the result for acc-03. Nothing has been changed, you have only compared two lists.
+
+== automation-practice/ansible-practice 2 | powershell | Fill a template
+> $t = "hostname NAME`ninterface gi1/0/1`n switchport access vlan USERS"
+> @{ name = 'acc-01'; vlan = 110 }, @{ name = 'acc-02'; vlan = 120 } | ForEach-Object { $t.Replace('NAME', $_.name).Replace('USERS', $_.vlan) }
+= hostname acc-01
+= interface gi1/0/1
+=  switchport access vlan 110
+= hostname acc-02
+= interface gi1/0/1
+=  switchport access vlan 120
+! One text, two results. Add a third device: only one more line of data is needed.
+
 == network-automation/source-of-truth 4 | powershell | Find drift
 > $target = 'vlan 10', 'vlan 20', 'ntp server 10.0.0.1'; $actual = 'vlan 10', 'vlan 30', 'ntp server 10.0.0.1'
 > Compare-Object $target $actual | ForEach-Object { "$($_.SideIndicator) $($_.InputObject)" }
 = => vlan 30
 = <= vlan 20
 ! `=>` stands only on the device, `<=` only in the plan. Now a human has to decide which side is right.
+
+== linux-networking/namespaces 1 | powershell | A namespace in WSL
+> wsl --list --verbose
+> wsl -u root -- ip netns add web
+> wsl -u root -- ip netns exec web ip -br addr
+> wsl -u root -- ip netns del web
+! In the namespace there is only `lo`, and it is switched off. If `wsl` is missing: `wsl --install` in a PowerShell with administrator rights, then restart.
+
+== linux-networking/bridge-nat 1 | powershell | Does this computer forward?
+> Get-NetIPInterface -AddressFamily IPv4 | Format-Table InterfaceAlias, Forwarding, NlMtu
+> wsl -- cat /proc/sys/net/ipv4/ip_forward
+! Windows has the same switch as Linux, per interface. *Disabled* and 0 are the normal case: a PC is not a router. With Docker running, you find 1 on Linux.
+
+== container-networking/docker-practice 3 | powershell | Which ranges does Docker use?
+> docker network ls -q | ForEach-Object { docker network inspect $_ --format '{{.Name}} {{range .IPAM.Config}}{{.Subnet}}{{end}}' }
+> Find-NetRoute -RemoteIPAddress 172.20.4.17 | Select-Object InterfaceAlias, NextHop
+! Compare the first list with the address plan of your company. The second command shows where your PC would send a packet for this address.
+
+== kubernetes-networking/policies-ingress 1 | powershell | A service without endpoints
+> kubectl create deployment api --image=nginx
+> kubectl expose deployment api --port 80 --target-port 8080
+> kubectl get endpoints api
+> kubectl set selector service api app=typo; kubectl get endpoints api
+> kubectl delete service,deployment api
+! You need a practice cluster, for example the one in Docker Desktop. First there is an endpoint with the wrong port (nginx listens on 80): refused. With the wrong selector the list is empty.
+
+== network-change/planning 2 | powershell | When do I have to turn back?
+> $end = [datetime]'2026-05-08 02:00'; $back = 45; $test = 30
+> ($end - (New-TimeSpan -Minutes ($back + $test))).ToString('HH:mm')
+= 00:45
+! Write this time in large figures on the plan. Whoever decides only when they are tired decides to go on.
+
+== network-change/execution 1 | powershell | Before and after on your own PC
+> $before = Get-NetRoute -AddressFamily IPv4 | ForEach-Object { "$($_.DestinationPrefix) $($_.NextHop)" }
+> Write-Host 'Now connect or disconnect your VPN, then press Enter'; $null = Read-Host
+> $after = Get-NetRoute -AddressFamily IPv4 | ForEach-Object { "$($_.DestinationPrefix) $($_.NextHop)" }; Compare-Object $before $after
+! Only the differences appear: `=>` is new, `<=` has disappeared. An empty result means that nothing has changed.
 
 == container-networking/bridges-namespaces 1 | powershell | Virtual switches on your PC
 > Get-NetAdapter -IncludeHidden | Where-Object InterfaceDescription -match 'Hyper-V|vEthernet|VirtualBox|VMware' | Format-Table Name, InterfaceDescription, Status
@@ -163,3 +252,10 @@
 > "interruption: $(@($log | Where-Object { $_ -eq 'False' }).Count * $step) s"
 = interruption: 1.5 s
 ! Take the log from the switchover test in the routing module. Write your expectation down first: only the difference teaches you something.
+
+== resilience-capstone/dossier 2 | powershell | An alarm for the reserve
+> $expected = @{ R1 = 2; B1 = 2; B2 = 2; B3 = 2; R2 = 2 }; $now = @{ R1 = 2; B1 = 2; B2 = 1; B3 = 1; R2 = 2 }
+> $expected.Keys | Sort-Object | Where-Object { $now[$_] -lt $expected[$_] } | ForEach-Object { "$_ has $($now[$_]) of $($expected[$_]) neighbours" }
+= B2 has 1 of 2 neighbours
+= B3 has 1 of 2 neighbours
+! Both report the same line: B2–B3 is dead. All sites can still be reached, and that is exactly why you need this alarm.

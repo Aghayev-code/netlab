@@ -20,8 +20,8 @@ Get-DhcpServerv4ScopeStatistics Get-DnsClient Get-DnsClientCache Get-DnsClientDo
 Get-NetAdapter Get-NetAdapterAdvancedProperty Get-NetAdapterStatistics Get-NetConnectionProfile Get-NetFirewallPortFilter Get-NetFirewallProfile Get-NetFirewallRule Get-NetIPAddress Get-NetIPConfiguration Get-NetIPInterface Get-NetIPv6Protocol
 Get-NetNeighbor Get-NetQosPolicy Get-NetRoute Get-NetTCPConnection Get-NetTCPSetting Get-NetUDPEndpoint Get-Process Get-Random Get-Service Get-SmbConnection Get-SmbShare Get-WinEvent Group-Object Invoke-Item Invoke-RestMethod Invoke-WebRequest Measure-Command
 Measure-Object New-NetFirewallRule New-NetQosPolicy New-NetRoute Out-File Out-Null Out-String Read-Host Remove-Item Remove-NetFirewallRule Remove-NetNeighbor Remove-NetQosPolicy Remove-NetRoute Resolve-DnsName Select-Object Select-String
-Set-Clipboard Sort-Object Start-Process Start-Sleep Start-Transcript Stop-Transcript Tee-Object Test-Connection Test-NetConnection Where-Object
-curl.exe docker ipconfig klist netsh nltest pathping ping ssh-keygen w32tm whoami`.split(/\s+/).map((x) => x.toLowerCase()))
+Set-Clipboard Sort-Object Start-Process Start-Sleep Start-Transcript Stop-Transcript Tee-Object Test-Connection Test-NetConnection Where-Object Write-Host
+curl.exe docker ipconfig klist kubectl netsh nltest pathping ping ssh-keygen w32tm whoami wsl`.split(/\s+/).map((x) => x.toLowerCase()))
 /** Commands that change something on the learner's computer. Each needs its undo in the same exercise, or is harmless. */
 const UNDO: Record<string, string> = { 'new-netroute': 'remove-netroute', 'new-netfirewallrule': 'remove-netfirewallrule', 'new-netqospolicy': 'remove-netqospolicy', 'start-transcript': 'stop-transcript' }
 

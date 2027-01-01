@@ -1,6 +1,6 @@
 # Academy 2.0: curriculum plan
 
-Status: audit and target structure for all 21 modules. Modules 4, 12 and 18 are built to this plan. The other 18 modules are unchanged and follow one by one.
+Status: audit and target structure for all 21 modules. Modules 4, 12, 18 and 21 are built to this plan. The other 17 modules are unchanged and follow one by one.
 
 The numbers of submodules and lessons below are targets that follow from the topics. They are not quotas. If a topic turns out to need less, it gets less.
 
@@ -623,7 +623,9 @@ Not built: Nmap against own containers and WireGuard between two containers as D
 
 ### Module 21: Advanced Networking
 
-18 submodules, 38 lessons. Priority 1. Prerequisites: modules 11, 12, 18, 20.
+Built. 18 submodules, 38 lessons, 9 in-lesson practices, 2 simulator labs. Prerequisites: modules 11, 12, 18, 20.
+
+Notes: the Docker Compose exercise, the namespace and bridge commands and the iptables rule were run for real before they were written down. Not built for this module: a Kubernetes cluster and an EVPN fabric with FRR; those outputs follow the documentation and are kept short. New visuals: queue weights, label path, EVPN routes, cloud path, REST conversation, service path in Kubernetes, availability calculator. New simulator lab: replacing a switch without forgetting a device.
 
 | # | Submodule | Action | Lessons | What changes |
 |---|---|---|---|---|

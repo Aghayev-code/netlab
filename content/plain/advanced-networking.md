@@ -81,11 +81,23 @@ A subnet is public because of its route, not because of its name. || A door with
 Go through five points in order: route, address, group, list, program. || Television dark: plug, socket, remote control, input, channel.
 One protects the single machine and remembers, the other protects the subnet and forgets. || The flat door knows its residents. The gate in the yard checks everyone each time, in both directions.
 What goes out costs money. So the design decides on the bill. || With the mobile tariff calls within the family are free, abroad they are expensive. You choose accordingly.
+== cloud-networking/reachability
+Three floors, two buildings. Only the entrance is open to the street. || A bank has a hall for customers, offices behind it and the safe in the cellar. And if one branch burns down, the other one is open.
+No answer at all and the answer “no” are two different faults. || You ring at a door. Silence means: wrong house or the bell is broken. “We are closed!” means: you are in the right place.
+Do not write down who may enter but which role. || “Staff only” on the door remains right, even if ten new colleagues start tomorrow.
+The provider writes down who wanted to go where and whether they got in. || The porter’s book: name, time, room, “let in” or “sent away”. What was talked about is not in it.
+
 == cloud-networking/hybrid
 Over the Internet quickly and cheaply, or by a line of your own, steadily and expensively. || Bus or company car: one is available today, the other you order.
 If A knows B and B knows C, A still does not reach C. A hub connects them all. || My friend’s friend does not have my key. For that, we would need a common caretaker.
 If both use the same addresses, it does not work. Plan the ranges before clicking. || Two trains with the same number at the same platform. Nobody gets on the right one.
 Names must be found from both sides. This is often forgotten. || Two companies merge, but each still has only its own phone book.
+== cloud-connectivity/hubs-endpoints
+All are connected to one hub, but each has its own list of destinations. || One bus station for everybody. But with a school ticket you only get to the school, not to the airport.
+Do not give the partner the key to the house, but a hatch to one service. || At the ice-cream parlour you order through the window. Nobody has to go into the kitchen for this.
+In is free, out costs money. So let data leave as rarely as possible. || In the car park you drive in for nothing. You pay at the exit, and every time you leave.
+Two providers only help if everything exists twice, including the knowledge. || Two cars in the yard are of no use if only one person in the family has a driving licence.
+
 == sdn/planes
 Three tasks: forward, decide, operate. In SDN the deciding moves to one central place. || In the past each traffic light decided for itself. Now there is a control centre that sees the whole city.
 Switches get simple rules: if this, then that, with an order. || A recipe card: “If the light is red: stop. Otherwise: go.”
@@ -103,11 +115,38 @@ A short script does the same thing on all devices and never forgets one. || You 
 You describe the target, not the steps. If it is already right, nothing happens. || The thermostat is set to 21 degrees. If it is already warm enough, the heating stays off.
 Begin with reading. It harms nothing and shows results at once. || As an apprentice you watch first and hand over the tools before you do the wiring yourself.
 Passwords do not belong in the script but in a safe. || You do not write the PIN on the bank card.
+== network-automation/yang-netconf
+Text for people is a bad source for programs. Fixed fields are better. || A handwritten letter can be read by anyone at home. At the office they would rather have a form with boxes.
+The form says which boxes there are and what may be entered. || In the box “date of birth” you cannot enter “blue”. The counter sends it back at once.
+First a draft, then a check, then everything at once. And without a confirmation everything goes back. || You rearrange the living room on paper, try it out for an evening, and only then drill the holes.
+Three ways to the same form. Choose the one that fits the task. || You can hand in your tax return by post, online, or through an adviser. It is the same form.
+== automation-practice/python-practice
+Read, compare, and only then act. Each part can be tested on its own. || Before shopping you look into the fridge, compare it with the list, and write down only what is missing.
+The dry run shows surprises before they hurt. || At the dress rehearsal you notice that the door on the stage opens in the wrong direction.
+Change, look again, and stop if it goes wrong several times. || If the third light bulb in a row burns out, you do not screw in a fourth one. You look at the cable.
+The script gets its own key, not yours. || The cleaning company has a key of its own. If it is lost, you change one lock and not your whole life.
+== automation-practice/ansible-practice
+Write down each fact once, and as far up as possible. || “The whole school eats at 12:30, class 1b at 12:00.” You do not write the time on every child’s timetable.
+One letter with gaps, and the computer fills in the names. || The certificate for the sports day: same text, 200 different names and times.
+The check run says what is different. Why it is different, only people know. || The stocktaking shows three jackets too few. Whether they were stolen or lent out, the list does not know.
+First one, then five, then many. And at the first bang you stop. || You salt the soup with a pinch, taste it, and do not empty the whole packet into the pot.
+
 == network-automation/source-of-truth
 Decide on one place that is right. Everything else is only a copy. || On which calendar does the dentist’s appointment count: the phone, the fridge, or Dad’s memory?
 Every change takes the same way: proposal, automatic check, second person, try out, apply. || A new dish: idea, tasting, second cook, small portion, and then onto the menu.
 If you do not confirm, the device goes back by itself. That saves you if you lock yourself out. || The alarm clock rings again after five minutes unless you really switch it off.
 Compare target and reality every night. Differences are either mistakes or missing knowledge. || In the evening you compare the till with the receipts and not only at the end of the year.
+== linux-networking/namespaces
+One computer can contain several separate network worlds, each at first completely empty. || Several flats in one house. Each has its own door, its own bell and its own mess.
+A cable and a switch made of commands. You do the same as on a desk, only with the keyboard. || Building with toy bricks on the screen: the rules are the same, but nothing lies on the floor.
+Afterwards you find everything again that you know: ARP, routes, a MAC address table. || In a model railway there are signals and points as well, only smaller.
+A program that only listens to itself does not hear anyone outside. || Somebody with headphones on does not hear the bell, although they are at home.
+== linux-networking/bridge-nat
+To get out you need three things: a way, somebody who passes it on, and a sender’s address that can be answered. || A letter from a children’s camp: letter box, postman, and the address of the camp as the sender.
+Look at several places until the packet no longer appears. The fault is just before. || You have lost your scarf. You go back the way you came: still on in the shop, gone at the bus stop.
+On a server there are the same things as in a cabinet, but as commands. || A multi-tool: knife, screwdriver and scissors in one, instead of three tools in a box.
+What you type applies until the next restart. What you write in a file stays. || Written with a finger on the steamed-up window, or with a pen in the notebook.
+
 == container-networking/bridges-namespaces
 In a computer with many virtual machines there is a switch made of software. || In a department store with many shops you do not go out into the street to change from one to the other.
 A container is a normal program that sees only its own small network world. || A child in a play tent: it has its own house, though it is in the living room.
@@ -115,12 +154,34 @@ With -p you connect a port of the computer to one of the container. Think about 
 Use names, because the addresses change every time. || You look for your friend at the festival by name and not by “third tent on the left”, for tents move.
 In a container “localhost” means itself and not the computer around it. || “At my place” means something different for each person who says it.
 A few commands let you look inside the container’s network. || A small window in the oven door: you see what is happening without opening it.
+== container-networking/docker-practice
+One page describes which containers there are, who is next to whom, and which door is open. || The seating plan for a wedding: who sits at which table, and who is allowed behind the bar.
+Ask in order: page, name, port, way out. Then you know where it stops. || If the coffee machine is silent: water, beans, plug, button. And not straight to the repair shop.
+Docker takes addresses that look free. Perhaps somebody in the company already has them. || Someone sits down on an empty chair in the restaurant. The guest was only in the toilet.
+If the outer road is narrower, the inner one has to be told so. || The lorry leaves the yard easily and then gets stuck at the low bridge. A sign in the yard would have helped.
+
 == container-networking/kubernetes
 Every pod has its own address and reaches every other one directly. How, a plug-in takes care of. || Everyone in the company has a direct extension. How the lines run does not interest anyone.
 A service has a fixed name in front of pods that come and go. || “Table service” stays, even if a different waiter is working today.
 From outside, a request passes several stations, each with its own task. || Main gate, reception, department, person: that is how a visitor gets to your desk.
 By default everyone may talk to everyone. Rules have to be added. || A new open-plan office without doors: nice, until someone discusses salaries.
 Search from the inside out: pod, service, name, entrance. || No light on the balcony: first the bulb, then the switch, then the fuse, and not the other way round.
+== kubernetes-networking/policies-ingress
+One number on the front door, another one on the door of the room. Both have to be right. || “Dentist, 2nd floor” is on the bell. Upstairs the practice has the door number 14.
+Switched on does not mean ready. Only those who are ready get customers. || The shop assistant has arrived, but is still taking off their coat. The till opens in five minutes.
+First watch who talks to whom, then permit, then lock. And then try the lock. || Before you lock the garden gate, ask who uses the short cut: the postman, the neighbour, the cat.
+Every station has its own error message. It tells you how far you have got. || At the authority: “wrong building”, “counter closed”, “please come back tomorrow”. Each sentence means a different door.
+== network-change/planning
+What breaks most often is what was just being improved. So write down beforehand what you will do. || The tap had only dripped a little. After the repair there is a bucket in the hall.
+Calculate from the end: when must I turn back in order to be home in time? || On a mountain hike you turn back at 14:00 at the latest, even if the summit is near.
+Small things you just do. For large ones you need time, help and a way back. || You change a light bulb by yourself. To move the piano you call three friends and measure the door.
+Let somebody read it who was not there. Their questions are your gaps. || You give your recipe to a friend. “How much is *a little* flour?”
+== network-change/execution
+Count beforehand and count afterwards. A difference always has a reason. || After the school trip the teacher counts the children. “It looks like all of them” is not enough.
+Build the new one beside the old one, move over, and only then clear away. || You rent the new flat before you give up the old one. A week with two flats is cheap.
+One works, one reads along, and nobody has new ideas now. || In the cockpit one reads out the list, the other one presses. Even after ten thousand flights.
+Ask how it could happen and not who it was. || The glass has fallen from the edge of the table. The next one will be placed in the middle, whoever lays the table.
+
 == resilience-capstone/availability
 Each additional nine costs much more. Short repairs help as much as rare faults. || A car that breaks down rarely, or a garage round the corner that is quick: both get you to work.
 In a chain all must work. So the whole is worse than its weakest part. || Bus, train, underground: if one is late, you are late.
@@ -132,3 +193,13 @@ Borders keep a fault small. || Fire doors in the corridor: one room burns, but n
 Simple solutions fail less often and can be repaired at night. || A bicycle can be mended by the roadside, a sports car cannot.
 Test the reserve by really pulling the cable, announced and in daylight. || Whether the spare tyre has air in it, you do not want to find out in the rain on the motorway.
 Before the panel explain why you decided this way and what you left out. || The architect does not say “here is a wall” but why it stands there and not somewhere else.
+
+== resilience-capstone/requirements
+Ask until the wish becomes a number. || “A big cake, please.” For how many people? By when? Any nuts? Only then does the confectioner start.
+Show three ways with price and consequence. Then the other person can really choose. || The garage names three prices: only the brakes, brakes and tyres, or a different car.
+Write down why. In two years you will have forgotten it yourself. || On the back of the photo: “Summer 2019, the day the boat had a leak.” Without it, it is just a wet group.
+== resilience-capstone/dossier
+A few pages that are right help more than a shelf that nobody opens. || On the fridge there is a note with five telephone numbers. The thick telephone directory is in the cellar.
+Watch the reserve as well. You do not notice it when it is missing. || The spare key at the neighbour’s. That they moved away in spring you learn in front of the locked door.
+First say what will happen, then try it. Otherwise everything is right afterwards. || “I knew it” does not count if nobody heard you say it before the match.
+It is handed over when it works without you. || You can ride a bicycle when the hand on the saddle has long since let go.

@@ -326,8 +326,14 @@ Quality of service, overlays, data centres, automation, SDN and cloud. *Advanced
 5. **SD-WAN**: Overlay, underlay and path selection · Migrating from MPLS · Challenge: a policy for two lines
 6. **VXLAN and EVPN**: VXLAN encapsulation · EVPN as the control plane · Reading EVPN routes · Challenge: one segment across two rows
 7. **Data-Centre Fabrics**: From three tiers to Clos · Sizing a fabric · Challenge: a fabric for 1,200 servers
-8. **Cloud Networking**: Virtual networks, gateways and security groups · Peering and hybrid connections · Challenge: office and cloud with the same addresses
-9. **Software-Defined Networking**: Separating the planes · When the controller fails · Challenge: you are the controller
-10. **Network Automation**: Data formats, APIs and scripts · Source of truth, testing and rollout · Challenge: one VLAN, fifty switches
-11. **Virtual and Container Networking**: Virtual switches, namespaces and Docker · Kubernetes networking · Challenge: two containers that do not see each other
-12. **Designing for Resilience**: Calculating availability · Failure domains, safe changes and review · Capstone: a company with four sites
+8. **Cloud Networks**: Virtual networks, gateways and security groups · Planning subnets and reading flow logs · Challenge: the shop after the move
+9. **Connecting Clouds**: Peering and hybrid connections · Hubs, endpoints and two clouds · Challenge: office and cloud with the same addresses
+10. **Software-Defined Networking**: Separating the planes · When the controller fails · Challenge: you are the controller
+11. **Interfaces and Data Models**: Data formats, APIs and scripts · YANG, NETCONF and RESTCONF · Challenge: read the conversation
+12. **Automation in Practice**: A script that first only looks · Ansible: inventory, template, check run · Source of truth, testing and rollout · Challenge: one VLAN, fifty switches
+13. **Linux Networking**: Namespaces and virtual cables · The way out: routing and NAT · Challenge: four namespaces, four symptoms
+14. **Virtual Switches and Docker**: Virtual switches, namespaces and Docker · Networks with Docker Compose · Challenge: two containers that do not see each other
+15. **Kubernetes Networking**: Pods, services and ingress · Ports, policies and the way in · Challenge: three tickets from the cluster
+16. **Planning and Carrying Out Changes**: A plan that others can follow · Carrying out, checking and finishing · Challenge: judge the plan
+17. **Availability and Failure Domains**: Calculating availability · Failure domains, safe changes and review · Challenge: where does the money go?
+18. **Designing for Resilience**: From wishes to numbers · The handover: documents, monitoring, test protocol · Capstone: a company with four sites
