@@ -81,6 +81,9 @@ say why they are wrong. Azerbaijani uses one word for one thing; the same file h
 | `certcheck` | – |
 | `crypto` | `kind` = hash, dh |
 | `tunnel` | `mtu`, `size` |
+| `alarms` | `events`, `attacks`, `noise` |
+| `vulnrank` | `by` = score, risk |
+| `access` | – |
 | `mtree` | `tree` = unicast, shared, source; `receivers=R4,R5` |
 | `bytes` | `id` = syn, query, error, reset; `names=off` hides the meanings for reading exercises |
 | `flowtable` | none |

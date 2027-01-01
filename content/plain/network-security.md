@@ -89,6 +89,15 @@ Ask not only who comes, but also in what condition. || The driver has a licence,
 Devices that cannot log in get only the few ways they need. || The delivery robot has no identity card. So it may use only the corridor to the kitchen.
 Guests go only to the Internet and not into the house. || Visitors get coffee in the lobby and not a key.
 Several classes of devices, each with its own rules. With this you cover almost everything. || At the airport: crew, passengers, cleaners, visitors. Four queues, four rules.
+== wireless-dns-mail-security/wireless-threats
+A cable you can lock away. A radio signal can be heard by everyone who stands nearby. || A conversation in your living room stays there. If you shout it across the yard, the whole house listens.
+A name is not a proof. Your device must check who is really on the other side. || Two taxis with the same sign stand at the airport. Only one of them has the licence on the dashboard.
+Guests, staff and devices each get their own door, and behind it only what they need. || In the theatre, the audience, the actors and the deliveries use three different entrances.
+== wireless-dns-mail-security/dns-and-mail
+Before someone goes somewhere, they ask for the way. So at the information desk you notice who wants to go to a bad place. || The porter of a hotel hears every destination that guests give to the taxi driver.
+You publish a list: who may write in my name, and what should be done with the rest? || The school tells the parents: “Only Ms Aliyeva collects the children. Anyone else: please call us.”
+Genuine paper does not make the content true. For money, ask by a second path. || Someone rings at your grandmother’s door with a genuine uniform. She calls the office before she opens.
+
 == ids-ips/signatures-anomalies
 One recognises known patterns, the other notices that something is different from usual. || The wanted poster shows known thieves. The attentive neighbour notices that the light is on at 3 a.m.
 Watching disturbs nobody but stops nothing. Intervening stops things, and sometimes the wrong ones. || A camera or a guard: the camera never throws out a real customer.
@@ -133,6 +142,24 @@ Each has a lock and a key. You only give away the lock. || You hand out open pad
 One list says both: what do I send to you, and what do I believe coming from you? || The secretary’s office only passes on letters for Ms Kaya to Ms Kaya, and from her only accepts letters with her name on them.
 If someone unknown knocks, nobody answers. So you do not know whether anyone is at home. || The house without a name plate: no bell, no light. Only those who know the knock get in.
 WireGuard knows devices, not people. You have to take care of the people yourself. || A car key starts the car for anyone who holds it. Who may drive is up to you.
+
+== vulnerability-management/finding-and-rating
+First you need a list of what you own. || Whoever does not know how many windows the house has does not notice the one that is open.
+A look from outside is quick, but it is often mistaken. With a key you see what it is really like. || From the street the roof looks old. In the attic you see that it was sealed last year.
+How bad something is and how quickly you must act are two questions. || A tree stump in the garden is rotten through and through, but the loose step at the front door comes first.
+== vulnerability-management/patching
+Before you repair, take a photo, and know how to put everything back. || Before taking the washing machine apart, you photograph the hoses. And you start in the morning, not on Sunday evening.
+Until the spare part arrives, you can at least close the door to the room. || The pane is broken and the glazier comes on Thursday. Until then there is a board in front of it.
+If the lock was broken for days, a new lock is not enough. First look whether someone is in the house. || You change the lock and lock the burglar in the cellar.
+Measure how quickly you repair, not how many faults you have found. || The fire brigade counts the minutes until arrival, not the number of smoke detectors in town.
+== zero-trust-sase/zero-trust-architecture
+One looks at the papers and decides, another stands at the door and opens. || At a big concert, the office checks the list of names. The person at the barrier only hears “yes” or “no”.
+The more valuable the room, the more you have to show. || For the reading room of the library your name is enough. For the old manuscripts you need an identity card, gloves and an appointment.
+You do not rebuild the house in one weekend, but one room after another, while you live in it. || Renovating while living there: first the bathroom, then the kitchen. And there is always one place where you can cook.
+== zero-trust-sase/sase-and-edge
+If the goods are no longer in the warehouse, nobody should have to drive past it first. || You order a book from a shop round the corner, but it first has to be stamped at the head office in another town.
+It is a gift basket: the name is on the ribbon, but you have to look at what is inside. || Two hampers are called “Breakfast Deluxe”. In one there is coffee, in the other three kinds of jam.
+Those who are often on the move need something different from those who stay at home. || A travel agency is practical for frequent flyers. To go to the bakery next door, you do not need one.
 
 == incident-response/phases
 Prepare, detect, contain, remove, restore, learn. In this order. || Fire: know the exits, notice the smoke, close the door, put it out, clean up, and then buy an extinguisher.

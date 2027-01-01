@@ -1,6 +1,6 @@
 # Academy 2.0: curriculum plan
 
-Status: audit and target structure for all 21 modules. Module 4 (TCP/IP Model) is the pilot; modules 4 and 12 (Routing Protocols) are built to this plan. The other 19 modules are unchanged and follow one by one.
+Status: audit and target structure for all 21 modules. Modules 4, 12 and 18 are built to this plan. The other 18 modules are unchanged and follow one by one.
 
 The numbers of submodules and lessons below are targets that follow from the topics. They are not quotas. If a topic turns out to need less, it gets less.
 
@@ -540,7 +540,9 @@ Built. 17 submodules, 36 lessons, 15 in-lesson practices, 7 simulator labs, 18 f
 
 ### Module 18: Network Security
 
-18 submodules, 36 lessons. Priority 1. Prerequisites: modules 4, 9 to 11, 14, 16.
+Built. 18 submodules, 36 lessons, 13 in-lesson practices, 5 simulator labs. Prerequisites: modules 4, 9 to 11, 14, 16.
+
+Not built: Nmap against own containers and WireGuard between two containers as Docker labs. They could not be run where the course is written, and only tested exercises are published. Interactive figures, sequences and simulator labs take their place.
 
 | # | Submodule | Action | Lessons | What changes |
 |---|---|---|---|---|

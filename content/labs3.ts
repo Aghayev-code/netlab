@@ -124,4 +124,23 @@ export const REVISED_LABS: Lab[] = [
     ],
     debrief: 'A stateful firewall must see both directions. A second connection “to relieve it” makes it blind for one half and strict for the other. If all rules are correct and nothing comes back, look for the second path, not for a missing rule.',
   },
+  {
+    id: 'camera-island', title: 'An island for the cameras', minutes: 20, quietFeedback: true,
+    scenario: 'Two new cameras hang in the warehouse. The technician has already given them addresses from the new network 10.73.40.0/24, but their switch ports are still in the office VLAN 10. VLAN 40 exists: it leads through SW2 to the interface dmz of FW1. The cameras must send their pictures to the VENDOR and do nothing else. A PC in the office must be able to open their web page.',
+    objectives: ['Put devices that cannot be trusted into a network of their own', 'Permit exactly what they need', 'Separate devices within the same VLAN'],
+    start: net().add('pc', 'PC1', 80, 110, { ip: '10.73.10.10/24', gateway: '10.73.10.1' }).add('server', 'CAM1', 80, 250, { ip: '10.73.40.11/24', gateway: '10.73.40.1', services: { http: true } }).add('server', 'CAM2', 80, 390, { ip: '10.73.40.12/24', gateway: '10.73.40.1', services: { http: true } })
+      .add('switch', 'SW1', 290, 240, { ports: { 'fa0/1': { vlan: 10 }, 'fa0/2': { vlan: 10 }, 'fa0/3': { vlan: 10 }, 'fa0/7': { vlan: 10 }, 'fa0/8': { vlan: 40 } } }).add('firewall', 'FW1', 480, 240, { ips: { inside: '10.73.10.1/24', dmz: '10.73.40.1/24', outside: '198.51.100.1/24' }, acl: [{ action: 'permit', proto: 'any', src: '10.73.10.0/24', dst: 'any' }, { action: 'permit', proto: 'any', src: '10.73.40.0/24', dst: 'any' }] })
+      .add('switch', 'SW2', 390, 380, { ports: { 'fa0/1': { vlan: 40 }, 'fa0/2': { vlan: 40 } } }).add('switch', 'NET', 610, 240).add('server', 'VENDOR', 740, 120, { ip: '198.51.100.50/24', gateway: '198.51.100.1', services: { http: true, ssh: true } }).add('server', 'WEB', 740, 360, { ip: '198.51.100.7/24', gateway: '198.51.100.1', services: { http: true } })
+      .wire('PC1 SW1:fa0/1', 'CAM1 SW1:fa0/2', 'CAM2 SW1:fa0/3', 'SW1:fa0/7 FW1:inside', 'SW1:fa0/8 SW2:fa0/1', 'SW2:fa0/2 FW1:dmz', 'FW1:outside NET', 'VENDOR NET', 'WEB NET').done(),
+    palette: [], locked: ['PC1', 'CAM1', 'CAM2', 'SW2', 'VENDOR', 'WEB'], tools: ['Device settings', 'Terminal', 'Packet view'],
+    tasks: [
+      { id: 't1', text: 'CAM1 and CAM2 are in VLAN 40 and reach their gateway.', checks: [{ is: 'vlan', dev: 'CAM1', vlan: 40 }, { is: 'vlan', dev: 'CAM2', vlan: 40 }, { is: 'pingIp', from: 'CAM1', ip: '10.73.40.1' }, { is: 'pingIp', from: 'CAM2', ip: '10.73.40.1' }] },
+      { id: 't2', text: 'Both cameras reach the web service of VENDOR.', checks: [{ is: 'http', from: 'CAM1', target: 'VENDOR' }, { is: 'http', from: 'CAM2', target: 'VENDOR' }] },
+      { id: 't3', text: 'The cameras reach neither PC1 nor WEB, and VENDOR only on TCP 80.', checks: ['CAM1', 'CAM2'].flatMap((f) => [{ is: 'ping' as const, from: f, to: 'PC1', ok: false }, { is: 'http' as const, from: f, target: 'WEB', ok: false }, { is: 'ping' as const, from: f, to: 'WEB', ok: false }, { is: 'http' as const, from: f, target: 'VENDOR', port: 22, ok: false }]) },
+      { id: 't4', text: 'PC1 opens the web page of both cameras and still reaches WEB.', checks: [{ is: 'http', from: 'PC1', target: 'CAM1' }, { is: 'http', from: 'PC1', target: 'CAM2' }, { is: 'http', from: 'PC1', target: 'WEB' }] },
+      { id: 't5', text: 'The cameras cannot reach each other.', hint: 'They are in the same VLAN, so the firewall does not see this traffic. What can the switch port do?', checks: [{ is: 'ping', from: 'CAM1', to: 'CAM2', ok: false }, { is: 'http', from: 'CAM2', target: 'CAM1', ok: false }] },
+      { id: 't6', text: 'Next week the vendor moves to a new address. What is the best preparation?', options: ['Permit the cameras everything until the move is over', 'Have the new address confirmed, permit both for one week, then delete the old one', 'Put the cameras back into the office VLAN for the time being', 'Wait until the pictures are missing and then open all ports'], checks: [{ is: 'choice', answer: 'Have the new address confirmed, permit both for one week, then delete the old one' }], explain: 'An exception with an end date. “For the time being” usually lasts for years.' },
+    ],
+    debrief: 'The cameras have not become more secure. They still have the software of the manufacturer, with all its gaps. But whoever takes one over now sees a single address on a single port. That is the whole idea of segmentation: do not trust the device, limit the damage.',
+  },
 ]

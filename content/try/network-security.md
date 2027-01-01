@@ -133,7 +133,7 @@ Plug in the cable while the recording is running.
 == ids-ips/placement-tuning 2 | wireshark:five-stacks | Visible in spite of encryption
 > tls.handshake.extensions_server_name
 = 1
-! The name mail.example.test stands in the Client Hello. In addition you know address, time and amount. An IDS makes quite a lot of that.
+! The name mail.example.test stands in the `Client Hello`. In addition you know address, time and amount. An IDS makes quite a lot of that.
 
 == device-hardening/secure-management 2 | powershell | Which management ports are open?
 > foreach ($p in 22, 23, 80, 161, 443) { "$p  $((Test-NetConnection 192.168.1.1 -Port $p -WarningAction SilentlyContinue).TcpTestSucceeded)" }
@@ -190,3 +190,23 @@ Record while you switch on a WireGuard tunnel of your own.
 > wg
 > wg.type == 1
 ! Type 1 is the initiation, type 2 the response. After these two packets you only see type 4, data. If type 1 repeats every five seconds without type 2, the gateway does not know your key or does not receive anything.
+
+== wireless-dns-mail-security/wireless-threats 2 | powershell | Which old Wi-Fi networks does your PC still trust?
+> netsh wlan show profiles
+> netsh wlan show profile name="NAME" | Select-String 'Authentication', 'Connection mode'
+! Replace NAME by an entry from the list. Every old hotel network with *Open* and *Connect automatically* is an invitation to a twin. Remove it with `netsh wlan delete profile name="NAME"`.
+
+== wireless-dns-mail-security/dns-and-mail 2 | powershell | What does a domain say about forged mail?
+> Resolve-DnsName example.com -Type TXT | Where-Object Strings -match 'v=spf1' | Select-Object -Expand Strings
+> Resolve-DnsName _dmarc.example.com -Type TXT | Select-Object -Expand Strings
+! Insert your own domain. *p=none* means: forged mail is delivered. *p=reject* means: it is turned away. If the second command finds nothing, anyone can write in this name.
+
+== vulnerability-management/patching 1 | powershell | How old are the updates on your PC?
+> Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 5 HotFixID, Description, InstalledOn
+> (New-TimeSpan -Start (Get-HotFix | Sort-Object InstalledOn | Select-Object -Last 1).InstalledOn).Days
+! The second number is the days since the last update. More than 40 means that at least one monthly patch day was missed.
+
+== zero-trust-sase/zero-trust-architecture 2 | powershell | Would your PC pass a device check?
+> Get-MpComputerStatus | Format-List AntivirusEnabled, RealTimeProtectionEnabled, AntivirusSignatureAge
+> Get-NetFirewallProfile | Format-Table Name, Enabled
+! A decision point asks the same questions, only automatically and with every access. Signatures older than a few days or a switched-off profile would mean: read only in the browser.

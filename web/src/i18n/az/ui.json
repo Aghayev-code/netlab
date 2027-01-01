@@ -580,5 +580,11 @@
  "Hash and key exchange": "Hash və açar mübadiləsi",
  "Compare real SHA-256 values, and follow Diffie–Hellman with small numbers.": "Həqiqi SHA-256 qiymətlərini müqayisə edin və Diffie–Hellman-ı kiçik ədədlərlə izləyin.",
  "Packet size in the tunnel": "Tuneldə paket ölçüsü",
- "Calculate the overhead of IPsec and WireGuard, and the right MSS.": "IPsec və WireGuard-ın əlavə yükünü və düzgün MSS-i hesablayın."
+ "Calculate the overhead of IPsec and WireGuard, and the right MSS.": "IPsec və WireGuard-ın əlavə yükünü və düzgün MSS-i hesablayın.",
+ "Genuine and false alarms": "Həqiqi və yanlış həyəcanlar",
+ "Why a good detection system still raises mostly false alarms.": "Yaxşı aşkarlama sistemi niyə yenə əsasən yanlış həyəcan qaldırır.",
+ "What is patched first?": "Əvvəlcə nə yamaqlanır?",
+ "Sort findings by score alone, then by reachability and exploitation.": "Tapıntıları əvvəl yalnız bala, sonra əlçatanlığa və istismara görə sıralayın.",
+ "Decision for one access": "Bir giriş üçün qərar",
+ "Person, device, target and place: who gets in, and who does not?": "Şəxs, cihaz, hədəf və yer: kim daxil olur, kim olmur?"
 }

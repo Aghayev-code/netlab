@@ -14,7 +14,7 @@ import { subnetInfo, parseIp } from '../shared/ip.ts'
 import type { Fig } from '../shared/api.ts'
 
 const course = loadCourse(join(import.meta.dirname, '../content'))
-const FIGS = ['topologies', 'signal', 'bits', 'subnet', 'transfer', 'packets', 'delivery', 'encapsulation', 'osi', 'header', 'seq', 'flow', 'terminal', 'capture', 'split', 'vlsm', 'drill', 'ipv6', 'wildcard', 'channels', 'zone', 'link', 'airtime', 'rules', 'import', 'load', 'counter', 'qos', 'fabric', 'flowtable', 'cwnd', 'sliding', 'spf', 'rip', 'dr', 'bestpath', 'rpki', 'outage', 'mtree', 'portscan', 'flood', 'zonemap', 'certcheck', 'crypto', 'tunnel', 'bytes']
+const FIGS = ['topologies', 'signal', 'bits', 'subnet', 'transfer', 'packets', 'delivery', 'encapsulation', 'osi', 'header', 'seq', 'flow', 'terminal', 'capture', 'split', 'vlsm', 'drill', 'ipv6', 'wildcard', 'channels', 'zone', 'link', 'airtime', 'rules', 'import', 'load', 'counter', 'qos', 'fabric', 'flowtable', 'cwnd', 'sliding', 'spf', 'rip', 'dr', 'bestpath', 'rpki', 'outage', 'mtree', 'portscan', 'flood', 'zonemap', 'certcheck', 'crypto', 'tunnel', 'alarms', 'vulnrank', 'access', 'bytes']
 
 describe('curriculum', () => {
   it('has 21 modules; each has as many submodules as its subject needs, each with at least 2 lessons', () => {

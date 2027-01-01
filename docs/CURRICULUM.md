@@ -267,15 +267,23 @@ Radio fundamentals, 802.11 operation, design, security and fault finding. *Inter
 Threats, segmentation, firewalls, VPNs, access control and hardening. *Advanced, published.*
 
 1. **Principles of Network Security**: Protection goals, threats and risk · Defence in depth and zero trust · Challenge: ten findings, one small budget
-2. **Common Network Attacks**: Reconnaissance, spoofing and man-in-the-middle · Denial of service · Challenge: read an attack from a capture
-3. **Segmentation**: Zones and trust levels · Microsegmentation, OT and IoT · Challenge: one infected PC and the backup
-4. **ACLs and Firewall Policy**: Standard and extended access lists · Building and reviewing a policy · Challenge: a rule set that has grown for ten years
-5. **VPN Technologies**: IPsec building blocks · TLS VPN, WireGuard, sites and remote access · Challenge: a tunnel with four disagreements
-6. **Network Access Control**: 802.1X in wired networks · Posture, guests and simple devices · Challenge: access control for one floor
-7. **Intrusion Detection and Prevention**: Signatures, anomalies and rates of error · Placement and tuning · Challenge: tune ten rules
-8. **Hardening Network Devices**: Secure management · Control plane and baseline · Challenge: bring a switch up to standard
-9. **Cryptography for Network Engineers**: Ciphers, hashes, signatures · Certificates, PKI and TLS settings · Challenge: four certificate faults
-10. **Responding to Incidents**: Phases and roles · Containment, evidence and lessons · Challenge: twenty minutes
+2. **Reconnaissance**: What is public anyway · Port scans, and how to see them · Challenge: the view from outside
+3. **Spoofing and the Man in the Middle**: Spoofing: whoever claims it is believed · In the middle, unnoticed · Challenge: read an attack from a capture
+4. **Denial of Service**: Three kinds of overload · Before, during and after an attack · Challenge: Friday, 18:40
+5. **Segmentation**: Zones and trust levels · Microsegmentation, OT and IoT · Challenge: one infected PC and the backup
+6. **ACLs and Firewall Policy**: Standard and extended access lists · Building and reviewing a policy · Challenge: a rule set that has grown for ten years
+7. **Firewalls in Operation**: The memory of the firewall · Recognising applications, and where it ends · Challenge: the morning after the change
+8. **Cryptography for Network Engineers**: Ciphers, hashes, signatures · Keys: agree, use, renew · Challenge: five promises
+9. **Certificates, PKI and TLS**: Certificates, PKI and TLS settings · Trust, revocation and renewal · Challenge: four certificate faults
+10. **VPN between Sites: IPsec**: IPsec building blocks · Inside the tunnel, and finding its faults · Challenge: a tunnel with four disagreements
+11. **Remote Access: TLS VPN and WireGuard**: TLS VPN, WireGuard, sites and remote access · WireGuard, line by line · Challenge: three people without access
+12. **Network Access Control**: 802.1X in wired networks · Posture, guests and simple devices · Challenge: access control for one floor
+13. **Wi-Fi, DNS and Mail under Attack**: Protecting what goes through walls · The name and the letter · Challenge: one Monday, three reports
+14. **Intrusion Detection and Prevention**: Signatures, anomalies and rates of error · Placement and tuning · Challenge: tune ten rules
+15. **Hardening Network Devices**: Secure management · Control plane and baseline · Challenge: bring a switch up to standard
+16. **Vulnerability Management**: Finding gaps and putting them in order · Patching without standing still · Challenge: Tuesday, 14:00, two hours
+17. **Zero Trust and SASE**: How a zero trust decision is made · SASE: what the term means and what it does not · Challenge: a plan for the next year
+18. **Responding to Incidents**: Phases and roles · Containment, evidence and lessons · Challenge: twenty minutes
 
 ## 19. Network Troubleshooting
 

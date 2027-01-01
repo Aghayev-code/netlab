@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bitsApart, certChecks, dh, espSize, flood, innerMtu, nameFits, portScan, scanAlarm, spread, synFlood, wgSize, ZONE_PLANS } from '../shared/security.ts'
+import { alarms, bitsApart, certChecks, decideAccess, dh, espSize, FINDINGS, flood, innerMtu, nameFits, portScan, rank, scanAlarm, spread, synFlood, urgency, wgSize, ZONE_PLANS } from '../shared/security.ts'
 
 const states = (...a: Parameters<typeof portScan>) => portScan(...a).map((r) => r.state[0]).join('')
 describe('port scan', () => {
@@ -40,4 +40,19 @@ describe('certificates', () => {
 describe('keys and tunnels', () => {
   it('both sides calculate the same number', () => { expect(dh(6, 15)).toEqual({ A: 8, B: 19, atA: 2, atB: 2 }); for (let a = 1; a < 23; a++) for (let b = 1; b < 23; b++) expect(dh(a, b).atA).toBe(dh(a, b).atB) })
   it('counts bits and bytes', () => { expect(bitsApart(new Uint8Array([255, 1]), new Uint8Array([0, 3]))).toBe(9); expect([espSize(1500, false), espSize(1500, true), wgSize(1500)]).toEqual([1556, 1564, 1564]); expect([innerMtu('esp', 1500), innerMtu('espnat', 1500), innerMtu('wg', 1500)]).toEqual([1446, 1438, 1440]); expect([innerMtu('espnat', 1492), innerMtu('wg', 1492), espSize(1400, true)]).toEqual([1430, 1432, 1464]) })
+})
+describe('detection, patches and access', () => {
+  it('most alarms are false when attacks are rare', () => {
+    const a = alarms({ events: 1e6, attacks: 10, hit: 99, noise: 0.1 }); expect(a.false).toBeCloseTo(999.99, 2); expect(a.real).toBeCloseTo(9.9); expect(a.share).toBeCloseTo(0.0098, 4)
+    expect(alarms({ events: 1e6, attacks: 10, hit: 99, noise: 0.01 }).share).toBeCloseTo(0.0901, 3); expect(alarms({ events: 1e6, attacks: 10, hit: 100, noise: 0.1 }).share).toBeCloseTo(0.0099, 4); expect(alarms({ events: 100, attacks: 0, hit: 99, noise: 0 }).share).toBe(0)
+  })
+  it('severity and urgency give different orders', () => {
+    const r = (by: 'score' | 'risk') => rank(FINDINGS, by).map((f) => f.id).join(''); expect(r('score')).toBe('ABEDCFG'); expect(r('risk')).toBe('CEDBFAG'); expect(urgency({ ...FINDINGS[0], where: 'internet' })).toBe('week')
+  })
+  it('the place never replaces a proof', () => {
+    const d = (login: string, device: string, target: string, place: string) => decideAccess({ login, device, target, place } as never).result
+    expect([d('password', 'healthy', 'mail', 'office'), d('mfa', 'healthy', 'mail', 'office'), d('mfa', 'unknown', 'mail', 'home'), d('mfa', 'healthy', 'mail', 'abroad'), d('passkey', 'healthy', 'mail', 'abroad')]).toEqual(['ask', 'allow', 'limited', 'ask', 'allow'])
+    expect([d('passkey', 'outdated', 'payroll', 'office'), d('mfa', 'healthy', 'payroll', 'office'), d('passkey', 'healthy', 'payroll', 'home'), d('password', 'unknown', 'menu', 'abroad')]).toEqual(['deny', 'ask', 'allow', 'allow'])
+    for (const l of ['password', 'mfa', 'passkey']) for (const v of ['unknown', 'outdated', 'healthy']) for (const t of ['menu', 'mail', 'payroll']) expect(d(l, v, t, 'office')).toBe(d(l, v, t, 'home'))
+  })
 })

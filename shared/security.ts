@@ -80,3 +80,39 @@ export function espSize(inner: number, nat: boolean): number { return 20 + (nat 
 export const wgSize = (inner: number, mtu = 1500) => 60 + (inner <= mtu - 60 ? Math.min(mtu - 60, Math.ceil(inner / 16) * 16) : Math.ceil(inner / 16) * 16)
 /** Largest inner packet that fits into `mtu`. */
 export function innerMtu(kind: 'esp' | 'espnat' | 'wg', mtu: number): number { let n = mtu; while ((kind === 'wg' ? wgSize(n, mtu) : espSize(n, kind === 'espnat')) > mtu) n--; return n }
+
+// ---- Detection: why most alarms are false
+export function alarms(o: { events: number; attacks: number; hit: number; noise: number }): { real: number; missed: number; false: number; share: number } {
+  const real = (o.attacks * o.hit) / 100, wrong = ((o.events - o.attacks) * o.noise) / 100
+  return { real, missed: o.attacks - real, false: wrong, share: real + wrong ? real / (real + wrong) : 0 }
+}
+
+// ---- Vulnerabilities: severity is not yet urgency
+export type Exposure = 'internet' | 'inside' | 'isolated'
+export interface Finding2 { id: string; name: string; score: number; where: Exposure; exploited: boolean; value: 'high' | 'normal' }
+export const FINDINGS: Finding2[] = [
+  { id: 'A', name: 'Milling machine, controller', score: 9.8, where: 'isolated', exploited: false, value: 'high' }, { id: 'B', name: 'Test server of the developers', score: 9.1, where: 'inside', exploited: false, value: 'normal' },
+  { id: 'C', name: 'VPN gateway', score: 7.5, where: 'internet', exploited: true, value: 'high' }, { id: 'D', name: 'File server', score: 7.8, where: 'inside', exploited: true, value: 'high' },
+  { id: 'E', name: 'Web shop', score: 8.1, where: 'internet', exploited: false, value: 'high' }, { id: 'F', name: 'Office printer', score: 5.3, where: 'inside', exploited: false, value: 'normal' }, { id: 'G', name: 'Canteen display', score: 3.1, where: 'inside', exploited: false, value: 'normal' },
+]
+export type Urgency = 'now' | 'week' | 'window' | 'plan'
+export const URGENCY: Urgency[] = ['now', 'week', 'window', 'plan']
+export function urgency(f: Finding2): Urgency {
+  if (f.where === 'isolated') return 'plan'
+  if (f.exploited && f.where === 'internet') return 'now'
+  if (f.exploited || (f.where === 'internet' && f.score >= 7)) return 'week'
+  return f.score >= 4 ? 'window' : 'plan'
+}
+export const rank = (fs: Finding2[], by: 'score' | 'risk') => [...fs].sort((a, b) => (by === 'risk' ? URGENCY.indexOf(urgency(a)) - URGENCY.indexOf(urgency(b)) : 0) || b.score - a.score)
+
+// ---- Zero trust: one decision per access
+export interface Access { login: 'password' | 'mfa' | 'passkey'; device: 'unknown' | 'outdated' | 'healthy'; target: 'menu' | 'mail' | 'payroll'; place: 'office' | 'home' | 'abroad' }
+export type Verdict = { result: 'allow' | 'limited' | 'ask' | 'deny'; why: 'open' | 'device' | 'login' | 'place' | 'browser' | 'all' }
+export function decideAccess(a: Access): Verdict {
+  const need = { menu: 0, mail: 1, payroll: 2 }[a.target], login = { password: 0, mfa: 1, passkey: 2 }[a.login], device = { unknown: 0, outdated: 1, healthy: 2 }[a.device]
+  if (need === 0) return { result: 'allow', why: 'open' }
+  if (need === 2 && device < 2) return { result: 'deny', why: 'device' }
+  if (login < need) return { result: 'ask', why: 'login' }
+  if (a.place === 'abroad' && login < 2) return { result: 'ask', why: 'place' }
+  return device < 2 ? { result: 'limited', why: 'browser' } : { result: 'allow', why: 'all' }
+}

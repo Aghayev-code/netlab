@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { bitsApart, certChecks, dh, DH, espSize, flood, innerMtu, portScan, scanAlarm, spread, synFlood, way, wgSize, ZONE_PLANS, ZONES, type Shield, type View, type Zone } from '../../../shared/security.ts'
+import { alarms, bitsApart, certChecks, decideAccess, dh, DH, espSize, FINDINGS, flood, innerMtu, portScan, rank, scanAlarm, spread, synFlood, urgency, way, wgSize, ZONE_PLANS, ZONES, type Access, type Exposure, type Finding2, type Shield, type View, type Zone } from '../../../shared/security.ts'
 
 type Opts = Record<string, string>
 const clamp = (v: string, min: number, max: number) => Math.min(max, Math.max(min, Number(v) || min))
@@ -92,5 +92,38 @@ export function TunnelMtu({ opts }: { opts: Opts }) {
     <div className="controls radio-inputs"><Num label="MTU of the line" value={mtu} min={1280} max={9000} set={setMtu} /><Num label="Size of the packet inside" value={size} min={40} max={9000} set={setSize} /></div>
     <div className="table-wrap"><table className="data"><thead><tr><th>Tunnel</th><th>Packet outside</th><th>Fits</th><th>Largest packet inside</th><th>MSS for TCP</th></tr></thead><tbody>{rows.map(([t, k]) => { const o = k === 'wg' ? wgSize(size, mtu) : espSize(size, k === 'espnat'), m = innerMtu(k, mtu); return <tr key={k}><th scope="row">{t}</th><td className="mono">{o}</td><td><b className={o <= mtu ? 'good' : 'err'}>{o <= mtu ? '✓' : '✗'}</b></td><td className="mono">{m}</td><td className="mono">{m - 40}</td></tr> })}</tbody></table></div>
     <p className="muted small">Calculated for IPv4 outside and inside, and AES-GCM for ESP. Other algorithms need a few bytes more or less.</p>
+  </div>
+}
+
+export function Alarms({ opts }: { opts: Opts }) {
+  const [events, setEvents] = useState(+(opts.events ?? 1000000)), [attacks, setAttacks] = useState(+(opts.attacks ?? 10)), [hit, setHit] = useState(99), [noise, setNoise] = useState(+(opts.noise ?? 0.1)), a = alarms({ events, attacks: Math.min(attacks, events), hit, noise })
+  return <div>
+    <div className="controls radio-inputs"><Num label="Events per day" value={events} min={100} max={1e9} set={setEvents} /><Num label="Attacks among them" value={attacks} min={0} max={1e6} set={setAttacks} /><Num label="Detected attacks in %" value={hit} min={0} max={100} step={0.1} set={setHit} /><Num label="False alarms in % of harmless events" value={noise} min={0} max={100} step={0.01} set={setNoise} /></div>
+    <div className="meter" aria-hidden="true"><i style={{ width: `${Math.max(0.6, a.share * 100)}%` }} /></div>
+    <div className="table-wrap"><table className="data"><tbody><tr><th scope="row">Genuine alarms</th><td className="mono">{n(a.real)}</td></tr><tr><th scope="row">False alarms</th><td className="mono">{n(a.false)}</td></tr><tr><th scope="row">Attacks missed</th><td className="mono">{n(a.missed)}</td></tr><tr><th scope="row">An alarm is genuine with a probability of</th><td className="mono"><b>{n(a.share * 100)} %</b></td></tr></tbody></table></div>
+  </div>
+}
+
+const URGENT = { now: 'Today', week: 'This week', window: 'Next maintenance window', plan: 'Plan or accept in writing' }, WHERE: [Exposure, string][] = [['internet', 'Internet'], ['inside', 'Inside'], ['isolated', 'Isolated']]
+export function VulnRank({ opts }: { opts: Opts }) {
+  const [by, setBy] = useState<'score' | 'risk'>((opts.by as 'score') ?? 'score'), [fs, setFs] = useState(FINDINGS), change = (id: string, p: Partial<Finding2>) => setFs((x) => x.map((f) => (f.id === id ? { ...f, ...p } : f)))
+  return <div>
+    <div className="controls radio-inputs"><label>Sort by<select value={by} onChange={(e) => setBy(e.target.value as 'score')}><option value="score">CVSS score alone</option><option value="risk">Score, reachability and exploitation</option></select></label><button className="btn ghost small" onClick={() => setFs(FINDINGS)}>Restore original</button></div>
+    <div className="table-wrap"><table className="data"><thead><tr><th>#</th><th>System</th><th>CVSS</th><th>Reachable from</th><th>Exploited</th>{by === 'risk' && <th>When</th>}</tr></thead><tbody>{rank(fs, by).map((f, i) => <tr key={f.id}><td className="mono">{i + 1}</td><td><b translate="no">{f.id}</b> <span>{f.name}</span></td><td className="mono">{f.score.toFixed(1)}</td>
+      <td><select aria-label={`${f.id}: Reachable from`} value={f.where} onChange={(e) => change(f.id, { where: e.target.value as Exposure })}>{WHERE.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></td><td><input type="checkbox" aria-label={`${f.id}: Exploited`} checked={f.exploited} onChange={(e) => change(f.id, { exploited: e.target.checked })} /></td>{by === 'risk' && <td><b>{URGENT[urgency(f)]}</b></td>}</tr>)}</tbody></table></div>
+    <p className="muted small">“Exploited” means: attacks with this gap are known, for example from the KEV list. The deadlines are an example; every company sets its own.</p>
+  </div>
+}
+
+const RESULT = { allow: 'Access', limited: 'Access in the browser only, without download', ask: 'Further proof required', deny: 'No access' }, REASON = { open: 'This target requires nothing more than an account.', device: 'This target is only available to managed devices in good condition.', login: 'The login is too weak for this target.', place: 'The place is unusual and the login could have been stolen.', browser: 'The person is proved, the device is not. So no data may remain on it.', all: 'Person, device and target fit together.' }
+export function AccessFig() {
+  const [a, set] = useState<Access>({ login: 'password', device: 'healthy', target: 'mail', place: 'office' }), v = decideAccess(a), up = (p: Partial<Access>) => set({ ...a, ...p })
+  return <div>
+    <div className="controls radio-inputs"><label>Login<select value={a.login} onChange={(e) => up({ login: e.target.value as Access['login'] })}><option value="password">Password only</option><option value="mfa">Password and code from an app</option><option value="passkey">Passkey or security key</option></select></label>
+      <label>Device<select value={a.device} onChange={(e) => up({ device: e.target.value as Access['device'] })}><option value="healthy">Managed, up to date</option><option value="outdated">Managed, updates missing</option><option value="unknown">Unknown</option></select></label>
+      <label>Target<select value={a.target} onChange={(e) => up({ target: e.target.value as Access['target'] })}><option value="menu">Canteen menu</option><option value="mail">Mail</option><option value="payroll">Payroll</option></select></label>
+      <label>Place<select value={a.place} onChange={(e) => up({ place: e.target.value as Access['place'] })}><option value="office">In the office</option><option value="home">At home</option><option value="abroad">Unusual country</option></select></label></div>
+    <p role="status" className={`decision ${v.result}`}><b>{RESULT[v.result]}</b> <span>{REASON[v.why]}</span></p>
+    <p className="muted small">An example of a policy, not a standard. Real systems decide again during the session, as soon as one of the facts changes.</p>
   </div>
 }
