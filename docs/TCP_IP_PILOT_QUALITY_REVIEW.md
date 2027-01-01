@@ -238,7 +238,7 @@ These criteria then apply to modules 12, 18, 21 and 8, in that order.
 | Point | Result |
 |---|---|
 | 1. Nine statements | Corrected in English and Azerbaijani |
-| 2. Single-answer questions | The right option is the only longest one in 21 % of the questions (Azerbaijani 29 %; before 73 %). Always choosing the longest passes no check in English, one in Azerbaijani (before 18), and no challenge. 68 % of the wrong options are explained. `tests/quality.test.ts` keeps it so |
+| 2. Single-answer questions | The right option is the only longest one in 21 % of the questions (Azerbaijani 28 %; before 73 %). Always choosing the longest passes no check (before 18) and no challenge. 68 % of the wrong options are explained. `tests/quality.test.ts` keeps it so |
 | 3. Four lessons | `windows`, `seq-ack`, `teardown`, `host-routing` extended, each with guided practice; new sliding-window tool |
 | 4. Order | Handshake, header, options, closing, reliability, congestion control, QUIC, then DNS and DHCP. Lesson ids unchanged; RTT is introduced with the handshake |
 | 5. Language | Course texts no longer pass through the interface dictionary. One Azerbaijani term for each concept, enforced by a test |
