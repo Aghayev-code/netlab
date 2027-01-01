@@ -784,5 +784,9 @@
  "DHCP through the relay": "DHCP relay-dən keçir",
  "Follow giaddr step by step and see where five faults end the way.": "giaddr-ı addım-addım izləyin və beş nasazlığın yolu harada bitirdiyini görün.",
  "Log and capture side by side": "Jurnal və tutma yan-yana",
- "Six cases from a real Kea server: read log and capture, then name the cause.": "Əsl Kea serverindən altı hal: jurnalı və tutmanı oxuyun, sonra səbəbi deyin."
+ "Six cases from a real Kea server: read log and capture, then name the cause.": "Əsl Kea serverindən altı hal: jurnalı və tutmanı oxuyun, sonra səbəbi deyin.",
+ "NAT seen from both sides": "NAT iki tərəfdən görünür",
+ "Seven cases, packet by packet: what arrives, what leaves, and what is in the table.": "Yeddi hal, paket-paket: nə gəlir, nə çıxır və cədvəldə nə var.",
+ "Two people behind NAT": "NAT arxasında iki nəfər",
+ "Set how both routers behave and see whether a direct path is possible.": "Hər iki routerin davranışını seçin və birbaşa yolun mümkün olub-olmadığına baxın."
 }

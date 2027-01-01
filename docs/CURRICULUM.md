@@ -245,12 +245,13 @@ Address translation, its tables, its side effects and its alternatives. *Interme
 2. **Static NAT**: Publishing a server · Limits and address calculation · Challenge: publish two, protect the third
 3. **Dynamic NAT**: Pools and exhaustion · Timeouts and tuning · Challenge: the 31st user
 4. **Port Address Translation**: Following several flows · Capacity, ICMP and protocols without ports · Challenge: predict the table
-5. **Port Forwarding and Hairpinning**: Forwarding rules · Hairpin NAT and automatic rules · Challenge: one name, inside and outside
+5. **Port Forwarding and Hairpinning**: Forwarding rules · Hairpin NAT and automatic rules · NAT on Linux with nftables · Challenge: one name, inside and outside
 6. **Reading Translation Tables**: Interpreting a live table · From the public port to the user · Challenge: find the infected host
-7. **Protocols that Break**: FTP, SIP, IPsec and their helpers · NAT traversal: STUN, TURN and ICE · Challenge: restore one-way audio
-8. **Carrier-Grade NAT**: Double translation and its consequences · Port blocks and traceability · Challenge: explain it to a customer
-9. **NAT and IPv6**: NAT64 and DNS64 in depth · NPTv6 and security without NAT · Challenge: from NAT rules to an IPv6 policy
-10. **NAT Troubleshooting**: Order of operations and verification · Connecting overlapping networks · Challenge: four independent faults
+7. **Protocols that Break**: FTP, SIP, IPsec and their helpers · Helpers: when do they help, when do they harm? · Challenge: restore one-way audio
+8. **NAT Traversal**: NAT traversal: STUN, TURN and ICE · How NAT devices behave · Challenge: three calls, three paths
+9. **Carrier-Grade NAT**: Double translation and its consequences · Port blocks and traceability · Challenge: explain it to a customer
+10. **NAT and IPv6**: NAT64 and DNS64 in depth · NPTv6 and security without NAT · Challenge: from NAT rules to an IPv6 policy
+11. **NAT Troubleshooting**: Order of operations and verification · Both sides in one view · Connecting overlapping networks · Challenge: four independent faults
 
 ## 16. Network Services
 

@@ -42,30 +42,30 @@ A colleague reports: “The log of our partner shows accesses from 203.0.113.5. 
 + Outside global -> 198.51.100.7
 = Whose address, seen from where?
 ? What does the router replace in packets on the way from inside to outside with ordinary source NAT?
+- The destination address :: This happens with the reply.
 + The source address
-- The destination address
-- Both always
-- The MAC address only
+- Source and destination together :: Only special cases need both.
+- Nothing but the MAC address :: Every router does that, without NAT as well.
 = On the way back it is the destination.
 ? Why was NAT introduced?
-+ To bridge the scarcity of IPv4 addresses
-- To encrypt traffic
-- To speed up routers
-- To replace DNS
+- To encrypt all of the traffic :: It encrypts nothing.
+- To make the routers faster :: It gives them more work.
++ IPv4 addresses were scarce
+- To replace the DNS servers :: Names have nothing to do with it.
 = Private addresses are reused everywhere.
 @practice Before and after the router | flow net=home from=PC1 to=WEB op=http
 Send the request and inspect the frames.
 ? Which source address does WEB see?
+- 192.168.1.10 :: R1 has replaced it.
+- 192.168.1.1 :: This is the inner side of the router.
+- 198.51.100.7 :: This is WEB itself.
 + 203.0.113.2
-- 192.168.1.10
-- 192.168.1.1
-- 198.51.100.7
 = The router’s outside address.
 ? Which destination address does the reply have between ISP and R1?
+- 192.168.1.10 :: Only behind R1 again.
 + 203.0.113.2
-- 192.168.1.10
-- 198.51.100.1
-- 192.168.1.1
+- 198.51.100.1 :: The packet only passes this router.
+- 192.168.1.1 :: This address is unknown outside.
 = R1 only replaces it on arrival.
 
 == nat-is-not | What NAT is not | 10
@@ -105,22 +105,22 @@ NAT is a tool for **scarcity**, not for security. Whoever plans a rule set as if
 A small company has a router with NAT, but its filter has been switched off “because it caused problems”. In a penetration test, a device in the same provider segment simply sets a static route: 192.168.1.0/24 via the company’s public address. The router receives packets for 192.168.1.20 and forwards them obediently. The file server is accessible. NAT was active throughout.
 @check
 ? Which component actually protects against unsolicited connections?
+- The translation by NAT :: It merely has no entry, and checks nothing.
+- The private address :: It is no lock.
 + A stateful firewall
-- NAT
-- The private address
-- The DHCP server
+- The DHCP server :: It only hands out addresses.
 = NAT merely has no entry for them.
 ? Why does blocking a single public address often affect many people?
 + Many users share it through NAT
-- Addresses are assigned twice
-- Blocking works by country
-- DNS distributes the block
+- Addresses are always assigned twice :: A public address is unique.
+- Blocking always works by country :: It applies to exactly this address.
+- DNS passes the block on to others :: DNS knows nothing of it.
 = The outside cannot distinguish them.
 ? Which statement about IPv6 without NAT is right?
-+ With a stateful firewall it is just as protected as IPv4 with NAT and firewall
-- It is insecure in principle
-- It requires NAT66
-- Internal hosts are always openly accessible
+- It is insecure in principle and has to be avoided :: What counts is the filter.
+- It needs NAT66 in order to work safely at all :: There is no scarcity to bridge.
+- Every internal host is always open to everybody :: Only without a filter.
++ A stateful firewall protects it just as well
 = Reachable by address does not mean permitted.
 
 == challenge | Challenge: label every address | 10
@@ -142,22 +142,22 @@ outside:  203.0.113.9:1024  → 192.0.2.80:443     SYN
 + Outside global: 192.0.2.80
 = Two inside local addresses share one inside global.
 ? Why does the last packet have port 1024 instead of 51012?
-+ 51012 was already in use for the same public address
-- Port 51012 is reserved
-- The server requested it
-- The PC has changed the port
+- Port 51012 is reserved for the system :: It is an ordinary client port.
+- The server has asked for another port :: It knows nothing of the translation.
++ 51012 was already in use outside
+- The PC has changed its own port :: Inside it is still 51012.
 = Otherwise the replies could not be told apart.
 ? A packet 192.0.2.80:443 → 203.0.113.9:1024 arrives. To whom does the router send it?
+- 10.8.0.23, port 51012 :: This conversation has another outside port.
 + 10.8.0.31, port 51012
-- 10.8.0.23, port 51012
-- 10.8.0.31, port 1024
-- To both
+- 10.8.0.31, port 1024 :: The PC does not know 1024.
+- To both of them at once :: One entry, one recipient.
 = The entry restores address *and* port.
 ? Which statement does the capture prove about security?
-+ None: it only shows translation, not filtering
-- NAT blocks attackers
-- The server is trustworthy
-- The connection is encrypted by NAT
+- NAT has blocked an attacker :: There is no blocked packet to be seen.
+- The server can be trusted :: Addresses do not tell that.
+- NAT encrypts the connection :: It only rewrites headers.
++ None, it only shows translation
 = Port 443 suggests TLS, but that has nothing to do with NAT.
 
 %% static-nat | Static NAT | One to one.
@@ -208,22 +208,22 @@ Does the rule use the public or the private address? That depends on the order o
 A web server is published 1:1. The website works, and everyone is pleased. A scan from outside shows that besides 443 also 22, 3389 and 5432 (database) answer. The administrator had assumed that “only what is needed is translated”. Static NAT asks for nothing. Two rules, new scan: only 443.
 @check
 ? Which entry is created with static 1:1 NAT?
-+ A permanent one, for all ports and both directions
-- One per connection
-- One that expires after 60 seconds
-- Only for outgoing traffic
+- One for every connection, with its port :: That is PAT.
++ A permanent one for all ports
+- One that expires after 60 seconds :: Dynamic entries expire.
+- One for outgoing traffic only :: It works in both directions.
 = It exists before the first packet.
 ? Why must a published server additionally be protected by a filter?
-+ 1:1 NAT makes all of its ports reachable
-- NAT is slower without a filter
-- Otherwise the reply is not translated
-- The provider requires it
+- NAT would be too slow without a filter :: The filter costs time rather than saving it.
+- The reply would not be translated :: It is translated in any case.
+- The provider asks for it in writing :: It is your own interest.
++ 1:1 NAT makes all its ports reachable
 = Translation is not permission.
 ? 203.0.113.80 is not on any interface. How does the router receive packets for it?
-+ It answers ARP requests for the address, or the provider routes it there
-- By DNS
-- The server announces it
-- By broadcast
+- It looks up the address in the public DNS :: DNS delivers no packets.
+- The server announces the address to everyone :: It does not even know it.
++ By answering ARP, or by a provider’s route
+- The switch sends them to all of its ports :: This does not lead past the provider’s router.
 = Otherwise packets would not arrive at all.
 
 == directions-and-limits | Limits and address calculation | 10
@@ -272,15 +272,15 @@ A company has five servers to publish and a /29 with four free addresses. Three 
 = 16 − 2 − 2.
 ? Six websites are to be published on one public address. What is suitable?
 + A reverse proxy
-- 1:1 NAT six times
-- Six VLANs
-- Not possible
+- Six times static 1:1 NAT :: This would need six addresses.
+- Six different VLANs inside :: The address outside stays the same one.
+- It cannot be done at all :: The name in the request tells them apart.
 = It distinguishes them by name.
 ? From where do you test a publication meaningfully?
-+ From a connection outside your own network
-- From the server itself
-- From the router
-- From a PC in the same VLAN
+- From the published server itself :: Its packets never leave it.
+- From the router that translates :: It uses another path.
+- From a PC in the same VLAN :: At most you test the hairpin.
++ From a connection outside
 = Only this path corresponds to that of the visitors.
 
 == challenge | Challenge: publish two, protect the third | 22
@@ -322,22 +322,22 @@ Hosts that are not covered are *not translated* but forwarded with a private sou
 VLAN 60 is new: 10.1.60.0/24. DHCP works, internal servers are reachable, the Internet is not. Trace on the outside interface: packets leave with the source 10.1.60.14. The translation list contains `permit 10.1.0.0 0.0.31.255`, i.e. only up to 10.1.31.255. One more line, and the VLAN is online. The provider had discarded the packets silently.
 @check
 ? Pool with 14 addresses, dynamic NAT without overload. What does the 15th simultaneous user experience?
+- Somewhat slower access :: It is all or nothing.
 + No Internet access
-- Slower access
-- Another user is thrown out
-- They share an address
+- Somebody else is thrown out :: Entries are not taken away.
+- Two users share one address :: This is what overload would do.
 = Without ports, each needs an address of its own.
 ? A new subnet has internal but no Internet access; packets leave the router with a private source. What is missing?
-+ The subnet in the translation list
-- The DHCP pool
-- The DNS server
-- A static route on the PC
+- A DHCP pool for the new subnet :: Internal access works.
+- A DNS server for the new subnet :: The source address would still be private.
++ The subnet in the NAT list
+- A static route on every PC :: The packets do reach the router.
 = Not translated, but forwarded.
 ? Which word turns dynamic NAT into PAT?
+- static :: This makes a fixed pair.
+- pool :: This names the addresses.
+- inside :: This marks a side.
 + overload
-- static
-- pool
-- inside
 = Then ports are included.
 
 == timeouts | Timeouts and tuning | 11
@@ -376,22 +376,22 @@ Rule: reduce UDP before TCP, never go below two hours for established TCP connec
 Administrators complain that SSH sessions to a cloud server freeze when they make a phone call. Always after about five minutes. The office firewall deletes idle TCP entries after 300 seconds. The next keystroke creates a packet without an entry, which is discarded. With `ServerAliveInterval 60` in the SSH configuration, it stops at once. The timeout was later raised to two hours as well.
 @check
 ? Why do UDP entries need a timer?
-+ UDP has no recognisable end of a conversation
-- UDP is slower
-- UDP has no ports
-- UDP is encrypted
++ UDP never says that it is finished
+- UDP is much slower than TCP is :: The speed has nothing to do with it.
+- UDP does not have any ports :: It does, just like TCP.
+- UDP is encrypted by default :: The router can read the header.
 = TCP says FIN or RST.
 ? An idle SSH session freezes after exactly 5 minutes. What is the best remedy?
+- A restart of the server every night :: The entry sits in the router.
+- A new cable between PC and switch :: A cable knows no five minutes.
 + Keepalives in the SSH client
-- Restarting the server
-- A new cable
-- Unlimited timeouts for everything
+- Unlimited timeouts for everything :: Dead entries would fill the table.
 = A small packet every 60 seconds keeps the entry alive.
 ? What is the consequence of a 24-hour timeout with a small dynamic pool?
-+ Devices that left long ago still occupy addresses
-- Connections become faster
-- Nothing
-- The router restarts
+- All of the connections become faster :: The timer does not change the speed.
++ Absent devices still occupy addresses
+- None, as every entry is deleted at the end :: The address itself stays allocated.
+- The router restarts once every day :: The timer only concerns entries.
 = The pool runs out although few are active.
 
 == challenge | Challenge: the 31st user | 10
@@ -410,34 +410,34 @@ R1# show ip nat translations | count  (entries unused for > 1 h):  11
 In the office: 52 employees, currently 34 present.
 @quiz
 ? Why does the 31st user have no Internet?
-+ All 30 addresses are allocated
-- The access list is wrong
-- The outside interface is down
-- The hits are too high
+- The access list is wrong :: The other thirty are on it.
+- The outside interface is down :: Then nobody would get out.
+- The number of hits is too high :: Hits are successful translations.
++ All 30 addresses are taken
 = 100 % allocated, misses are rising.
 ? What does “0 extended” say?
-+ No ports are used: it is dynamic NAT without overload
-- There are no more entries
-- The table is damaged
-- IPv6 is not translated
+- There is no free entry left in the table :: It counts a kind of entry, not the space.
+- The table has been damaged by an error :: It is an ordinary counter.
++ Ports are not used, there is no overload
+- IPv6 packets are not being translated :: The line is about IPv4.
 = Extended entries contain ports.
 ? What is the best permanent solution?
-+ Add overload
-- Buy 30 more addresses
-- Send 4 employees home
-- Restart the router daily
++ Adding overload
+- Buying 30 more addresses :: Expensive, and used up again some day.
+- Sending 4 employees home :: The network has to serve the people.
+- Restarting the router daily :: At noon it is full again.
 = Then ports distinguish the connections.
 ? A colleague suggests reducing the timeout from 24 h to 1 h. What would that achieve today?
-+ 11 addresses would be free at once, but with 52 employees present it would not be enough
-- Nothing at all
-- It solves everything permanently
-- It interrupts all active connections
+- Nothing at all, as the timeout only applies to UDP :: It applies to the address entries.
++ 11 addresses become free, too few for 52 people
+- It would solve the problem permanently for everybody :: 52 people still do not fit into 30 addresses.
+- It would interrupt all of the active connections :: Active entries are renewed all the time.
 = It treats the symptom.
 ? Which host could require its own address in spite of PAT?
-+ One whose partner filters by a fixed sender address or whose protocol has no ports
-- Every PC with a browser
-- The printer
-- The DHCP server
+- Every PC on which a browser is used :: Browsers get along with PAT very well.
+- The printer in the corridor on each floor :: It does not even need the Internet.
+- The DHCP server of the internal network :: It only works inside.
++ One whose partner permits a single address
 = For these, static NAT is appropriate.
 
 %% pat | Port Address Translation | Thousands behind one address.
@@ -477,36 +477,36 @@ tcp  203.0.113.2:49152    192.168.1.10:49152    198.51.100.7:80
 Two consoles in one household want to play the same game. Both use UDP source port 3074 *and* expect the outside port to be 3074 as well. The first gets it, the second is given 3075. The game’s server reports to other players: “This console can be found on 3074”, and they reach the wrong one. The second reports “strict NAT”. The remedy is a game that copes with other ports, or IPv6: there, both have 3074.
 @check
 ? Two PCs use the same source port to the same server. What does the router do?
-+ It assigns a different outside port to the second one
-- It blocks the second one
-- It informs the PC
-- It uses a second public address in every case
+- It blocks the second one until the first one ends :: Both work at the same time.
+- It tells the PC to choose another port :: The PC notices nothing.
++ It gives the second one a new port
+- It always takes a second public address :: Mostly there is only one.
 = The port is the number on the coat check.
 ? What does the router replace in a reply packet with PAT?
-+ Destination address and destination port
-- Only the destination address
-- The source address
-- Only the port
+- The destination address only, never the port :: The port was changed too.
++ Destination address and port
+- The source address of the server :: The PC must recognise its partner.
+- The port only, never the address :: The public address is not the PC’s.
 = Both return to the original values.
 ? Do tcp 50000 and udp 50000 collide on the same public address?
-+ No, the protocols are managed separately
-- Yes
-- Only with IPv6
-- Only for port 53
++ They do not, the protocol is part of the key
+- They do, a port can only exist once per address :: Once per address *and protocol*.
+- They do, but only if the packets are IPv6 :: The protocols are separate there as well.
+- They do, but only if both are for DNS :: No port is an exception.
 = The protocol is part of the key.
 @practice See the table | terminal net=home dev=PC1
 Open the page with `curl http://198.51.100.7`, then switch to R1 and enter `show ip nat translations`.
 ? Which inside global address do you see?
+- 192.168.1.10 :: This is the inside local one.
+- 198.51.100.7 :: This is the partner.
+- 203.0.113.1 :: This is the provider’s router.
 + 203.0.113.2
-- 192.168.1.10
-- 198.51.100.7
-- 203.0.113.1
 = R1’s outside address.
 ? What is in the column “Outside”?
+- The DNS server with port 53 :: This line is about the web page.
+- The ISP router without a port :: It only forwards.
 + The web server with port 80
-- The DNS server
-- The ISP router
-- The gateway of PC1
+- The gateway of PC1 and its port :: This is the router itself.
 = The partner of the conversation.
 
 == capacity-and-icmp | Capacity, ICMP and protocols without ports | 11
@@ -543,22 +543,22 @@ Without a helper, exactly *one* host behind PAT can use ESP. “The first employ
 In the afternoon, new web pages in the office no longer load, while a running video conference continues. The router is not overloaded, the line is half empty. The table: 16,384 of 16,384 entries, of which 15,100 from one address: a PC contacts thousands of addresses on port 445. It is isolated from the network, and the table empties within minutes. The symptom “new ones fail, old ones run” pointed to the table from the beginning.
 @check
 ? Existing connections run, new ones cannot be established. What do you check on the NAT router?
-+ Whether the translation table is full
-- The cable
-- The TTL
-- The DNS root servers
+- Whether the cable is plugged in properly :: Then nothing would run.
++ Whether the NAT table is full
+- Whether the TTL of the packets is sufficient :: It would be the same for old ones.
+- Whether the DNS root servers can be reached :: This is not decided on the router.
 = Without a free entry, no new conversation.
 ? What does the router use for ping in place of a port?
+- The TTL of the packet :: It changes at every hop.
+- The MAC address of the PC :: It does not leave the network.
+- Nothing, PAT stops every ping :: Ping does work from inside.
 + The ICMP identifier
-- The TTL
-- The MAC address
-- Nothing, ping does not work through PAT
 = It is unique per ping process.
 ? Why does IPsec use UDP 4500 behind NAT?
-+ ESP itself has no ports that PAT could distinguish
-- UDP is encrypted
-- 4500 is always free
-- Because TCP is blocked
++ ESP itself does not have any ports
+- UDP encrypts better than ESP does :: UDP does not encrypt at all.
+- Port 4500 is never blocked anywhere :: Firewalls can block it.
+- TCP is not allowed through any NAT :: TCP is the normal case.
 = The packaging provides ports.
 
 == challenge | Challenge: predict the table | 12
@@ -590,10 +590,10 @@ Router: inside 192.168.5.0/24, outside 203.0.113.60. It keeps the source port if
 + 5
 = Packet 5 uses an existing entry.
 ? A TCP reply arrives at 203.0.113.60:40001. Who receives it?
+- 192.168.5.12, port 40001 :: The outside number deceives.
+- 192.168.5.10, port 40001 :: This PC has 40000 outside.
 + 192.168.5.11, port 40000
-- 192.168.5.12, port 40001
-- 192.168.5.10, port 40001
-- Nobody
+- Nobody, it is discarded :: There is an entry for it.
 = The table decides, not the similarity of the numbers.
 
 %% port-forwarding | Port Forwarding and Hairpinning | Visitors from outside.
@@ -619,6 +619,8 @@ An external and an internal port may differ. With one public address you can pub
 ```
 ip nat inside source static tcp 10.1.0.80 443 203.0.113.5 443
 ```
+::natsides case=publish | Follow a visitor to the published server. Then choose “A stranger knocks”: what is the difference in the table?
+
 ### Checklist if it doesn’t work
 1. Is the service running, and does it answer **internally**?
 2. Has the server a fixed address (reservation)? Otherwise the rule points to someone else after a week.
@@ -635,22 +637,22 @@ If publication is unavoidable, then: permit only certain sources, keep the softw
 A forwarded web server answers inside, from outside there is a timeout. The counter of the forwarding rule rises, so packets arrive. Capture on the server: SYN arrives, SYN-ACK leaves. To where? The server’s default gateway is 10.1.0.2, a second router for a leased line. The reply takes another way and is never translated back. The right gateway solves it.
 @check
 ? 203.0.113.5:8080 → 10.1.0.90:80. What does a visitor enter in the browser?
+- http://10.1.0.90 :: This address is not known outside.
 + http://203.0.113.5:8080
-- http://10.1.0.90
-- http://203.0.113.5:80
-- http://10.1.0.90:8080
+- http://203.0.113.5:80 :: There is no rule for port 80.
+- http://10.1.0.90:8080 :: Neither address nor port is right.
 = The external port counts.
 ? The server receives the SYN, but the visitor no answer. What do you check on the server?
+- The MAC address :: It arrived, so this is right.
+- The DNS suffix :: No name is needed for an answer.
+- The website’s name :: The TCP handshake comes first.
 + The default gateway
-- The MAC address
-- The DNS suffix
-- The name of the website
 = The reply must go through the translating router.
 ? How do you make a surveillance system accessible for two employees?
 + By VPN, without publication
-- By forwarding port 80
-- By a DMZ host
-- By a port above 50000
+- By forwarding port 80 to the recorder :: The whole world sees the login page.
+- By entering the recorder as DMZ host :: This opens even more.
+- By forwarding a port above 50000 :: Scanners try all ports.
 = Only accessible to those who need it.
 
 == hairpin-and-upnp | Hairpin NAT and automatic rules | 12
@@ -672,6 +674,8 @@ A forwarded web server answers inside, from outside there is a timeout. The coun
 
 Many routers do not even do step 1, as the rule only applies to the *outer* interface.
 ### Three remedies
+::natsides case=hairpin | Step through the case, then choose “The same with source translation”. Which address does the server see each time?
+
 | Method | Advantage | Disadvantage |
 |---|---|---|
 | **Split DNS**: inside, the name leads to 10.1.0.90 | direct path, simple | maintain two views; external port must equal internal port |
@@ -687,23 +691,107 @@ Recommendation: **off** in companies. At home: off, or only for individual devic
 A nursery finds a picture of its playground on a search engine for open cameras. Nobody set up a forwarding rule. The router’s list shows one: port 8000, “created by UPnP”, 14 months ago. The camera had opened it at first start, with the standard password. UPnP off, rule deleted, password changed, parents informed. Since then, access has only been possible by VPN.
 @check
 ? Why does the PC discard the camera’s direct reply?
-+ It comes from 10.1.0.90, but the PC was talking to 203.0.113.5
-- It is encrypted
-- The TTL is wrong
-- The camera is switched off
+- The camera has encrypted the reply :: It answers quite normally.
+- The TTL of the reply has run out :: Both are in the same network.
++ It comes from an unexpected address
+- The camera has been switched off :: Then there would be no reply.
 = Source address and connection do not match.
 ? What does hairpin NAT additionally replace?
-+ The source address, so that the reply returns through the router
-- The MAC address of the camera
-- The DNS name
-- The TTL
+- The MAC address of the camera :: It stays as it is.
++ The source address
+- The name in the DNS answer :: This would be split DNS.
+- The TTL of each packet :: It does not bring the reply back.
 = Then the router can translate back in both directions.
 ? What is the danger of UPnP?
-+ Any device, including malware, can open ports without asking
-- It slows down the network
-- It uses up IP addresses
-- It encrypts forwarding rules
+- It slows down the whole network :: It sends only few messages.
+- It uses up the free IP addresses :: It assigns none.
+- It encrypts the forwarding rules :: They are readable for all.
++ Malware can open ports too
 = Convenience without control.
+
+== nat-on-linux | NAT on Linux with nftables | 14
+@goals
+- Write source and destination NAT as an nftables file
+- Read the connection table of the kernel
+- Let the kernel show the path of a packet
+@terms
+- nftables: packet filter and NAT of the Linux kernel, operated with the command nft
+- masquerade: source NAT to whatever address the outgoing interface has at the moment
+- conntrack: the kernel’s list of connections, and with it the NAT table
+@theory
+### Two chains are enough
+Home routers, cloud gateways and container hosts do their NAT with the Linux kernel. The whole configuration of a small router:
+
+```
+table ip nat {
+  chain prerouting {
+    type nat hook prerouting priority dstnat;
+    iifname "wan" tcp dport 8443 counter dnat to 192.168.50.80:80
+  }
+  chain postrouting {
+    type nat hook postrouting priority srcnat;
+    oifname "wan" counter masquerade
+  }
+}
+```
+
+- **prerouting**: before the kernel decides where the packet goes. Here the *destination* is replaced.
+- **postrouting**: after the decision, just before it leaves. Here the *source* is replaced.
+- **counter** counts the first packet of each connection. It is the cheapest proof that a rule is reached.
+
+Check with `nft -c -f nat.nft`, load with `nft -f nat.nft`. In addition, the kernel must forward at all: `net.ipv4.ip_forward=1`.
+### Reading one line of conntrack
+Two PCs, both from source port 50000, to the same server:
+
+```
+tcp 6 119 TIME_WAIT src=192.168.50.11 dst=203.0.113.9 sport=50000 dport=8080
+                    src=203.0.113.9 dst=203.0.113.2 sport=8080 dport=50000 [ASSURED]
+tcp 6 119 TIME_WAIT src=192.168.50.12 dst=203.0.113.9 sport=50000 dport=8080
+                    src=203.0.113.9 dst=203.0.113.2 sport=8080 dport=26673 [ASSURED]
+```
+
+Each entry contains two directions. The first four values are the packet **as the PC sent it**. The second four are the reply **as the kernel expects it**. If NAT is active, the second half does not mirror the first: here the reply goes to 203.0.113.2. The first PC kept port 50000, the second one got 26673, because 50000 was taken.
+### The path of a packet, told by the kernel
+Mark the packets with `meta nftrace set 1` and read along with `nft monitor trace`. Shortened output for a visitor to port 8443:
+
+```
+ip nat prerouting  ip daddr 203.0.113.2    rule … dnat to 192.168.50.80:80
+ip f   forward     ip daddr 192.168.50.80  rule … tcp dport 80 accept
+ip nat postrouting ip daddr 192.168.50.80  policy accept
+```
+
+In the middle, in the filter, the **private** address and the **internal** port already apply. So a Linux filter rule must permit `192.168.50.80` port `80` and not `203.0.113.2` port `8443`. This is the most frequent mistake of everyone who comes from a Cisco router.
+### Hairpin in practice
+In the file above, the forward only applies to packets from `wan`. We called the public address from a PC inside. What happened in three stages:
+
+| Rules | Result at the PC | Reason |
+|---|---|---|
+| forward only for `wan` | “connection refused”, at once | the router itself answers: nothing is listening on 8443 |
+| forward for every interface | timeout | the server replies directly, the PC refuses with RST |
+| plus masquerade to the server | works | the server sees 192.168.50.1 as the visitor |
+
+Three different symptoms for the same wish. Whoever knows them saves the capture.
+@example The rule that counted nothing
+A small company replaces its router by a Linux machine. The website is not reachable from outside. The forward rule has the counter 1, 2, 3: packets arrive. In the filter, the administrator had permitted `tcp dport 8443`. Its counter stays at **zero**, because at this point the port is already 80. They change one number and do not need any restart. Since then, every rule in this company carries the word `counter`.
+@check
+? A forward goes from port 8443 to 192.168.50.80:80. Which port must the filter rule in the chain forward permit?
+- 8443, as the visitor has typed it :: It was already replaced in prerouting.
+- Both of them in the same rule :: 8443 never appears there.
++ 80, the internal one
+- None, as NAT is a permission :: Translation and filter are two things.
+= On Linux, destination NAT comes before the filter.
+? In a conntrack line the second half says dst=203.0.113.2. What does this show?
++ The source was translated
+- The server has a second address :: It is the address of the router.
+- The connection has been refused :: Then the state would be different.
+- The PC uses a wrong gateway :: Then there would be no entry.
+= Without NAT, the reply would go to 192.168.50.11.
+? The PC inside gets “connection refused” at once when it calls the public address. What is probable?
+- The server is overloaded :: Then there would be a timeout.
++ The forward only applies to wan
+- The server replies past the router :: This ends in a timeout.
+- The public address has expired :: The router does answer.
+= The router itself refuses, as nothing listens there.
 
 == challenge | Challenge: one name, inside and outside | 24
 @lab camera-one-name
@@ -750,22 +838,22 @@ When do you need this at all? After changing the NAT configuration: existing con
 A server is to appear outside with a new address. The static entry is changed; a test ping still shows the old one. The administrator changes it back, changes it again, searches for errors for half an hour. The ping had been running *permanently* in a second window and kept the old ICMP entry alive every second. After stopping it for a minute, the new address is displayed.
 @check
 ? One host has entries to 300 consecutive addresses on port 22. What do you conclude?
-+ It is scanning, probably infected or used for a test
-- It is a DNS server
-- It is a web browser
-- The table is defective
++ It is scanning for SSH servers
+- It is a DNS server with many requests :: DNS uses port 53.
+- It is a web browser with many tabs :: Browsers use 443 and 80.
+- The table on the router is defective :: The entries are plausible.
 = Consecutive destinations are not chance.
 ? After changing a NAT rule, an existing connection still shows the old address. Why?
-+ Its entry remains until it ends or expires
-- The change was not saved
-- The router must be replaced
-- NAT rules only apply at night
+- The change has not been saved yet :: It takes effect at once, even unsaved.
+- The router needs a new memory card :: The entry is simply still valid.
++ Its entry stays until it expires
+- NAT rules only take effect at night :: They apply to new connections at once.
 = Test with a new connection.
 ? What does deleting the entire table cause?
-+ All users’ running translated connections break off
-- Nothing noticeable
-- The configuration is lost
-- Static entries are removed
+- Nothing that anybody would notice :: Calls and downloads break off.
++ All translated connections break
+- The configuration is lost as well :: Only dynamic entries go.
+- Only the static entries are removed :: These stay in particular.
 = Only do it if there is no alternative.
 
 == logs-to-users | From the public port to the user | 11
@@ -807,16 +895,16 @@ After a complaint, the wrong employee is suspected: their PC had the address in 
 + Switch or 802.1X log: port and login
 = From outside to inside.
 ? The complaint only mentions the public address and the date. What do you answer?
-+ Without the exact time and source port no assignment is possible
-- The name of the last user
-- The names of all users
-- That there is no NAT
+- The name of the user who logged on last :: This would be guesswork.
+- The names of all users of that day :: It accuses everybody and proves nothing.
+- That your company does not use any NAT :: This is untrue.
++ That you need the exact time and port
 = Many conversations share the address.
 ? What is the most common error when assigning logs?
-+ Different time zones or wrong clocks
-- Wrong MAC addresses
-- Too few VLANs
-- Too long a TTL
++ Time zones and wrong clocks
+- MAC addresses with a typing error :: They are recorded automatically.
+- Too few VLANs in the company :: This does not falsify a log.
+- A TTL that is far too long :: It is not in these logs.
 = Ports and addresses change quickly.
 
 == challenge | Challenge: find the infected host | 12
@@ -849,22 +937,22 @@ After a complaint, the wrong employee is suspected: their PC had the address in 
 + 15:22
 = UTC + 2.
 ? Which device was it?
-+ LAB-PC-3
 - TABLET-07 :: It returned the address at 14:40 local time.
-- ANNA-NB
-- Cannot be determined
+- ANNA-NB :: This one has 10.3.1.15.
++ LAB-PC-3
+- Not to be determined :: The three logs fit together.
 = Lease since 15:02 local time.
 ? Where is it?
+- ACC-2, port fa0/3 :: The log says otherwise.
 + ACC-2, port fa0/9
-- ACC-2, port fa0/3
-- Unknown
-- In the DMZ
+- Unknown, as the clock is fast :: Three minutes change nothing here.
+- In the DMZ, next to the server :: The switch is an access switch.
 = The MAC address matches; the deviation of three minutes changes nothing.
 ? What do you do first?
-+ Isolate the port, leave the device switched on, secure evidence
-- Reinstall the device immediately
-- Give notice to the user
-- Clear the NAT table
+- Reinstall the device at once from the image :: This destroys the evidence.
+- Dismiss the person who uses the device :: The device may be infected without their knowledge.
+- Clear the NAT table of the whole company :: It hits everybody and removes traces.
++ Isolate the port, leave the device on
 = Contain first, but do not destroy traces.
 
 %% nat-problems | Protocols that Break | Addresses inside the payload.
@@ -900,25 +988,134 @@ That is why the advice for many telephone providers is: **switch off SIP ALG**. 
 After replacing the router, calls are established, but callers do not hear the company. In the SIP message from inside, a capture shows on the outside: `c=IN IP4 192.168.1.30`. The old router had an ALG, the new one does not. Instead of looking for the switch, the administrator enables “NAT support (STUN)” in the telephone system. Now the message contains the public address, and it works, with TLS too.
 @check
 ? A call is established, but one side hears nothing. What is probable?
-+ A private address in the SIP message, RTP goes nowhere
-- The phone has no power
-- DNS failure
-- SIP port 5060 is blocked :: Then no call would be established.
+- The phone has no electricity at all :: Then it would not ring.
++ A private address in the SIP message
+- The name of the provider is not found :: Then no call would be established.
+- The SIP port 5060 is blocked outside :: Then no call would be established.
 = Signalling and media take separate paths.
 ? Why does an ALG not work for encrypted signalling?
-+ It cannot read or change the content
-- TLS uses UDP
-- It is too slow
-- Encryption changes the MAC address
+- TLS always runs over UDP :: It usually runs over TCP.
+- It would be far too slow :: It cannot do it at all.
++ It cannot read the content
+- Encryption changes the MAC :: It does not touch it.
 = Then the end devices must solve it themselves.
 ? Which FTP mode gets along better with NAT on the client side?
-+ Passive
-- Active
-- Both equally
-- Neither works
+- Active mode :: The server would have to call inside.
+- Both modes equally :: Who opens the connection differs.
+- Neither of the two :: One of them starts only inside.
++ Passive mode
 = All connections start at the client.
 
-== traversal | NAT traversal: STUN, TURN and ICE | 12
+== helpers | Helpers: when do they help, when do they harm? | 12
+@goals
+- Recognise protocols that write addresses into their messages
+- Decide whether a helper is needed
+- Prove by capture whether a helper has worked
+@terms
+- Helper: part of the NAT that understands one protocol and corrects its messages, also called ALG
+- Related connection: a second connection that a helper has announced from the text of the first
+@theory
+### Who writes their address into the text?
+| Protocol | What is in the text | How it is solved today |
+|---|---|---|
+| Active FTP | address and port for the data connection | passive mode, or SFTP over a single connection |
+| SIP with SDP | where the voice should go | STUN in the phone, or the provider answers to the real source |
+| RTSP (cameras) | ports for the picture | everything in one TCP connection |
+| IPsec AH | checksum over the addresses | not through NAT; ESP in UDP 4500 |
+| Web, SSH, mail | nothing | no problem |
+
+The pattern is always the same: **a second connection is arranged within the first**. Protocols with only one connection, started from inside, pass through every NAT.
+### Active FTP, looked at closely
+We let a PC behind a Linux router talk to a server by active FTP. The PC sends:
+
+```
+PORT 192,168,50,11,195,203
+```
+
+The first four numbers are the address, the last two the port: 195 × 256 + 203 = **50123**. The server reads exactly this line, unchanged, although the packet arrived from 203.0.113.2. It then tries to call 192.168.50.11 and gets “Network is unreachable”. The PC waits, and there is a timeout.
+
+A helper would do three things here: replace the six numbers with the public address, announce port 50123 as a *related connection*, and adjust the TCP sequence numbers if the line becomes longer or shorter.
+### Three questions before you switch one on
+1. **Does the application solve it itself?** Passive FTP, STUN, a fixed public address in the telephone system. Then no helper: two corrections produce a wrong address.
+2. **Can the helper read the text at all?** With FTPS or SIP over TLS it cannot.
+3. **Who may trigger it?** A helper opens ports because of a text that somebody has sent. Restrict it to the server for which you need it.
+
+Linux kernels therefore no longer assign helpers by themselves. Each one must be requested by a rule:
+
+```
+ct helper ftp-std { type "ftp" protocol tcp }
+chain pre { type filter hook prerouting priority 0;
+            ip daddr 198.51.100.20 tcp dport 21 ct helper set "ftp-std" }
+```
+
+The proof is always the same: capture outside and read the **text**. If the private address is still in it, no helper was at work.
+@example Two helpers, one wrong address
+A telephone system uses STUN and writes 203.0.113.70 into its messages, as it should. After an update, the firewall switches on its SIP helper. It finds the port 16400 in the message, opens another one outside, 20388, and replaces the number. The system, however, sends from 16400. The voice from outside now arrives at a port behind which nobody is waiting. “But we have not changed anything about the telephones.” That is right. Helper off, silence gone.
+@check
+?input A PC sends PORT 192,168,50,11,200,10. Which port number does it mean?
++ 51210
+= 200 × 256 + 10.
+? A telephone system announces its public address by STUN. What do you do with the SIP helper of the firewall?
+- Switch it on in addition, for safety :: Two corrections get in each other’s way.
++ Switch it off
+- Switch it on for all addresses :: This opens ports for strangers.
+- Leave the decision to the provider :: It is your firewall.
+= Only one of the two may correct the address.
+? How do you prove that a helper has changed the message?
+- By a ping from inside to the server :: A ping has no such text.
+- By the number of entries in the table :: It does not show the text.
+- By reading the manual of the router :: It describes, it does not prove.
++ By the text in an outside capture
+= Compare the same message inside and outside.
+
+== challenge | Challenge: restore one-way audio | 11
+@text
+Company: phones 192.168.20.0/24, router with PAT 203.0.113.70, provider’s SIP server 198.51.100.20. Outgoing calls: the person called hears nothing, the caller hears everything. Capture on the **outside** interface:
+
+```
+1  203.0.113.70:5060 → 198.51.100.20:5060  SIP INVITE
+      Contact: sip:200@192.168.20.31:5060
+      c=IN IP4 192.168.20.31     m=audio 16400 RTP/AVP 8
+2  198.51.100.20:5060 → 203.0.113.70:5060  SIP 200 OK
+      c=IN IP4 198.51.100.21     m=audio 30200 RTP/AVP 8
+3  203.0.113.70:16400 → 198.51.100.21:30200  RTP  (50 packets per second)
+4  198.51.100.21:30200 → 203.0.113.70:16400  RTP  (50 packets per second)
+```
+@quiz
+? Which two streams do you see in 3 and 4?
+- Two times signalling :: This is in packets 1 and 2.
++ Voice in both directions
+- Incoming voice, twice :: Compare the sources.
+- Queries to a DNS server :: The ports are those from the SDP.
+= On the outside, both directions exist.
+? The caller hears everything, the person called nothing, although packet 3 leaves. Where is the cause *not*?
+- In the content of packet 3, which may be silent :: This is possible.
+- At the provider, which may discard packet 3 :: This is possible.
+- In the codec that the two sides have agreed :: This is possible.
++ In your own router’s inbound direction
+= Inbound voice works.
+? In packet 1 the private address is in the SDP. What does a well-behaved provider do nevertheless?
++ It sends voice to where RTP comes from
+- It rejects every call from such a network :: Most calls would fail.
+- It sends the voice to 192.168.20.31 :: This address leads nowhere outside.
+- It asks a DNS server for the address :: There is no name to ask for.
+= That is why direction 4 works.
+? What do you examine next for the lost direction?
+- The cable between the router and the provider :: All packets pass.
+- The DHCP pool of the telephone network :: The phone has an address.
++ Packet 3: is there sound, is it accepted?
+- The settings of the company’s web proxy :: Voice does not use it.
+= Evidence first: does your side deliver correct RTP?
+? The provider confirms: “We discard RTP that does not come from the announced address.” Solution?
+- Permit more ports in the inbound direction :: The outbound direction is lost.
++ Let the system announce its public address
+- Switch NAT off on the router completely :: Then nobody would get out.
+- Agree on another codec with the provider :: The address would still be wrong.
+= Then announcement and reality match.
+
+%% nat-traversal | NAT Traversal | Two people behind locked doors.
+
+== nat-problems/traversal | NAT traversal: STUN, TURN and ICE | 12
 @goals
 - Describe STUN, TURN and ICE
 - Explain hole punching
@@ -955,62 +1152,124 @@ Video calls are clear at home and jerky in the office, although the office has t
 + ICE -> Tests all paths and chooses one
 = Find out, detour, choose.
 ? Why does STUN not help with symmetric NAT?
-+ Another outside port is used for the other partner than for the STUN server
-- STUN is encrypted
-- Symmetric NAT blocks DNS
-- The address is private
++ For Ben another outside port applies
+- STUN messages are always encrypted :: The answer is readable.
+- Symmetric NAT blocks all DNS queries :: Names do work.
+- The address learned is a private one :: It is public, but the port is wrong.
 = The port learned does not apply.
 ? Video calls run over a relay with TCP. What do you check?
-+ Whether the firewall permits the necessary UDP ports
-- The screen resolution
-- The SIP password
-- The MAC table
+- The resolution of the screen in the office :: It does not choose the path.
+- The SIP password of the telephone system :: The call is established.
++ Whether the firewall permits UDP
+- The MAC table of the switch in the office :: The detour arises at the firewall.
 = UDP would permit the direct path.
 
-== challenge | Challenge: restore one-way audio | 11
+== nat-behaviour | How NAT devices behave | 13
+@goals
+- Describe a NAT by mapping and filtering
+- Predict whether a direct path is possible
+- Recognise the behaviour in a capture
+@terms
+- Mapping: which outside port the NAT uses for which destination
+- Filtering: from whom the NAT lets packets in through this port
+- RFC 4787: recommendations for the behaviour of NAT with UDP
+@theory
+### Two questions instead of four names
+Old texts sort NAT devices into “full cone”, “restricted cone”, “port restricted cone” and “symmetric”. Many real devices fit none of them. RFC 4787 therefore asks two separate questions:
+
+| Question | Generous | Strict |
+|---|---|---|
+| **Mapping**: do I get the same outside port for every destination? | yes, the same | no, a new one for each destination |
+| **Filtering**: who may send through this port to me? | everybody | only the address and port to which I have sent |
+
+“Symmetric” means: strict in both. Strict *filtering* is good and protects. Strict *mapping* protects nobody additionally, but it makes STUN useless.
+### Try it
+::natpunch a=same-port b=same-port | Give Ben’s router a new port for each destination. Then find out which single change at Anna’s router makes the direct path possible again.
+
+The rule behind it: the packet must arrive **at the port that is open** and come **from an address that is expected**. If a router takes a new port for Ben, it violates the first condition for him and the second one for the others.
+### What we measured
+Two Linux routers, a meeting point, and behind each router a program that does nothing but hole punching:
+
+| Both routers | Seen by the meeting point | Result |
+|---|---|---|
+| `masquerade`, unexpected packets dropped | port 40100 on both sides | direct after the first exchange |
+| one with `masquerade random` | 40100 and 24325 | no connection |
+| both with `masquerade random` | 15141 and 24325 | no connection |
+
+One detail surprised us. Without the line that drops unexpected packets, even the first case failed. The early packet of the other side reached the router *itself* and occupied port 40100 in its table. For its own PC it then had to take another port. A missing filter rule broke the connection: here, more strictness means more success.
+### What RFC 4787 recommends
+- The **same** outside port for every destination.
+- A UDP entry lives at least **two minutes** without traffic, better five.
+- Only packets from **inside** extend the life of an entry reliably.
+- **Hairpin** has to work.
+
+Not every device complies. Linux, for example, removes a UDP entry without an answer after 30 seconds and a running one after 120. So programs send a small packet every 15 to 25 seconds.
+@example The game console and the word “strict”
+A console reports “NAT type: strict”. Two consoles in the household want to play online at the same time, both from port 3074. The first one keeps it outside, the second one gets another port for every partner. Some advise putting it in the DMZ, that is, opening everything. The better solution: give each console a port of its own in the settings, 3074 and 3075. Now both keep their ports, and the display says “moderate”, without a single open door.
+@check
+? A router uses a new outside port for each destination. Which question of RFC 4787 does this answer?
+- Filtering: who may come in :: This is about the other direction.
+- Timeout: how long an entry lives :: The time plays no role here.
+- Hairpin: the way back inside :: No internal destination is meant.
++ Mapping
+= Mapping concerns the port on the way out.
+? Anna’s router keeps the port, Ben’s takes a new one for each destination. Both only let in the exact address and port. What happens?
++ Only the relay works
+- The direct path works at once :: Ben’s port is not the announced one.
+- It works, but only for Anna :: Nobody’s packet gets through.
+- It works after a restart of Ben’s PC :: The router decides, not the PC.
+= Her packets arrive at a closed port, his from an unknown one.
+? Why do video programs send a tiny packet every 20 seconds even in silence?
+- To measure the volume of the microphone :: This happens on the PC.
+- To find a faster server on the way :: The path stays the same.
++ So that the NAT entry stays alive
+- To keep the encryption key secret :: Keys do not depend on it.
+= Without traffic, some devices delete it after 30 seconds.
+
+== challenge | Challenge: three calls, three paths | 12
 @text
-Company: phones 192.168.20.0/24, router with PAT 203.0.113.70, provider’s SIP server 198.51.100.20. Outgoing calls: the person called hears nothing, the caller hears everything. Capture on the **outside** interface:
+The help desk of a clinic collects the statistics of three video calls. `host` is the local address, `srflx` the one from the STUN server, `relay` the TURN server.
 
 ```
-1  203.0.113.70:5060 → 198.51.100.20:5060  SIP INVITE
-      Contact: sip:200@192.168.20.31:5060
-      c=IN IP4 192.168.20.31     m=audio 16400 RTP/AVP 8
-2  198.51.100.20:5060 → 203.0.113.70:5060  SIP 200 OK
-      c=IN IP4 198.51.100.21     m=audio 30200 RTP/AVP 8
-3  203.0.113.70:16400 → 198.51.100.21:30200  RTP  (50 packets per second)
-4  198.51.100.21:30200 → 203.0.113.70:16400  RTP  (50 packets per second)
+Call A   local host  10.20.4.15:51000      remote host  10.20.7.33:52000       udp    1 ms
+Call B   local srflx 203.0.113.9:40100     remote srflx 198.51.100.4:51200     udp   24 ms
+Call C   local relay 192.0.2.10:443        remote relay 192.0.2.10:49170       tcp   95 ms
+
+Capture at the router for call C:
+  10.20.4.15:51002 → 192.0.2.10:3478   udp  Binding Request      (5 times, no answer)
+  10.20.4.15:60211 → 192.0.2.10:443    tcp  connection established
 ```
 @quiz
-? Which two streams do you see in 3 and 4?
-+ Voice in both directions
-- Signalling
-- Only incoming voice
-- DNS
-= On the outside, both directions exist.
-? The caller hears everything, the person called nothing, although packet 3 leaves. Where is the cause *not*?
-+ In your own router’s inbound direction
-- In the content of packet 3
-- At the provider
-- In the codec
-= Inbound voice works.
-? In packet 1 the private address is in the SDP. What does a well-behaved provider do nevertheless?
-+ It sends voice to the address from which RTP arrives (symmetric RTP)
-- It rejects the call always
-- It sends to 192.168.20.31
-- It asks DNS
-= That is why direction 4 works.
-? What do you examine next for the lost direction?
-+ Whether packet 3 contains sound at all, and whether the provider accepts it although the SDP states another address
-- The cable of the router
-- The DHCP pool
-- The web proxy
-= Evidence first: does your side deliver correct RTP?
-? The provider confirms: “We discard RTP that does not come from the announced address.” Solution?
-+ Let the telephone system announce its public address (STUN or a fixed setting)
-- Permit more ports inbound
-- Switch off NAT
-- Use another codec
-= Then announcement and reality match.
+? Where are the two partners of call A?
+- Both at home, each behind a NAT :: Then it would not say host.
++ Both inside the clinic’s network
+- One in the clinic, one in a hotel :: A hotel would not reach 10.20.4.15.
+- Both connected to the TURN server :: Then it would say relay.
+= ICE takes the shortest path: two local addresses.
+? What made call B possible?
+- A forwarding rule for port 40100 :: Nobody entered any rule.
+- A public address on both of the PCs :: srflx means: seen behind a NAT.
+- The TURN server between the two :: No relay is involved.
++ Hole punching by both sides
+= Both routers kept the port STUN had seen.
+? Why does call C run through the relay?
++ The clinic blocks outgoing UDP
+- The TURN server is the nearest one :: The distance does not decide.
+- The doctor has entered a wrong name :: The connection was established.
+- The partner has switched the camera off :: This does not change the path.
+= Five Binding Requests without an answer, but TCP 443 works.
+? What do you ask the firewall team for?
+- Port forwarding to every PC in the clinic :: All calls start inside.
+- To switch the firewall off during office hours :: One rule is sufficient.
++ Outgoing UDP 3478 to the provider
+- A faster line for the whole of the building :: The detour remains a detour.
+= Only outgoing, and only to the addresses that the provider names.
+? After the change, call C still says relay, but now with udp. The partner is in a mobile network. What is the likely cause?
+- The rule has not been saved :: Then udp would not appear.
++ Its NAT changes the port per destination
+- The STUN server gives wrong answers :: Call B worked with it.
+- The mobile network has no NAT at all :: Then it would be easier.
+= That is normal there. UDP by relay is already much better than TCP.
 
 %% cgnat | Carrier-Grade NAT | Translation at the provider.
 == double-translation | Double translation and its consequences | 12
@@ -1054,22 +1313,22 @@ What continues to work: everything that *starts inside*.
 A customer tries for three hours to make their network storage accessible. The rules are right, the device answers internally. The support employee asks for the WAN address: 100.89.12.7. “You can enter whatever you like there, it cannot work.” After activating IPv6 on the storage device, it is accessible from the mobile network, which also has IPv6. The first question should always be about the WAN address.
 @check
 ? The WAN address of a router is 100.70.1.5. What follows?
-+ The customer is behind CGNAT; port forwarding has no effect
-- The router is defective
-- The customer has a fixed public address
-- The address comes from DHCP failure
+- The router is defective and has to be replaced :: The address is quite normal there.
+- The customer has a fixed public address :: 100.64.0.0/10 is not public.
++ The provider translates a second time
+- No DHCP server has answered the router :: Then it would be 169.254.
 = 100.64.0.0/10.
 ? Which connections still work behind CGNAT?
+- Those started from outside :: The provider’s NAT has no entry.
+- None of them any more :: Surfing works normally.
+- Those for DNS and no others :: There is no such limit.
 + Those started from inside
-- Those started from outside
-- None
-- Only DNS
 = Entries arise from inside.
 ? What is the best permanent solution for access from outside?
 + IPv6
-- More port forwarding
-- A second router behind the first
-- A longer cable
+- More forwarding rules :: The second NAT does not know them.
+- A second router at home :: This adds a third NAT.
+- A longer Ethernet cable :: The obstacle is at the provider.
 = Without translation, the problem does not exist.
 
 == port-blocks | Port blocks and traceability | 10
@@ -1111,16 +1370,16 @@ Customers of a small provider report that pages load without pictures between 19
 + 31
 = 64,512 / 2,048 = 31.5, so 31 complete blocks.
 ? What is the advantage of fixed port blocks for logging?
-+ One entry per block assignment instead of one per connection
-- No more logs are needed by law
-- The ports are encrypted
-- Logs become anonymous
+- The law then no longer demands any logs :: The duty stays the same.
++ One line per block, not per connection
+- The ports are encrypted inside the log :: They are written down openly.
+- The log no longer points to any customer :: Exactly this is its purpose.
 = The amount of data drops drastically.
 ? What must a server log so that an access can be assigned to a customer?
-+ Address, source port and exact time
-- Only the address
-- The browser’s name
-- The MAC address
+- The address and the date, as always :: Dozens share the address.
+- The name and version of the browser :: Thousands have the same one.
++ Address, source port and time
+- The MAC address of the visitor :: It never arrives at the server.
 = Many share the address.
 
 == challenge | Challenge: explain it to a customer | 10
@@ -1130,34 +1389,34 @@ A customer writes: *“I have been your customer for years. Since the change to 
 Data: WAN address of the router 100.91.7.44. IPv6 prefix 2001:db8:91:700::/56 delegated. Camera: IPv4 only. The router supports WireGuard and OpenVPN, over IPv6 as well. The customer’s mobile network: dual stack.
 @quiz
 ? What is the cause?
-+ The new tariff uses CGNAT, there is no public IPv4 address any more
-- The line is faulty
-- The port forwarding contains a typing error
-- The camera is defective
+- The line between house and provider is faulty :: Everything from inside works.
+- The port forwarding contains a typing error :: It is as before.
+- The camera has broken down after the change :: The VPN fails as well.
++ The new tariff works with CGNAT
 = Recognisable by 100.91.7.44.
 ? Which solution costs nothing and fits this customer best?
-+ VPN over IPv6 to the router, then access the camera by its private address
-- Publish the camera by IPv6 :: It only supports IPv4.
-- Port forwarding on a different port
-- A second router
+- Publish the camera itself by IPv6 :: It only supports IPv4.
++ VPN over IPv6 to the router
+- Port forwarding on a different port :: The provider’s NAT stops every port.
+- A second router behind the first one :: It costs money and changes nothing.
 = The phone reaches the router over IPv6; inside the tunnel, IPv4 works.
 ? The customer is sometimes in a hotel without IPv6. What do you offer in addition?
 + A public IPv4 address for a surcharge
-- Nothing, that is impossible
-- A longer lease
-- A different DNS server
+- Nothing, as there is no way for this case :: There is at least one.
+- A longer lease for the camera’s address :: The address is not the problem.
+- Another DNS server on the phone :: DNS does not build a way.
 = Then the previous set-up works too.
 ? How do you formulate the explanation?
-+ “Your line works. The new tariff shares IPv4 addresses among several customers, so calls from outside do not arrive. Here are two ways.”
-- “You are behind CGNAT, RFC 6598.”
-- “That is your router’s problem.”
-- “Restart everything.”
+- “You are behind CGNAT in accordance with RFC 6598, so DNAT is not possible.” :: Correct, and not understandable.
+- “This is a problem of your router, please contact its manufacturer about it.” :: It is not true.
++ “Several customers share one address. Here are two ways.”
+- “Please restart everything first and call again in case it still does not work.” :: It wastes the customer’s time.
 = Take the concern seriously, state the cause, offer ways out.
 ? What should the provider improve in its processes?
-+ Inform about the consequences before a change of tariff
-- Block port forwarding in the router
-- Not mention it
-- Switch off IPv6
+- Block port forwarding in every router :: It works with a public address.
+- Mention it only if somebody complains :: This is how the annoyance arose.
+- Switch IPv6 off for these customers :: It is their best way out.
++ Inform before the change of tariff
 = The annoyance was avoidable.
 
 %% nat-ipv6 | NAT and IPv6 | Life after translation.
@@ -1202,16 +1461,16 @@ A taxi app works everywhere except in one operator’s network. Its developers h
 + 64:ff9b::c000:0221
 = 192 = c0, 0 = 00, 2 = 02, 33 = 21.
 ? Why does http://203.0.113.40 not work in a pure NAT64/DNS64 network without 464XLAT?
-+ Without a name there is no DNS query and thus no synthesised address
-- The server is off
-- Port 80 is blocked
-- NAT64 only supports UDP
++ Without a name there is no DNS query
+- The server is off at this moment :: Others reach it.
+- Port 80 is blocked in the network :: With a name it works.
+- NAT64 only translates UDP packets :: It translates TCP as well.
 = The trick is in DNS.
 ? What does the NAT64 gateway do?
-+ Translates IPv6 packets to IPv4 and back, with state
-- Assigns DNS names
-- Announces prefixes
-- Encrypts traffic
+- It gives names to the IPv6 devices :: This is a task of DNS.
+- It announces prefixes to the phones :: The router does this.
++ It translates IPv6 to IPv4 and back
+- It encrypts everything on the way :: It only changes headers.
 = Many clients share its IPv4 address through ports.
 
 == nptv6-and-policy | NPTv6 and security without NAT | 12
@@ -1258,22 +1517,22 @@ Differences from IPv4:
 A company has had a strict IPv4 firewall for years. The provider activates IPv6, the router announces prefixes, and everyone is happy. The firewall has *no* rules for IPv6, and in this product that means: permit everything. For five weeks, 200 PCs and a building control system are directly accessible. A scan during an audit reveals it. The rule set is now written once and applied to both protocols.
 @check
 ? What does NPTv6 replace?
+- Address and port of the sender :: This would be PAT.
 + Only the prefix, one to one
-- Address and port
-- The interface ID
-- The MAC address
+- The interface ID of every host :: It stays the same.
+- The MAC address in each frame :: This is done by every router.
 = Without state, both directions possible.
 ? Which ICMPv6 message must be permitted from outside in any case?
-+ Packet too big
 - Router advertisement :: It only belongs on the local link.
-- Neighbor solicitation
-- Redirect
+- Neighbor solicitation :: It is only meant for neighbours.
+- Redirect to another router :: Attackers would like that.
++ Packet too big
 = Without it, large transfers hang.
 ? What replaces the “protection by NAT” with IPv6?
-+ A stateful firewall that only lets in replies and explicit exceptions
-- NAT66
-- ULA addresses only
-- Nothing, it is not possible
++ A stateful firewall
+- NAT66 with overload at the edge :: It solves a scarcity that does not exist.
+- ULA addresses for every device :: Then nobody would reach the Internet.
+- Nothing, it cannot be replaced :: A rule does it better.
 = The same effect, but as a rule instead of a side effect.
 
 == challenge | Challenge: from NAT rules to an IPv6 policy | 11
@@ -1290,34 +1549,34 @@ Inbound otherwise: nothing. Guests 10.5.50.0/24 may only go to the Internet.
 New: prefix 2001:db8:5::/48, scheme: VLAN n → 2001:db8:5:n::/64. Partner has 2001:db8:77::/48.
 @quiz
 ? How is the partner portal published in IPv6?
-+ permit tcp 2001:db8:77::/48 → 2001:db8:5:30::81 port 443
-- Forwarding from port 8443
-- permit any → 2001:db8:5:30::81
-- Not possible
+- A forwarding rule from port 8443 to the portal :: Each server has its own address.
+- permit tcp any → 2001:db8:5:30::81 port 443 :: Only the partner may enter.
++ permit tcp 2001:db8:77::/48 → …30::81 port 443
+- It cannot be published without translation at all :: It becomes simpler.
 = Its own address, normal port, source restricted.
 ? Which rules are required for outgoing traffic of staff?
-+ Permit inside → outside, and replies through state
-- PAT to the router’s address
-- A forwarding rule per PC
-- None at all is possible
+- PAT to the address of the router :: There is nothing to translate.
++ Inside → outside, replies by state
+- One forwarding rule for each PC :: These are for incoming traffic.
+- None, as staff must not go out :: They were allowed to before.
 = No translation.
 ? What must be entered in DNS?
-+ AAAA records for website, portal and mail
-- Nothing
-- An A record with an IPv6 address
-- PTR only
+- Nothing, as IPv6 needs no names :: Nobody types such addresses.
+- An A record with an IPv6 address :: A is for IPv4 only.
+- PTR records and nothing else :: They only help in reverse.
++ AAAA records for all three
 = And PTR for the mail server as well.
 ? Guests must not reach internal networks. What does the rule look like?
-+ deny 2001:db8:5:50::/64 → 2001:db8:5::/48, then permit → any
-- Only permit → any
-- A NAT rule
-- deny any → any
++ First deny to 2001:db8:5::/48, then permit
+- Only permit from the guest network to any :: “any” includes the internal networks.
+- A NAT rule that hides the internal networks :: Hiding is not filtering.
+- deny from any to any as the only rule :: Then guests have no Internet.
 = Specific before general, as with IPv4.
 ? Which rule has no counterpart in the old configuration but is needed?
-+ Permit certain ICMPv6 errors inbound
-- Permit ARP
-- Permit DHCP from outside
-- Permit broadcasts
+- Permit ARP from the outside interface :: IPv6 has no ARP.
+- Permit DHCP requests from outside :: Nobody outside needs an address from you.
++ Permit certain ICMPv6 errors
+- Permit broadcasts to all networks :: IPv6 has none.
 = Especially packet too big.
 
 %% nat-troubleshooting | NAT Troubleshooting | Translation or routing?
@@ -1374,17 +1633,75 @@ A site-to-site VPN is up, but no host reaches the other side. The table shows en
 - The remote server is off
 = If the remote server were off, an entry would still arise.
 ? Outside you see packets with the source 10.1.0.20. What does this mean?
+- The provider has mixed up two customers :: The address is from your network.
 + They have not been translated
-- The provider has made a mistake
-- The PC is defective
-- NAT works perfectly
+- The PC has a defective network card :: The packet itself is in order.
+- NAT is working exactly as intended :: Then the source would be public.
 = List or marking is wrong.
 ? A VPN tunnel is up, but internal traffic does not enter it, since the source has been changed to the public address. What is missing?
-+ A NAT exemption for the other site’s network
-- A longer key
-- More bandwidth
-- A second tunnel
+- A longer key for the encryption :: The tunnel is already up.
+- More bandwidth on both lines :: Not a single packet enters.
+- A second tunnel as a reserve :: The same would happen there.
++ A NAT exemption
 = Traffic into the tunnel must not be translated.
+
+== both-sides | Both sides in one view | 13
+@goals
+- Combine two captures and the table to a statement
+- Find the same packet on both sides
+- Look up the order of operations for a product
+@terms
+- Order of operations: differs from vendor to vendor and decides which address a rule sees
+- Marker: a feature of a packet that NAT does not change, for example the sequence number
+@theory
+### One fault, one pattern
+::natsides case=list | Look at the cases “missing in the NAT list”, “A stranger knocks” and “One PC opens a page”. What would you see in a capture inside, and what outside?
+
+NAT faults are so tiresome because each side by itself looks right. Inside: “I am sending, nothing comes.” Outside: “Nothing arrives here.” Only both together show in which of the three places the packet disappears: **before**, **in** or **behind** the router.
+### Finding the same packet twice
+Outside, address and port are different. What do you compare? What NAT leaves alone:
+
+| Marker | Filter in Wireshark | Suitable for |
+|---|---|---|
+| TCP sequence number, raw | `tcp.seq_raw == 871670587` | every TCP connection |
+| IP identification | `ip.id == 0x765d` | single packets |
+| DNS transaction | `dns.id == 0x1101` | DNS through PAT |
+| Partner and time | `ip.addr == 198.51.100.7` | a first overview |
+
+Use the **raw** sequence number. The relative one always begins with 0 and so is the same everywhere.
+### The order belongs to the product
+The table in the previous lesson applies to a classic Cisco router. For a rule on incoming traffic to a published server, this means:
+
+| Product | Address in the rule |
+|---|---|
+| Cisco IOS, ACL inbound outside | public |
+| Cisco ASA since version 8.3 | private |
+| Linux, chain forward | private |
+| AWS security group | private: it is attached to the server |
+| Other firewalls | **look it up**: some want the public address with the internal zone |
+
+Do not memorise the table, remember the question: *at this point, has the address already been replaced?* The counter of the rule gives the answer in one minute.
+@example Forty minutes, two captures
+After a change of firewall, mail no longer arrives. The network team says: “Our NAT counter is rising.” The server team says: “There is nothing here.” For forty minutes each of them is right. Then they capture at the same time, outside and on the server. Outside: SYN to 203.0.113.12:25. At the server: nothing. So it disappears *in* the firewall, between NAT and server. The rule permitted the public address, as on the old device. The new one is filtering after the translation.
+@check
+? Inside you see the SYN of a PC, outside nothing. Where does the packet disappear?
+- At the provider, behind your line :: Then you would still see it outside.
+- On the PC, before it is sent :: Inside you have seen it.
++ In your router
+- At the server, as it is switched off :: The packet does not get that far.
+= Route, rule, translation: one of the three.
+? With what do you find the same TCP packet inside and outside?
++ With the raw sequence number
+- With the source address of the PC :: This is exactly what NAT replaces.
+- With the relative sequence number 0 :: Every connection begins with it.
+- With the MAC address of the PC :: Outside, it is that of the router.
+= NAT changes address and port, not the number.
+? On a new firewall, the rule for the published server has the counter 0, although the NAT rule is counting. What do you suspect?
+- The server has run out of memory :: This would not affect the counter.
+- The line to the provider is overloaded :: Packets do arrive.
+- The NAT table needs to be cleared :: New connections are being counted.
++ It names the address before NAT
+= At this point the private address already applies.
 
 == overlapping-networks | Connecting overlapping networks | 11
 @goals
@@ -1422,22 +1739,22 @@ Each additional application with addresses in its payload causes trouble; logs s
 After connecting two overlapping sites with twice NAT, files, web and mail work. Calls between the sites are silent. The telephone system writes 192.168.1.40 into the SIP messages, and for the other side this is a local address. A short-term solution is to route all media through one telephone system, the permanent one is moving the voice VLANs to unique ranges. Three weeks later this is done, and nobody mourns the pseudonym for voice.
 @check
 ? Why does a normal route not suffice if both sites use 192.168.1.0/24?
-+ The PC considers the destination local and never sends to the router
-- Routers do not support private addresses
-- The tunnel does not support /24
-- The TTL is too small
++ The PC takes the destination for local
+- Routers do not forward private addresses :: Inside and in tunnels they do.
+- A tunnel cannot carry any /24 networks :: It carries every length.
+- The TTL is too small for two sites :: The packet does not even set out.
 = The decision is made on the PC.
 ? B’s server 192.168.1.50 appears to A as 10.102.1.50. What does a user at A enter?
-+ 10.102.1.50 or a name pointing to it
-- 192.168.1.50
-- 10.101.1.50
-- The public address
+- 192.168.1.50, its real address :: At A, this is somebody else.
+- 10.101.1.50, as at site A :: This is how A appears to B.
++ 10.102.1.50, or its name
+- The public address of site B :: The server is not published.
 = The pseudonym.
 ? What is the clean permanent solution?
-+ Renumbering one of the two sites
-- Adding further mapped networks
-- A longer prefix
-- Switching off DHCP
+- Adding further mapped networks :: The makeshift would grow.
++ Renumbering one of the sites
+- A longer prefix at both sites :: The ranges still overlap.
+- Switching DHCP off everywhere :: The addresses stay the same.
 = Only then does the special case disappear.
 
 == challenge | Challenge: four independent faults | 26
@@ -1445,92 +1762,111 @@ After connecting two overlapping sites with twice NAT, files, web and mail work.
 
 %% exam | NAT and PAT: final assessment
 ? What does “inside global” mean?
-+ The address of an internal host as seen from outside
-- The internal address of a host
-- The address of the external server
-- The address of the provider
+- The address a host has in its own network :: This is inside local.
+- The address of a server in the Internet :: This is outside global.
+- The address of the provider’s router :: It is not part of the pair.
++ An inside host as seen from outside
 = Whose, and seen from where.
 ? Which statement about NAT and security is right?
-+ Protection against unsolicited connections comes from the stateful filter, not from NAT
-- NAT replaces a firewall
-- NAT encrypts traffic
-- Without NAT, IPv6 cannot be protected
++ The stateful filter protects, not NAT
+- NAT makes any firewall unnecessary :: It checks nothing.
+- NAT encrypts the traffic on the way :: It rewrites addresses.
+- IPv6 cannot be protected without NAT :: A filter is sufficient.
 = NAT is a tool against scarcity.
 ? A web server and a mail server are each to have a public address of their own, with all ports. Which method?
+- PAT with one shared address :: Each should have its own.
+- Dynamic NAT from a pool :: The address would change.
 + Static 1:1 NAT
-- PAT
-- Dynamic NAT
-- NPTv6
+- NPTv6 at the edge :: This is for IPv6.
 = Permanent and in both directions.
 ? Dynamic NAT, 14 addresses in the pool, 20 active hosts, no overload. How many have Internet access?
+- 20 :: This would require overload.
 + 14
-- 20
-- 13
-- 1
+- 13 :: No address is lost.
+- 1 :: Each address serves one host.
 = One address each.
 ? What does PAT use to distinguish conversations?
+- MAC addresses :: They stay in the local network.
+- TTL values :: They change on the way.
+- DNS names :: They are not in the header.
 + Ports
-- MAC addresses
-- TTL values
-- DNS names
 = With ICMP, the identifier.
 ? Existing connections work, new ones fail. What do you check?
-+ Whether the translation table is full
-- The DNS TTL
-- The cable
-- The certificate
++ Whether the NAT table is full
+- Whether the DNS TTL is too long :: It does not affect new connections only.
+- Whether the cable is broken :: Then the old ones would fail too.
+- Whether a certificate expired :: This would concern one website.
 = No new entries can be created.
 ? 203.0.113.5:8443 is forwarded to 10.1.0.81:443. Which URL do external visitors use?
+- https://10.1.0.81 :: This address is private.
+- https://203.0.113.5 :: This would be port 443.
 + https://203.0.113.5:8443
-- https://10.1.0.81
-- https://203.0.113.5
-- http://203.0.113.5:443
+- http://203.0.113.5:443 :: Wrong port and no TLS.
 = External address and external port.
 ? Why does access to one’s own public address often fail from inside?
-+ The reply comes directly from the internal address, or the rule only applies to the outer interface
-- Public addresses are blocked inside
-- DNS is encrypted
-- The TTL expires
+- Public addresses are always blocked inside :: There is no such rule.
++ The reply comes straight from the server
+- DNS queries are encrypted inside the network :: The name is not the problem.
+- The TTL runs out between PC and router :: This is a single hop.
 = Hairpin problem.
 ? A complaint names the public address and the minute, but no port. Can you identify the PC?
-+ Not reliably, many hosts share the address
-- Yes, always
-- Yes, by DNS
-- Yes, by the TTL
+- Yes, a minute is always precise enough :: In one minute there are thousands of connections.
+- Yes, DNS shows the name of the PC :: It only knows the public address.
+- Yes, the TTL gives the PC away :: Many have the same one.
++ Not reliably, many share it
 = The port is indispensable.
 ? A call is established, but one side hears nothing. Typical NAT cause?
 + A private address in the SIP message
-- A blocked port 5060
-- A missing PTR record
-- A full DHCP pool
+- A blocked signalling port 5060 :: Then no call would be established.
+- A missing PTR record of the provider :: It is important for mail.
+- An exhausted DHCP pool for phones :: The phone would have no address.
 = Signalling works, media goes nowhere.
 ? What does a TURN server do?
-+ It relays the media when no direct path is possible
-- It tells the public address
-- It assigns ports
-- It translates DNS
+- It only tells you your public address :: STUN does that.
+- It assigns ports to the customers :: This is a task of CGNAT.
++ It relays the media for both
+- It translates DNS names :: DNS64 invents addresses.
 = The last resort of ICE.
 ? The WAN address is 100.88.3.2. What does not work?
-+ Port forwarding to a server at home
-- Surfing
-- Outgoing VPN connections
-- Video calls
+- Opening ordinary websites :: This begins inside.
++ Forwarding to a server at home
+- A VPN from home to the company :: This begins inside.
+- Video calls with a provider :: ICE finds a way, if need be by TURN.
 = The provider’s NAT has no rule for you.
 ? What is the synthesised NAT64 address of 10.0.0.1 with the well-known prefix?
+- 64:ff9b::10.0.0.1:80 :: A port is not part of it.
+- 2002:a00:1:: :: This is the old 6to4.
+- ::ffff:a00:1 :: This is a mapped address in programs.
 + 64:ff9b::a00:1
-- 64:ff9b::10.0.0.1:80
-- 2002:a00:1::
-- ::ffff:a00:1
 = 0a00:0001.
 ? On a Cisco router, an ACL on the outside interface, inbound, for a published server must contain …
 + the public address
-- the private address
-- the MAC address
-- the address of the router
+- the private address :: NAT has not yet replaced it.
+- the MAC address :: An IP ACL does not check it.
+- the address of R1 inside :: It is not the destination.
 = It is checked before translation.
 ? The tunnel is up, but packets for the other site leave with the public source address. What is missing?
+- A DNS record for the other site :: The address is already known.
+- A port forwarding rule :: It is for visitors.
 + A NAT exemption
-- A DNS record
-- A port forwarding rule
-- A longer timeout
+- A longer timeout for NAT :: The entry should not exist at all.
 = Traffic in the tunnel must not be translated.
+
+? On a Linux router, port 8443 is forwarded to 192.168.50.80:80. What must the rule in the chain forward permit?
+- 203.0.113.2, port 8443 :: Already replaced at this point.
++ 192.168.50.80, port 80
+- 203.0.113.2, port 80 :: This pair never exists.
+- 192.168.50.80, port 8443 :: The server is listening on 80.
+= Destination NAT happens before the filter.
+? STUN has reported port 40200, but the packets to the partner come from 40201. What does this router do?
+- It lets in packets from everybody :: This would be filtering.
+- It deletes entries after 30 seconds :: The port would only change later.
+- It works as a relay for both sides :: This is a TURN server.
++ It takes a new port per destination
+= Therefore the announced port is of no use to the partner.
+? An application writes its public address into its messages itself. What applies to the helper on the firewall?
++ It should be off
+- It should be on for certainty :: Two corrections collide.
+- It should encrypt the message :: No helper can do that.
+- It should use another port :: The address would still be changed twice.
+= Exactly one side corrects the address.

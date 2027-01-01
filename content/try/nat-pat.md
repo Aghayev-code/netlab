@@ -99,3 +99,33 @@ Record for a few minutes in your home network while a console or camera starts.
 > Find-NetRoute -RemoteIPAddress 192.168.1.50 | Format-Table InterfaceAlias, NextHop
 > Find-NetRoute -RemoteIPAddress 10.102.1.50 | Format-Table InterfaceAlias, NextHop
 ! With overlapping networks the first shows your LAN card, although you mean the other company. The substitute address goes to the right place.
+
+
+== port-forwarding/nat-on-linux 2 | powershell | Read a conntrack line
+> $line = 'src=192.168.50.12 dst=203.0.113.9 sport=50000 dport=8080 src=203.0.113.9 dst=203.0.113.2 sport=8080 dport=26673'
+> $v = [regex]::Matches($line, '=(\S+)') | ForEach-Object { $_.Groups[1].Value }
+> "$($v[0]):$($v[2]) -> $($v[5]):$($v[7])"
+= 192.168.50.12:50000 -> 203.0.113.2:26673
+! Sender from the first half, recipient of the reply from the second: this pair is the translation. With one line per entry you can search a whole table.
+
+== nat-problems/helpers 2 | powershell | Which port does the PC mean?
+> $n = '192,168,50,11,195,203' -split ','
+> "$($n[0..3] -join '.'):$([int]$n[4] * 256 + [int]$n[5])"
+= 192.168.50.11:50123
+! If you read a private address here in a capture outside, no helper has corrected the line.
+
+== nat-traversal/nat-behaviour 3 | wireshark:hole-punch | Same port or a new one?
+> ip.src == 203.0.113.9 and udp.srcport == 40100
+= 7
+> ip.src == 203.0.113.50 and udp.srcport == 40200
+= 1
+> ip.src == 203.0.113.50 and udp.srcport == 40201
+= 4
+! 203.0.113.9 uses port 40100 for the STUN server and for the partner. 203.0.113.50 changes: 40200 for the server, 40201 for the partner. Here hole punching has no chance.
+
+== nat-troubleshooting/both-sides 2 | wireshark:inside-outside | The marker that stays
+> tcp.flags.syn == 1 and tcp.flags.ack == 0
+= 6
+> tcp.seq_raw == 206618624
+= 2
+! The SYN of 192.168.1.12 occurs twice with the same raw number: once with the private source, once with the public one. This is one packet, before and after the router.

@@ -1,6 +1,6 @@
 # Academy 2.0: curriculum plan
 
-Status: audit and target structure for all 21 modules. Modules 1 to 14 and 16 to 21 are built to this plan. Module 15 is unchanged and follows.
+Status: audit and target structure for all 21 modules. All of them are built to this plan.
 
 The numbers of submodules and lessons below are targets that follow from the topics. They are not quotas. If a topic turns out to need less, it gets less.
 
@@ -490,7 +490,9 @@ Two new submodules take the message itself and the records of the zone apart; DN
 
 ### Module 15: NAT and PAT
 
-11 submodules, 22 lessons. Priority 3. Prerequisites: modules 4, 11.
+Built. 11 submodules, 24 lessons, 2 in-lesson practices, 3 simulator labs. Prerequisites: modules 4, 11.
+
+New: NAT traversal as a submodule of its own (the lesson on STUN, TURN and ICE, a lesson on mapping and filtering after RFC 4787, a challenge), and lessons on NAT with nftables, on helpers, and on both sides of the router in one view. New figures: NAT seen from both sides, and two people behind NAT. Two new field labs: a capture with one successful and one failing hole punch, and an own NAT router in network namespaces. All choice questions were revised. Measured on Linux with nftables: port preservation and collision, the three hairpin results, the packet trace, active FTP without a helper, hole punching with fixed and random ports. Not tried here: the effect of an FTP helper (this kernel has no such module, only the syntax was checked), Cisco and ASA commands, AWS, and Packet Tracer.
 
 | # | Submodule | Action | Lessons | What changes |
 |---|---|---|---|---|
@@ -498,13 +500,13 @@ Two new submodules take the message itself and the records of the zone apart; DN
 | 15.2 | Static NAT (`static-nat`) | keep | 2 |  |
 | 15.3 | Dynamic NAT (`dynamic-nat`) | keep | 2 |  |
 | 15.4 | Port Address Translation (`pat`) | keep | 2 |  |
-| 15.5 | Port Forwarding and Hairpinning (`port-forwarding`) | keep | 2 |  |
+| 15.5 | Port Forwarding and Hairpinning (`port-forwarding`) | expand | 3 | NAT on Linux with nftables |
 | 15.6 | Reading Translation Tables (`nat-tables`) | keep | 2 |  |
 | 15.7 | Protocols that Break (`nat-problems`) | split | 2 | Protocols with addresses inside, and their helpers |
 | 15.8 | NAT traversal (`nat-traversal`) | split | 2 | STUN, TURN, ICE, and how NAT behaviour is described (RFC 4787) |
 | 15.9 | Carrier-Grade NAT (`cgnat`) | keep | 2 |  |
 | 15.10 | NAT and IPv6 (`nat-ipv6`) | keep | 2 |  |
-| 15.11 | NAT Troubleshooting (`nat-troubleshooting`) | expand | 2 | Both sides of the device in one view; order of operations marked as vendor-specific |
+| 15.11 | NAT Troubleshooting (`nat-troubleshooting`) | expand | 3 | Both sides of the device in one view; order of operations marked as vendor-specific |
 
 - **Missing today:** mapping and filtering behaviour of NAT devices; configuration on Linux (nftables).
 - **Practical exercises:** nftables masquerade between two namespaces; find the user for a public port; capture on both sides of the device.

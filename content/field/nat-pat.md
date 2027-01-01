@@ -16,16 +16,16 @@ The router recorded inside and outside at the same time. So you see every packet
 + 62001
 = 50000 was already taken by 192.168.1.10 outside.
 ? Why did 192.168.1.10 and 192.168.1.12 keep their ports?
-+ Their port was still free on the outside
-- They have a higher priority
-- Their connections are not translated
-- They use port forwarding
+- They have a higher priority than the others :: NAT knows no priorities.
++ Outside, their ports were still free
+- Their connections are not translated :: The address is replaced there too.
+- They use port forwarding for this :: It is for visitors from outside.
 = Many routers keep the port as long as it is free.
 ? The web server blocks 203.0.113.5 because of too many errors. Who is affected?
+- Only the PC that caused the errors :: The server does not see it.
+- Nobody, as NAT hides all of the PCs :: They share what is blocked.
+- Only the router and its admin page :: Every PC goes out through it.
 + All PCs behind this address
-- Only the PC that caused the errors
-- Nobody, as NAT hides the PCs
-- Only the router
 = Outside, the three cannot be told apart by address.
 
 %% packet-tracer-pat | Packet Tracer: configure PAT and a port forward | 45 | packettracer
@@ -40,22 +40,22 @@ The router recorded inside and outside at the same time. So you see every packet
 @plain From the inside everyone may go out; from the outside only one marked door leads in. || A house with a front door that locks itself: residents go in and out freely, but a visitor needs a bell with a name.
 @quiz
 ? What does the word “overload” do?
-+ Many inside addresses share one outside address, told apart by ports
-- It permits more traffic than the line can carry
-- It switches on a spare router
-- It distributes the load over two lines
++ Many share one address by ports
+- More traffic than the line can carry :: The speed is unchanged.
+- A spare router is switched on :: This is redundancy.
+- The load is spread over two lines :: This is load balancing.
 = Without it, one outside address would serve only one PC at a time.
 ? Why can the right PC not open http://192.168.1.10?
-+ The ISP router has no route to this private network
-- Port 80 is blocked everywhere
-- The server only answers inside PCs
-- The browser forbids private addresses
+- Port 80 is blocked on all of the routers :: With 203.0.113.2 it works.
+- The server only answers PCs from inside :: It also answers by the public address.
++ The ISP has no route to this network
+- The browser forbids private addresses :: At home it opens them every day.
 = Private networks are not routed in the Internet.
 ? The translation table remains empty. What do you check first?
-+ Whether “inside” and “outside” are set on the right interfaces and the list matches the addresses
-- The cable type of the PCs
-- The router’s clock
-- The DNS server
+- The cable type of every single PC :: They do reach the router.
++ “inside”, “outside” and the list
+- The clock of the router and its zone :: NAT does not need it.
+- The DNS server of the provider :: You test with an address.
 = Mixed-up sides are the most common cause.
 
 %% own-nat | Browser and router: your own NAT | 20 | browser, terminal
@@ -69,20 +69,117 @@ The router recorded inside and outside at the same time. So you see every packet
 @plain Your router keeps a list of who asked for what, and a second one of doors you have opened for good. || The doorman lets answers through to those who asked. Permanent guests stand on a separate list, and it should be checked now and then.
 @quiz
 ? You find a forward for TCP 3389 to a PC you no longer own. What do you do?
-+ Delete it: the port leads to whatever device gets this address next
-- Leave it, as the PC is gone
+- Leave it, as the PC is gone anyway :: Its address will be used again.
 - Change the port to 3390 :: Scanners find that as well.
-- Switch NAT off
+- Switch NAT off on the router :: Then nobody gets out.
++ Delete the rule
 = Forgotten forwards are a real entry point.
 ? Port forwarding is right, the server works inside, but nobody reaches it from outside. The router’s Internet address is 100.80.1.5. What is the reason?
-+ The provider’s NAT lies in front, and you have no forward there
-- The server needs a second network card
-- Port forwarding works only with UPnP
-- The address is a multicast address
++ The provider translates once more
+- The server needs a second network card :: One is enough.
+- Forwarding only works with UPnP :: Rules by hand are equal.
+- The address is a multicast address :: These begin with 224 to 239.
 = Solutions: a public address from the provider, IPv6, or an outgoing tunnel.
 ? Is NAT a firewall?
-+ No. It only drops unexpected packets as a side effect and checks nothing
-- Yes, a complete one
-- Yes, as long as UPnP is on
-- Only for IPv6
+- Yes, and a complete one at that :: It checks neither content nor sender.
+- Yes, as long as UPnP is enabled :: This opens it even further.
++ No, it checks nothing
+- Only when it is used with IPv6 :: There it is usually absent.
 = Real rules belong in a firewall.
+
+
+%% hole-punch | Wireshark: one call finds its way, one does not | 30 | wireshark | hole-punch
+The capture was made on the Internet, between the routers. 192.0.2.10 is a STUN server. First 203.0.113.9 calls 198.51.100.4. A minute later 203.0.113.50 tries the same.
+@steps
+1. Packets 1 and 2: open *XOR-MAPPED-ADDRESS*. What does the server tell the caller about themselves?
+2. Packets 5 and 6: both send to each other. Which of the two packets is answered, and why not the other one?
+3. Packets 8 to 15: note both ports. Are they those from packets 2 and 4?
+4. Packet 17: which port has been reported to 203.0.113.50?
+5. Packets 20 to 27: compare the source port of 203.0.113.50 with this number. To which port is the partner sending?
+6. Write one sentence for the user on why this call needs a relay.
+@plain Both call each other at the same moment so that both doors are open. In the second attempt, one of them stands at a different door. || Two people ring each other’s bell at the same time. It only works if each of them has told the other the right address.
+@quiz
+?input Which port does the STUN server report to 203.0.113.9?
++ 40100
+= The same one is used for the call afterwards.
+?input Which port does the STUN server report to 203.0.113.50?
++ 40200
+= The partner will send to it in vain.
+?input From which port do the packets from 203.0.113.50 to the partner come?
++ 40201
+= A new destination, a new port: the announced one was of no use.
+? Packet 5 does not receive any answer. Why is this not a fault?
+- The STUN server answers in its place :: It is not involved any more.
++ It opens its own router
+- Binding Requests never get an answer :: Packets 7 and 9 are answers.
+- The partner’s computer was still off :: It sends 12 ms later.
+= Because of its entry, packet 6 is let in.
+
+%% linux-nat | Linux: build your own NAT router | 45 | terminal
+Three rooms on one Linux machine: a PC, a router and a server “on the Internet”. Everything takes place in network namespaces, so your real network is not touched. A virtual machine with Ubuntu is suitable.
+@steps
+1. Install the tools: `sudo apt install nftables conntrack tcpdump curl python3`. Become root with `sudo -s`.
+2. Build the rooms and the cables:
+```
+ip netns add pc; ip netns add rt; ip netns add ext
+ip link add eth0 netns pc type veth peer name lan netns rt
+ip link add eth0 netns ext type veth peer name wan netns rt
+ip -n pc addr add 192.168.50.11/24 dev eth0
+ip -n rt addr add 192.168.50.1/24 dev lan
+ip -n rt addr add 203.0.113.2/24 dev wan
+ip -n ext addr add 203.0.113.9/24 dev eth0
+ip -n pc link set eth0 up; ip -n rt link set lan up
+ip -n rt link set wan up; ip -n ext link set eth0 up
+ip -n pc route add default via 192.168.50.1
+ip netns exec rt sysctl -w net.ipv4.ip_forward=1
+```
+3. Start a web server on both sides:
+```
+ip netns exec ext python3 -m http.server 8080 --bind 0.0.0.0 &
+ip netns exec pc python3 -m http.server 80 --bind 0.0.0.0 &
+```
+4. Without NAT: in a second terminal run `ip netns exec ext tcpdump -ni eth0 tcp`, then call the server from the PC. Which source address arrives, and why does no answer come back?
+```
+ip netns exec pc curl -m 3 http://203.0.113.9:8080/
+```
+5. Write `nat.nft`, check it and load it:
+```
+table ip nat {
+  chain prerouting {
+    type nat hook prerouting priority dstnat;
+    iifname "wan" tcp dport 8443 counter dnat to 192.168.50.11:80
+  }
+  chain postrouting {
+    type nat hook postrouting priority srcnat;
+    oifname "wan" counter masquerade
+  }
+}
+```
+6. `ip netns exec rt nft -c -f nat.nft`, then the same without `-c`. Repeat step 4 and then read the table: `ip netns exec rt conntrack -L`.
+7. Now from outside: port 8443 is published, 8444 is not. Compare both answers:
+```
+ip netns exec ext curl -m 3 http://203.0.113.2:8443/
+ip netns exec ext curl -m 3 http://203.0.113.2:8444/
+ip netns exec rt nft list ruleset
+```
+8. Clean up: `kill %1 %2`, then `ip netns del pc`, `ip netns del rt`, `ip netns del ext`.
+@plain You build a home router out of a few lines and see what is otherwise hidden in the plastic box. || You take the clock apart, turn the wheels by hand and then know why it ticks.
+@quiz
+? In step 4 packets arrive at the server, but the PC gets nothing. Why?
+- The web server has not been started :: Then it would say “refused”.
+- The router does not forward at all :: The SYN did arrive.
+- The PC has no default route set :: It reached the router.
++ The server has no way to 192.168.50.11
+= Exactly as on the Internet: private addresses lead nowhere.
+? Port 8444 says “connection refused”. Who answers?
+- The PC behind the router :: No rule leads to it.
++ The router itself
+- The web server on the PC :: It never sees this packet.
+- Nobody, it is a timeout :: The answer comes at once.
+= Without a filter, the router answers for closed ports. A firewall would drop the packet silently.
+? The counter at masquerade stands at 1, although the page consisted of several packets. Why?
++ Only the first packet asks the rule
+- The other packets were not translated :: Then the page would not have arrived.
+- The counter only shows complete pages :: It counts packets.
+- The counter is renewed every second :: It keeps its value.
+= For all the others, the entry in conntrack is enough.

@@ -39,6 +39,12 @@ An unusual port hides nothing. It only makes things quieter. || Painting the doo
 From inside, you often cannot reach your own server by its outside address. || You ring your own mobile from the same mobile: it is engaged.
 Three ways out: another DNS answer inside, turning back at the router, or its own network. || To get to your own garden you do not have to go round the block; take the terrace door.
 With UPnP devices open doors themselves, without asking. Switch it off if you do not need it. || A robot vacuum cleaner that opens the front door because it wants to clean the pavement.
+== port-forwarding/nat-on-linux
+One rule changes who should receive it, another one who sent it. Each has its place on the way. || At the reception, the room number is written on incoming parcels, and the hotel’s address on outgoing ones.
+One line says how the PC asked and how the answer will look. || A cloakroom ticket has two halves: one says whose coat it is, the other one which number will be called out.
+The kernel tells you step by step what it does with the packet. In the middle, the private address already applies. || Parcel tracking: at each station you see which label is on it at that moment.
+From inside there are three different failures, and each has its own sign. || The door says “no such flat”, or someone answers from the wrong window, or you are let in.
+
 == nat-tables/table-and-timers
 The table shows every conversation with its age and remaining time. It is a rich source. || The parking attendant’s list: who, since when, until when.
 From the pattern you recognise scans, regular reports or forgotten sessions. || Someone who rings at every door in the street is not visiting a friend.
@@ -51,10 +57,21 @@ Such logs are large and contain private things. Store what is needed, for a limi
 Some programs write their address in the letter as well. NAT changes only the envelope. || On the envelope is the company’s address, but in the letter it says “come to room 7”. Nobody outside finds room 7.
 A helper in the router corrects the letter. But it can also make mistakes or be blind because of encryption. || The secretary who “improves” your letters sometimes changes what you meant.
 “It rings, but I hear nothing”: the signalling gets through, the voice does not. Look at both separately. || The parcel slip arrived but not the parcel. So the post is working, just not the parcel service.
+== nat-problems/helpers
+It becomes difficult when a second connection is arranged in the first one. || On the phone you say “call me back on extension 12”. Outside, nobody can dial an extension.
+The PC tells the server its private address, and the server calls into nothing. || You leave a note “come to the kitchen” for a craftsman who does not know which house is meant.
+A helper only makes sense if nobody else is correcting already. || Two people who straighten the same picture at the same time will hang it crooked.
+
 == nat-problems/traversal
 Two people behind NAT need a meeting point to find out how each can reach the other. || Two friends in different hotels do not know their room numbers. A common friend tells them both.
 Some routers change the port each time. Then only a middleman helps who passes on everything. || If the direct meeting does not work, the friend carries the messages back and forth.
 Companies must allow the right UDP ports, otherwise it works only by detours and with worse quality. || If the main road is closed, the delivery comes by the field path: late and shaken.
+== nat-traversal/nat-behaviour
+Ask two things: which number do I show outside, and who may call me back on it? || With some offices, you always see the same number on your display, with others a different one each time.
+Both sides must meet at the same door and recognise each other. || Two friends who agree on “entrance 3” only meet if nobody has locked or moved it.
+In the experiment one word in the configuration decided between success and failure. || A lock that changes its number after every visit is of no use for a key that has been agreed upon.
+There are agreed manners for NAT, but not every device has read them. || In a queue you keep your place for a while if you step out briefly, but not all queues are equally patient.
+
 == cgnat/double-translation
 Your provider translates once more, so you share the public address with strangers. || Your flat has no letter box of its own. The whole block shares one in the next street.
 Compare the address on your router with the one websites see. If they differ, there is a second NAT. || You think you live at number 5, but all letters to you say “number 80, staff entrance”.
@@ -74,6 +91,11 @@ A firewall protects without NAT: answers in, nothing uninvited, useful ICMPv6 al
 Rules at the outside see the public address, routing and rules inside the private one. Order matters. || First take off your coat, then your jumper. The person at the door sees the coat, the one inside the jumper.
 Check first without NAT, then the sides, then the list, then the way back. || The car does not start: first fuel, then battery, then key, and only then the engine.
 Record inside and outside at the same time. The comparison shows what the router did. || Two cameras, one on each side of the tunnel, show whether the car came out again.
+== nat-troubleshooting/both-sides
+Look from both sides at the same time. Then you know whether it gets lost before, in or behind the router. || A parcel was handed in and did not arrive. Ask at both counters before you blame the lorry.
+Look for a feature that the router does not change. || At the airport you recognise your suitcase by the scratch, even if a new label is stuck on it.
+Every manufacturer replaces the address at a different point. So ask the manual, not your memory. || In one country you pay before eating, in another one afterwards. Ask instead of guessing.
+
 == nat-troubleshooting/overlapping-networks
 If both sides use the same network, the PC looks for the other one next door and does not find it. || There is a Garden Street in both towns. You go to the one round the corner and wonder.
 Each side gets a substitute address for the other. Both directions must be translated. || In a class with two Annas, one is called “Anna B.” – by everybody, always.

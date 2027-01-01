@@ -94,6 +94,8 @@ say why they are wrong. Azerbaijani uses one word for one thing; the same file h
 | `portmodes` | `a`, `b` = access, trunk, fixed, auto, desirable |
 | `tagjourney` | `fault` = none, port, database, allowed, native |
 | `trunkmatrix` | |
+| `natsides` | `case` = surf, clash, stranger, publish, list, hairpin, hairfix |
+| `natpunch` | `a` and `b` as mapping-filter: same or each, then any, host or port, for example `a=same-port b=each-port` |
 | `leaseline` | `lease` in minutes (60, 480, 1440, 11520), `down` and `len` in percent of the lease |
 | `relaypath` | `fault`: none, norelay, helper, scope, full, back |
 | `logbeside` | |

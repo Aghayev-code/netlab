@@ -406,11 +406,26 @@ function overlay() {
   tunnel(L1, L2, 10200, 0xb8, (i) => i.ipx(host('172.16.5.10', 0xc3), host('172.16.5.20', 0xd4), 17, cat(w(16384), w(20000), w(180), w(0), [0x80, 0], w(1), d(160), d(9), fill(160)), 0, { tos: 0xb8 }), 300)
   return x
 }
+/** STUN (RFC 8489) as it is seen on the public side, between two NAT routers. The second call fails: the port that STUN has reported is not the one in use. */
+function holePunch() {
+  const x = new Field(), A = host('203.0.113.9', 9), B = host('198.51.100.4', 4), C = host('203.0.113.50', 50), M = host('192.0.2.10', 10), COOKIE = [0x21, 0x12, 0xa4, 0x42]
+  const id = (n: number) => Uint8Array.from({ length: 12 }, (_, i) => (n * 37 + i * 29 + 11) & 255), msg = (type: number, n: number, attrs: Uint8Array = new Uint8Array()) => cat(w(type), w(attrs.length), COOKIE, id(n), attrs)
+  const mapped = (h: Host, p: number) => cat(w(0x20), w(8), [0, 1], w(p ^ 0x2112), ip(h.ip).map((v, i) => v ^ COOKIE[i]))
+  const ask = (h: Host, p: number, n: number, ms: number) => x.udp(h, p, M, 3478, msg(1, n), ms).udp(M, 3478, h, p, msg(0x101, n, mapped(h, p)), 18)
+  const check = (a: Host, p: number, b: Host, q: number, n: number, ms: number) => x.udp(a, p, b, q, msg(1, n), ms), ok = (a: Host, p: number, b: Host, q: number, n: number) => x.udp(a, p, b, q, msg(0x101, n, mapped(b, q)), 21)
+  ask(A, 40100, 1, 0); ask(B, 51200, 2, 40)
+  check(A, 40100, B, 51200, 3, 150); check(B, 51200, A, 40100, 4, 12); ok(A, 40100, B, 51200, 4); check(A, 40100, B, 51200, 5, 1); ok(B, 51200, A, 40100, 5)
+  for (let i = 0; i < 3; i++) x.udp(A, 40100, B, 51200, cat([0x80, 8], w(700 + i), d(160 * i), d(0x1001), new Uint8Array(160).fill(0xd5)), 20).udp(B, 51200, A, 40100, cat([0x80, 8], w(90 + i), d(160 * i), d(0x2002), new Uint8Array(160).fill(0xd5)), 4)
+  x.at(60); ask(C, 40200, 6, 0); ask(B, 51300, 7, 40)
+  for (let i = 0; i < 4; i++) { check(C, 40201, B, 51300, 8 + 2 * i, i ? 480 : 150); check(B, 51300, C, 40200, 9 + 2 * i, 15) }
+  return x
+}
+
 export const FIELD_CAPTURES: Record<string, { module: string; make: () => Field }> = {
   'first-look': { module: 'networking-fundamentals', make: firstLook }, 'hub-or-switch': { module: 'network-devices', make: hubSwitch }, 'known-sizes': { module: 'osi-model', make: knownSizes }, 'two-logins': { module: 'network-devices', make: twoLogins }, 'five-stacks': { module: 'osi-model', make: stacks }, 'three-answers': { module: 'tcp-ip-model', make: handshake }, 'tcp-stories': { module: 'tcp-ip-model', make: tcpStories },
   'ethernet-mix': { module: 'ethernet-mac', make: ethernetMix }, 'igmp-joins': { module: 'ethernet-mac', make: igmpJoins }, 'fragments': { module: 'ipv4-addressing', make: fragments }, 'two-claims': { module: 'ipv4-addressing', make: twoClaims }, 'wrong-mask': { module: 'subnetting', make: wrongMask }, 'ipv6-join': { module: 'ipv6-addressing', make: ipv6Join }, 'dhcpv6': { module: 'ipv6-addressing', make: dhcp6 },
   'root-change': { module: 'switching', make: rootChange }, 'lacp-talk': { module: 'switching', make: lacpTalk }, 'two-ways': { module: 'routing-fundamentals', make: twoWays }, 'trunk': { module: 'vlans-trunking', make: trunk }, 'leaking-trunk': { module: 'vlans-trunking', make: leakingTrunk }, 'two-networks': { module: 'routing-fundamentals', make: twoNetworks }, 'ospf-hello': { module: 'routing-protocols', make: ospf },
-  'two-servers': { module: 'dhcp', make: twoServers }, 'lease-trouble': { module: 'dhcp', make: leaseTrouble }, 'dns-mix': { module: 'dns', make: dnsMix }, 'dns-long': { module: 'dns', make: dnsLong }, 'inside-outside': { module: 'nat-pat', make: insideOutside }, 'mail': { module: 'network-services', make: mail }, 'aaa': { module: 'network-services', make: aaa }, 'tickets': { module: 'network-services', make: tickets }, 'join': { module: 'wireless-networking', make: join }, 'walk': { module: 'wireless-networking', make: walk }, 'eap': { module: 'wireless-networking', make: eap }, 'wifi': { module: 'wireless-networking', make: wifi },
+  'two-servers': { module: 'dhcp', make: twoServers }, 'lease-trouble': { module: 'dhcp', make: leaseTrouble }, 'dns-mix': { module: 'dns', make: dnsMix }, 'dns-long': { module: 'dns', make: dnsLong }, 'hole-punch': { module: 'nat-pat', make: holePunch }, 'inside-outside': { module: 'nat-pat', make: insideOutside }, 'mail': { module: 'network-services', make: mail }, 'aaa': { module: 'network-services', make: aaa }, 'tickets': { module: 'network-services', make: tickets }, 'join': { module: 'wireless-networking', make: join }, 'walk': { module: 'wireless-networking', make: walk }, 'eap': { module: 'wireless-networking', make: eap }, 'wifi': { module: 'wireless-networking', make: wifi },
   'scan': { module: 'network-security', make: scan }, 'stuck-upload': { module: 'troubleshooting', make: stuckUpload }, 'two-days': { module: 'troubleshooting', make: twoDays }, 'four-tickets': { module: 'troubleshooting', make: fourTickets }, 'poll-and-log': { module: 'monitoring-analysis', make: pollLog }, 'three-transfers': { module: 'monitoring-analysis', make: threeTransfers }, 'probe-run': { module: 'monitoring-analysis', make: probeRun }, 'overlay': { module: 'advanced-networking', make: overlay },
 }
 export const fieldPcap = (id: string): Uint8Array => { const x = FIELD_CAPTURES[id].make(); return writePcap(x.frames, undefined, x.link) }
