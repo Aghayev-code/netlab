@@ -83,7 +83,7 @@ export function Workspace({ ws, update, save, palette, locked = [], fixed = [], 
           <div className="ws-hint" role="status">
             {msg ? <span className="err">{msg} <button className="icon-btn" aria-label="Dismiss" onClick={() => setMsg('')}><X /></button></span>
               : cable ? <span>{nm(cable.a[0])} {cable.a[1]} – {nm(cable.b[0])} {cable.b[1]}: {cableInfo?.up ? 'link is up' : `link is down, ${cableInfo?.why}`} <button className="btn small danger" onClick={unplug}><Trash2 /> Unplug</button></span>
-                : tool === 'cable' ? (from ? `Now click the device to connect ${nm(from)} to.` : 'Click the first device, then the second.') : net.loopDetected ? <span className="err">Frames are circling in a loop. This simulator has no spanning tree: remove one cable.</span> : 'Click a device to configure it. Drag to arrange.'}
+                : tool === 'cable' ? (from ? `Now click the device to connect ${nm(from)} to.` : 'Click the first device, then the second.') : net.loopDetected ? <span className="err">Frames are circling in a loop. Remove one cable, or turn on Spanning Tree on the switches.</span> : 'Click a device to configure it. Drag to arrange.'}
           </div>
           <TraceControls p={player} />
         </div>

@@ -26,6 +26,11 @@ export function parseCidr(s: string): { ip: number; prefix: number } | null {
   if (ip === null || b === undefined || !/^\d{1,2}$/.test(b) || +b > 32) return null
   return { ip, prefix: +b }
 }
+/** Why an address cannot belong to one device in this subnet; null when it can. A /31 and a /32 have no reserved addresses. */
+export function notAHost(ip: number, prefix: number): 'network' | 'broadcast' | 'range' | null {
+  if (ip >>> 24 === 0 || ip >>> 24 === 127 || ip >>> 24 >= 224) return 'range'
+  return prefix >= 31 || prefix < 1 ? null : ip === networkOf(ip, prefix) ? 'network' : ip === broadcastOf(ip, prefix) ? 'broadcast' : null
+}
 export const toBinary = (ip: number) => ip.toString(2).padStart(32, '0')
 export const dottedBinary = (ip: number) => toBinary(ip).match(/.{8}/g)!.join('.')
 

@@ -428,7 +428,7 @@
  "Unplug": "Kabeli çıxar",
  "Now click the device to connect {0} to.": "İndi {0} ilə birləşdirəcəyiniz cihazı klikləyin.",
  "Click the first device, then the second.": "Birinci cihazı, sonra ikincini klikləyin.",
- "Frames are circling in a loop. This simulator has no spanning tree: remove one cable.": "Kadrlar halqada dövr edir. Bu simulyatorda bunu dayandıran yoxdur: bir kabeli çıxarın.",
+ "Frames are circling in a loop. Remove one cable, or turn on Spanning Tree on the switches.": "Kadrlar halqada dövr edir. Bir kabeli çıxarın və ya switch-lərdə Spanning Tree-ni yandırın.",
  "Click a device to configure it. Drag to arrange.": "Quraşdırmaq üçün cihazı klikləyin. Yerini dəyişmək üçün sürüşdürün.",
  "Select a device in the diagram.": "Sxemdə bir cihaz seçin.",
  "The diagram is replaying this command. Details are under “Packet view”.": "Sxem bu əmri yenidən göstərir. Təfərrüatlar “Paketin içi” bölməsindədir.",
@@ -788,5 +788,9 @@
  "NAT seen from both sides": "NAT iki tərəfdən görünür",
  "Seven cases, packet by packet: what arrives, what leaves, and what is in the table.": "Yeddi hal, paket-paket: nə gəlir, nə çıxır və cədvəldə nə var.",
  "Two people behind NAT": "NAT arxasında iki nəfər",
- "Set how both routers behave and see whether a direct path is possible.": "Hər iki routerin davranışını seçin və birbaşa yolun mümkün olub-olmadığına baxın."
+ "Set how both routers behave and see whether a direct path is possible.": "Hər iki routerin davranışını seçin və birbaşa yolun mümkün olub-olmadığına baxın.",
+ "This is the network address of the subnet. It names the network and cannot belong to a device.": "Bu, altşəbəkənin şəbəkə ünvanıdır. O, şəbəkənin adıdır və cihaza verilə bilməz.",
+ "This is the broadcast address of the subnet. It means “everyone” and cannot belong to a device.": "Bu, altşəbəkənin broadcast ünvanıdır. “Hamı” deməkdir və cihaza verilə bilməz.",
+ "No device may use an address that begins with 0, 127 or 224 and above.": "0, 127 və ya 224 və yuxarı ilə başlayan ünvanı heç bir cihaz istifadə edə bilməz.",
+ "from DHCP": "DHCP-dən"
 }

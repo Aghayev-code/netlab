@@ -44,7 +44,7 @@ export type AppData =
   | { http: string }
 export interface IpPacket {
   src: string; dst: string; ttl: number; proto: 'ICMP' | 'TCP' | 'UDP'
-  icmp?: { type: 'echo-request' | 'echo-reply' | 'time-exceeded' | 'unreachable'; code?: 'net' | 'host' | 'port' | 'admin' | 'frag'; seq: number }
+  icmp?: { type: 'echo-request' | 'echo-reply' | 'time-exceeded' | 'unreachable'; code?: 'net' | 'host' | 'port' | 'admin' | 'frag'; seq: number; about?: { proto: string; dst: string } }
   size?: number; df?: boolean
   nd?: { op: 'RS' | 'RA' | 'NS' | 'NA'; target?: string; mac?: string; prefix?: string; high?: boolean } // IPv6 neighbour discovery
   sport?: number; dport?: number; flags?: string; data?: AppData

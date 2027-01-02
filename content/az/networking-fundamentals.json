@@ -1812,5 +1812,6 @@
  "A photo of your settings": "Ayarlarınızın şəkli",
  "No output means: nothing has changed. Repeat the second line after every experiment, and you see at a glance what you still have to set back.": "Nəticə boşdursa, heç nə dəyişməyib. İkinci sətri hər təcrübədən sonra təkrarlayın, nəyi geri qaytarmalı olduğunuzu bir baxışda görürsünüz.",
  "What does this file reveal about a person?": "Bu fayl insan haqqında nəyi açır?",
- "From a handful of packets you learn which site somebody visited, and even which page, because HTTP is not encrypted. With HTTPS the name would remain, but the page would not.": "Bir ovuc paketdən kiminsə hansı sayta girdiyini, hətta hansı səhifəyə baxdığını öyrənirsiniz, çünki HTTP şifrələnmir. HTTPS olsaydı, ad qalar, səhifə görünməzdi."
+ "From a handful of packets you learn which site somebody visited, and even which page, because HTTP is not encrypted. With HTTPS the name would remain, but the page would not.": "Bir ovuc paketdən kiminsə hansı sayta girdiyini, hətta hansı səhifəyə baxdığını öyrənirsiniz, çünki HTTP şifrələnmir. HTTPS olsaydı, ad qalar, səhifə görünməzdi.",
+ "Be careful with the last line on Windows. It counts **every** reply as received, including “Destination host unreachable”. “Lost = 0 (0% loss)” is therefore no proof of success: read the lines above it.": "Windows-da son sətrə diqqət edin. O, **hər** cavabı alınmış sayır, “Destination host unreachable” da daxil olmaqla. Ona görə “Lost = 0 (0% loss)” uğurun sübutu deyil: yuxarıdakı sətirləri oxuyun."
 }

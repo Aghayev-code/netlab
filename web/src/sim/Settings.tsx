@@ -1,6 +1,6 @@
 import { Plus, Trash2 } from 'lucide-react'
 import { useEffect, useId, useState, type ReactNode } from 'react'
-import { parseCidr, parseIp } from '../../../shared/ip.ts'
+import { notAHost, parseCidr, parseIp } from '../../../shared/ip.ts'
 import { DEVICE_LABEL, isHost, isRouter, subIface, validVlanList } from '../../../shared/sim/build.ts'
 import { parse6, short6 } from '../../../shared/ip6.ts'
 import type { Net } from '../../../shared/sim/engine.ts'
@@ -25,6 +25,7 @@ const Check = ({ label, on, set }: { label: string; on: boolean; set: (v: boolea
 const Group = ({ title, children }: { title: string; children: ReactNode }) => <fieldset className="group"><legend>{title}</legend>{children}</fieldset>
 const isNext6 = (v: string) => { const [a, z, x] = v.split('%'), g = parse6(a); return !!g && x === undefined && (z === undefined || /^[\w/.]{1,20}$/.test(z)) }, tidy6 = (v: string) => { const c = cidr6(v); return c ? `${short6(c.ip)}/${c.prefix}` : v }
 const IP_ERR = 'Four numbers from 0 to 255, separated by dots'
+const HOST_ERR = { network: 'This is the network address of the subnet. It names the network and cannot belong to a device.', broadcast: 'This is the broadcast address of the subnet. It means “everyone” and cannot belong to a device.', range: 'No device may use an address that begins with 0, 127 or 224 and above.' }
 
 export function Settings({ d, net, locked, names, onChange, onRemove }: { d: Device; net: Net; locked: boolean; names: string[]; onChange: (d: Device) => void; onRemove?: () => void }) {
   const set = (p: Partial<Device>) => onChange({ ...d, ...p }), svc = (p: Partial<NonNullable<Device['services']>>) => set({ services: { ...d.services, ...p } })
@@ -35,6 +36,7 @@ export function Settings({ d, net, locked, names, onChange, onRemove }: { d: Dev
       <Field label="Prefix" value={i.prefix === undefined ? '' : String(i.prefix)} valid={(v) => /^\/?\d+$/.test(v) && +v.replace('/', '') <= 32 && +v.replace('/', '') >= 1} error="1 to 32" placeholder="24" max={3} onCommit={(v) => iface(i.id, { prefix: v ? +v.replace('/', '') : undefined })} />
     </div>
   )
+  const hint = (i: Iface) => { const n = parseIp(i.ip), why = n !== null && i.prefix !== undefined && notAHost(n, i.prefix); return why ? <p className="err small" role="alert">{HOST_ERR[why]}</p> : null }
   const nd = net.device(d.id), peer = (i: Iface) => { const s = nd && net.linkState(nd, i); return s?.peer?.name ?? 'not connected' }
   const lease = d.dhcp && nd ? net.addr(nd) : null
   return (
@@ -45,12 +47,12 @@ export function Settings({ d, net, locked, names, onChange, onRemove }: { d: Dev
         {onRemove && <Field label="Name" value={d.name} mono={false} max={20} valid={(v) => /^[\w-]+$/.test(v) && !names.includes(v)} error="Letters, digits and hyphens; must be unique" onCommit={(v) => v && set({ name: v })} />}
         {isHost(d) && <Group title={d.type === 'laptop' ? 'Wi-Fi adapter' : 'Network adapter'}>
           <Check label="Adapter enabled" on={d.ifaces[0].up} set={(up) => iface(d.ifaces[0].id, { up })} />
-          {d.type !== 'server' && <Check label="Obtain address automatically (DHCP)" on={!!d.dhcp} set={(dhcp) => set({ dhcp })} />}
+          {d.type !== 'server' && <Check label="Obtain address automatically (DHCP)" on={!!d.dhcp} set={(dhcp) => set(dhcp ? { dhcp, dns: undefined } : { dhcp })} />}
           {d.dhcp ? <p className="small mono">{lease ? `Lease: ${lease.ip}/${lease.prefix} · gateway ${(nd && net.gatewayOf(nd)) || 'none'} · DNS ${(nd && net.dnsOf(nd)) || 'none'}` : 'No lease: no DHCP server answered.'}</p> : <>
-            {addrFields(d.ifaces[0])}
+            {addrFields(d.ifaces[0])}{hint(d.ifaces[0])}
             <Field label="Default gateway" value={d.gateway ?? ''} valid={isIp} error={IP_ERR} placeholder="none" max={15} onCommit={(v) => set({ gateway: v || undefined })} />
-            <Field label="DNS server" value={d.dns ?? ''} valid={isIp} error={IP_ERR} placeholder="none" max={15} onCommit={(v) => set({ dns: v || undefined })} />
           </>}
+          <Field label="DNS server" value={d.dns ?? ''} valid={isIp} error={IP_ERR} placeholder={d.dhcp ? 'from DHCP' : 'none'} max={15} onCommit={(v) => set({ dns: v || undefined })} />
           <Field label="MAC address" value={d.ifaces[0].mac} valid={(v) => /^([0-9a-f]{2}[:-]){5}[0-9a-f]{2}$/i.test(v)} error="Six pairs of hexadecimal digits, for example 02:00:5E:00:01:0A" max={17} onCommit={(v) => v && iface(d.ifaces[0].id, { mac: v.toUpperCase().replaceAll('-', ':') })} />
           {d.type !== 'laptop' && <label className="field">Speed and duplex<PhySel i={d.ifaces[0]} iface={iface} /></label>}
         </Group>}
@@ -64,7 +66,7 @@ export function Settings({ d, net, locked, names, onChange, onRemove }: { d: Dev
           <Field label="Network name (SSID)" mono={false} value={d.wifi?.ssid ?? ''} max={32} onCommit={(ssid) => set({ wifi: { ssid, key: d.wifi?.key ?? '' } })} />
           <Field label="Passphrase" value={d.wifi?.key ?? ''} max={63} onCommit={(key) => set({ wifi: { ssid: d.wifi?.ssid ?? '', key } })} />
         </Group>}
-        {isRouter(d) && <Group title="Interfaces">{d.ifaces.map((i) => <div className="iface" key={i.id}><div className="iface-head"><b className="mono">{i.id}</b><span className="muted small">{peer(i)}</span><Check label="Enabled" on={i.up} set={(up) => iface(i.id, { up })} /></div>{i.parent && <p className="muted small">Sub-interface for VLAN {i.vlan}. <button type="button" className="link-btn small" onClick={() => set({ ifaces: d.ifaces.filter((x) => x.id !== i.id) })}>Remove</button></p>}{addrFields(i)}{d.v6 && <div className="row2"><Field label="IPv6 address with prefix" value={i.ip6 ?? ''} valid={(v) => !!cidr6(v)} error="For example 2001:db8:1::1/64" placeholder="2001:db8:1::1/64" max={43} onCommit={(v) => iface(i.id, { ip6: v ? tidy6(v) : undefined })} /><label className="field">Router advertisements<select value={i.ra ?? ''} onChange={(e) => iface(i.id, { ra: (e.target.value || undefined) as Iface['ra'] })}><option value="">off</option><option value="on">on</option><option value="high">on, high preference</option></select></label></div>}<IfaceMore d={d} i={i} iface={iface} set={set} /></div>)}</Group>}
+        {isRouter(d) && <Group title="Interfaces">{d.ifaces.map((i) => <div className="iface" key={i.id}><div className="iface-head"><b className="mono">{i.id}</b><span className="muted small">{peer(i)}</span><Check label="Enabled" on={i.up} set={(up) => iface(i.id, { up })} /></div>{i.parent && <p className="muted small">Sub-interface for VLAN {i.vlan}. <button type="button" className="link-btn small" onClick={() => set({ ifaces: d.ifaces.filter((x) => x.id !== i.id) })}>Remove</button></p>}{addrFields(i)}{hint(i)}{d.v6 && <div className="row2"><Field label="IPv6 address with prefix" value={i.ip6 ?? ''} valid={(v) => !!cidr6(v)} error="For example 2001:db8:1::1/64" placeholder="2001:db8:1::1/64" max={43} onCommit={(v) => iface(i.id, { ip6: v ? tidy6(v) : undefined })} /><label className="field">Router advertisements<select value={i.ra ?? ''} onChange={(e) => iface(i.id, { ra: (e.target.value || undefined) as Iface['ra'] })}><option value="">off</option><option value="on">on</option><option value="high">on, high preference</option></select></label></div>}<IfaceMore d={d} i={i} iface={iface} set={set} /></div>)}</Group>}
         {isRouter(d) && <Group title="OSPF"><Check label="Run OSPF on all interfaces" on={!!d.ospf} set={(on) => set({ ospf: on ? {} : undefined })} />{d.ospf && <Check label="Advertise the default route to other routers" on={!!d.ospf.originate} set={(originate) => set({ ospf: { originate } })} />}</Group>}
         {isRouter(d) && <Nat d={d} set={set} />}
         {isRouter(d) && <Group title="Static routes">

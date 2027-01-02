@@ -8,7 +8,7 @@
  * (what the learner sees) and on the server (what a lab submission is graded against).
  */
 import { speedsDiffer } from './phy.ts'
-import { fmtIp, networkOf, parseCidr, parseIp, sameSubnet } from '../ip.ts'
+import { fmtIp, networkOf, parseCidr, parseIp, sameSubnet, notAHost } from '../ip.ts'
 import { isBridge, isHost, isRouter, inVlanList } from './build.ts'
 import { ospfRoutes, stpTree, type StpTree } from './control.ts'
 import { isV6, Six } from './six.ts'
@@ -64,10 +64,12 @@ export class Net {
 
   addr(d: Device, i: Iface = d.ifaces[0]): { ip: string; prefix: number } | null {
     if (isHost(d) && d.dhcp) { const l = this.leases.get(d.id); return l ? { ip: l.ip, prefix: l.prefix } : null }
-    return i.ip && i.prefix !== undefined && parseIp(i.ip) !== null ? { ip: i.ip, prefix: i.prefix } : null
+    const n = i.prefix === undefined ? null : parseIp(i.ip) // like a real system, an interface refuses a network or broadcast address
+    return n !== null && !notAHost(n, i.prefix!) ? { ip: fmtIp(n), prefix: i.prefix! } : null
   }
   gatewayOf(d: Device) { return d.dhcp ? this.leases.get(d.id)?.gateway : d.gateway }
-  dnsOf(d: Device) { return d.dhcp ? this.leases.get(d.id)?.dns : d.dns }
+  /** A name server entered by hand wins over the one from DHCP, as on a real computer. */
+  dnsOf(d: Device) { return d.dns ?? (d.dhcp ? this.leases.get(d.id)?.dns : undefined) }
   owns(d: Device, ip: string): boolean { return ip.includes(':') ? this.six.owns(d, ip) : d.ifaces.some((i) => this.addr(d, i)?.ip === ip || this.vrrpActive(d, i) === ip) }
   vrrpPriority(d: Device, i: Iface) { const tr = i.vrrp?.track && d.ifaces.find((x) => x.id === i.vrrp!.track); return (i.vrrp?.priority ?? 0) - (tr && !this.linkState(d, tr).up ? 30 : 0) }
   /** The virtual address this interface currently answers for. The router with the highest priority wins, then the higher address. */
@@ -261,7 +263,7 @@ export class Net {
     const me = this.addr(d, i)
     if (!me) return
     this.log(t, d, 3, 'info', `${d.name} reports back to ${orig.src}: ICMP ${type === 'time-exceeded' ? 'time exceeded' : code === 'frag' ? 'fragmentation needed' : `destination ${code} unreachable`}.`)
-    this.sendIp(d, { src: me.ip, dst: orig.src, ttl: 64, proto: 'ICMP', icmp: { type, code, seq: orig.icmp?.seq ?? 0 } }, t, true)
+    this.sendIp(d, { src: me.ip, dst: orig.src, ttl: 64, proto: 'ICMP', icmp: { type, code, seq: orig.icmp?.seq ?? 0, about: { proto: orig.proto, dst: orig.dst } } }, t, true)
   }
 
   private onIp(d: Device, i: Iface, pkt: IpPacket, t: number) {
@@ -313,7 +315,11 @@ export class Net {
 
   private permits(d: Device, p: IpPacket, t: number): boolean {
     const key = (a: string, b: string, sp?: number, dp?: number) => `${d.id}|${p.proto}|${a}|${b}|${sp ?? ''}|${dp ?? ''}`
-    if (this.flows.has(key(p.dst, p.src, p.dport, p.sport)) || (p.icmp && p.icmp.type !== 'echo-request')) { this.log(t, d, 4, 'info', `${d.name}: packet belongs to an already permitted session.`); return true }
+    // An ICMP error belongs to the session it reports about, an echo reply to a ping that went out. A new ping always needs a rule.
+    const about = p.icmp?.about
+    const known = about ? [...this.flows].some((k) => k.startsWith(`${d.id}|${about.proto}|${p.dst}|${about.dst}|`)) : p.icmp?.type !== 'echo-request' && this.flows.has(key(p.dst, p.src, p.dport, p.sport))
+    if (!known && p.icmp && p.icmp.type !== 'echo-request') { this.log(t, d, 4, 'drop', `${d.name}: ${describeIp(p)} belongs to no session this firewall has seen, so it is dropped.`); return false }
+    if (known) { this.log(t, d, 4, 'info', `${d.name}: packet belongs to an already permitted session.`); return true }
     const within = (ip: string, r: string) => { if (r === 'any') return true; const c = parseCidr(r.includes('/') ? r : `${r}/32`); return !!c && sameSubnet(parseIp(ip)!, c.ip, c.prefix) }
     const n = (d.acl ?? []).findIndex((r) => (r.proto === 'any' || r.proto.toUpperCase() === p.proto) && within(p.src, r.src) && within(p.dst, r.dst) && (r.port === undefined || r.port === p.dport))
     const rule = d.acl?.[n]
@@ -380,7 +386,7 @@ export class Net {
     const given = this.handed.get(d.id)!
     const fixed = d.services?.reserved ?? {}, kept = new Set(Object.values(fixed)), mine = Object.entries(fixed).find(([k, v]) => k.toUpperCase() === m.mac && sameSubnet(parseIp(v)!, s, pool.prefix))?.[1]
     let ip = mine ?? [...given].find(([x, mac]) => mac === m.mac && sameSubnet(parseIp(x)!, s, pool.prefix))?.[0]
-    for (let n = s; !ip && n <= e && n - s < 4096; n++) { const c = fmtIp(n); if (!given.has(c) && !kept.has(c) && c !== me.ip && c !== m.giaddr) ip = c }
+    for (let n = s; !ip && n <= e && n - s < 4096; n++) { const c = fmtIp(n); if (!notAHost(n, pool.prefix) && !given.has(c) && !kept.has(c) && c !== me.ip && c !== m.giaddr) ip = c }
     if (!ip) { this.log(t, d, 7, 'drop', `${d.name}: the address pool is exhausted, no offer is made.`); return }
     if (m.op === 'REQUEST') given.set(ip, m.mac)
     this.log(t, d, 7, 'info', m.op === 'DISCOVER' ? `${d.name} offers ${ip}.` : `${d.name} confirms the lease of ${ip}.`)

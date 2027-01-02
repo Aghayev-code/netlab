@@ -1498,6 +1498,8 @@ Do not test at random. Move outwards step by step; the first step that fails sho
 | Destination net unreachable, from a **router** | This router knows no route to the target |
 | Could not find host | The name could not be resolved; no ping was sent |
 
+Be careful with the last line on Windows. It counts **every** reply as received, including “Destination host unreachable”. “Lost = 0 (0% loss)” is therefore no proof of success: read the lines above it.
+
 And two limits: a successful ping proves that packets travel there and back, **not** that the web server or mail service works. A failed ping does not prove that the host is off, because many firewalls block ICMP deliberately.
 @example “Ping works, but the website doesn’t”
 A user cannot open the ordering system. The technician pings the server: replies, 2 ms. “Network is fine,” he says, and he is right as far as that goes. The service itself had crashed. The next test, `curl http://…` or a look at whether port 80 answers, would have shown it immediately. Test each step with the tool suited to it.

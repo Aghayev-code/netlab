@@ -829,7 +829,7 @@ Send a ping and examine the hops.
 ### There and back are two decisions
 R1 decides about the way there, R4 about the way back, each by its own table. On the Internet, different paths are the rule rather than the exception. For IP this is completely irrelevant.
 
-It becomes a problem with devices that have a **memory**. A stateful firewall sees the SYN on the way out. If the SYN-ACK returns via a *different* firewall, that one has never heard of this connection and discards it. Symptom: “ping works, but no connection is established”, or: it works for some destinations and not for others.
+It becomes a problem with devices that have a **memory**. A stateful firewall sees the SYN on the way out. If the SYN-ACK returns via a *different* firewall, that one has never heard of this connection and discards it. Typical symptom: some destinations work and others do not. Ping can mislead you here: many firewalls remember pings too and drop a reply they did not expect, others are set to let all ICMP pass. In the second case ping works, but no connection is established.
 
 Remedies: make paths symmetrical by metrics, combine the two firewalls to a cluster that shares its state, or use NAT, since then replies are bound to come back to the translating device.
 ### Several equal paths
@@ -1772,7 +1772,7 @@ R1# ping 10.9.0.5 source GigabitEthernet0/0      (Linux: ping -I 10.1.0.1 10.9.0
 
 Only with the source of the affected network do you test the same way back.
 ### Two healthy ways and a firewall
-Sometimes both directions work, but over different devices. For ping that is good enough. With TCP, a stateful firewall on the way back sees a SYN-ACK without ever having seen a SYN, and discards it.
+Sometimes both directions work, but over different devices. For simple routers that is good enough. A stateful firewall on the way back, however, sees a SYN-ACK without ever having seen a SYN, and discards it. Whether it treats a ping reply just as strictly depends on the product and its rules.
 
 The picture at the server: SYN, SYN-ACK, SYN again, SYN-ACK again, and never an ACK. Compare the MAC addresses: the request comes **from** one router, the answer goes **to** another one. You will see this in the practical part, in a real capture.
 ### Finished is when both directions are proven

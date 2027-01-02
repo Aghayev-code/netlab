@@ -53,10 +53,10 @@ Recorded at the cable of the server 10.9.0.5. The client 10.1.0.10 reports: “P
 = It repeats it because no answer arrives. The server answers each time.
 ? Why does the ping work nevertheless?
 - Ping takes the same way in both directions :: The MAC addresses show the opposite.
-+ Nobody on the way asks for a connection
++ This firewall lets ping replies through without a known session
 - Ping has a higher priority than web pages :: Priority does not decide about permission.
 - The client answers the ping itself :: The replies come from 10.9.0.5.
-= The firewall on the way back lets ICMP replies pass. With TCP it demands a known connection.
+= Here the firewall on the way back permits ICMP in general. With TCP it demands a known connection. Other firewalls, Linux among them, would drop the ping reply as well.
 ? Why has the client with port 51700 no problem?
 - It uses a newer version of TCP than the other :: Both packets look alike.
 - It is in the same network as the server :: It has TTL 125, so three routers are in between.

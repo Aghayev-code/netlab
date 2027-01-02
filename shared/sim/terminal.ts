@@ -1,5 +1,5 @@
 /** Simulated command line. Every answer is computed from the current simulated network, never canned. */
-import { fmtIp, maskOf, parseIp } from '../ip.ts'
+import { broadcastOf, fmtIp, maskOf, parseIp } from '../ip.ts'
 import { isHost, isRouter } from './build.ts'
 import { iperf, phyOf } from './phy.ts'
 import { ospfNeighbors } from './control.ts'
@@ -83,20 +83,22 @@ export function exec(net: Net, devId: string, line: string): TermResult {
 }
 
 function target(net: Net, d: Device, t: string): { ip?: string; err?: string } {
-  if (parseIp(t) !== null) return { ip: t }
+  if (parseIp(t) !== null) return { ip: fmtIp(parseIp(t)!) }
   if (isV6(t)) { const [x, z] = t.split('%'); return { ip: short6(parse6(x)!) + (z ? `%${z}` : '') } }
   if (t === 'localhost') return { ip: '127.0.0.1' }
   const r = net.resolve(d.id, t)
   return r.ok ? { ip: r.answer } : { err: d.os === 'windows' ? `Ping request could not find host ${t}. Please check the name and try again.` : `${t}: Name or service not known` }
 }
 function ping(net: Net, d: Device, a: string[]): TermResult {
-  let count = d.os === 'windows' ? 4 : 3, ttl: number | undefined, host = '', size: number | undefined, df = false
+  let count = d.os === 'windows' ? 4 : 3, ttl: number | undefined, host = '', size: number | undefined, df = false, endless = false
   for (let i = 0; i < a.length; i++) {
     if (a[i] === '-l' || a[i] === '-s') size = (a.some(isV6) ? 48 : 28) + Math.max(0, Math.min(9188, +a[++i] || 0))
     else if (a[i] === '-6' || a[i] === '-4') continue
     else if (a[i] === '-f') df = true
     else if (a[i] === '-M') { df = a[++i] === 'do' }
     else if (a[i] === '-n' || a[i] === '-c') count = Math.max(1, Math.min(10, +a[++i] || 1))
+    else if (a[i] === '-t' && d.os === 'windows') { endless = true; count = 10 }
+    else if (a[i] === '-i' && isHost(d) && d.os !== 'windows') i++ // on Linux this is the pause between two pings
     else if (a[i] === '-i' || a[i] === '-t') ttl = Math.max(1, Math.min(255, +a[++i] || 1))
     else host = a[i]
   }
@@ -105,11 +107,14 @@ function ping(net: Net, d: Device, a: string[]): TermResult {
   if (!t.ip) return { out: [t.err!] }
   const six = t.ip.includes(':'), head = six ? 48 : 28
   const win = d.os === 'windows', out = [win ? `Pinging ${host === t.ip ? t.ip : `${host} [${t.ip}]`} with ${size ? size - head : 32} bytes of data:` : `PING ${host} (${t.ip}) ${size ? `${size - head}(${size})` : '56(84)'} bytes of data.`]
-  let ok = 0, first: OpResult | undefined
+  const cast = six ? false : d.ifaces.some((i) => { const x = net.addr(d, i); return x && x.prefix < 31 && broadcastOf(parseIp(x.ip)!, x.prefix) === parseIp(t.ip) }) || t.ip === '255.255.255.255'
+  if (cast) return { out: win ? [...out, ...Array<string>(count).fill('Request timed out.'), '', `${t.ip} is the broadcast address of a subnet, not a device. Most systems do not answer a ping to it.`] : ['ping: Do you want to ping broadcast? Then -b. If not, check your local firewall rules'] }
+  let ok = 0, heard = 0, first: OpResult | undefined
   for (let i = 0; i < count; i++) {
     const r = net.ping(d.id, t.ip, ttl, size, df)
     first ??= r
     if (r.ok) ok++
+    if (r.ok || (r.code !== 'frag' && r.from)) heard++ // Windows counts every reply, also “unreachable”
     if (r.ok && (r.answers?.length ?? 0) > 1) { out.push(...r.answers!.map((x, k) => win ? `Reply from ${x}: time<1ms` : `64 bytes from ${x}: icmp_seq=${i + 1} ttl=64${k ? ' (DUP!)' : ''}`)); continue }
     out.push(r.ok ? (win ? six ? `Reply from ${r.from}: time<1ms` : `Reply from ${r.from}: bytes=${size ? size - head : 32} TTL=${r.ttl}` : `${size ? size - head + 8 : 64} bytes from ${r.from}: icmp_seq=${i + 1} ttl=${r.ttl}`)
       : r.code === 'frag' && six ? (win ? 'Packet too big.' : `From ${r.from ?? 'local'} icmp_seq=${i + 1} Packet too big`)
@@ -120,8 +125,9 @@ function ping(net: Net, d: Device, a: string[]): TermResult {
             : win ? 'PING: transmit failed. General failure.' : 'ping: connect: Network is unreachable')
     if (!win && ['no-ip', 'no-route', 'link-down'].includes(r.code)) return { out, op: first }
   }
-  const lost = count - ok
-  out.push('', win ? `    Packets: Sent = ${count}, Received = ${ok}, Lost = ${lost} (${Math.round((lost / count) * 100)}% loss)` : `${count} packets transmitted, ${ok} received, ${Math.round((lost / count) * 100)}% packet loss`)
+  const lost = count - (win ? heard : ok)
+  if (endless) out.push('^C  (stopped here after 10; a real one runs until you press Ctrl+C)')
+  out.push('', win ? `    Packets: Sent = ${count}, Received = ${heard}, Lost = ${lost} (${Math.round((lost / count) * 100)}% loss)` : `${count} packets transmitted, ${ok} received, ${Math.round((lost / count) * 100)}% packet loss`)
   return { out, op: first }
 }
 function trace(net: Net, d: Device, a: string[]): TermResult {
