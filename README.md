@@ -6,10 +6,10 @@ A networking course with a simulator in every lesson. Learn a concept, prove you
 |---|---|
 | Curriculum | 21 modules, 273 submodules, every lesson with a stated outcome |
 | Content | 571 lessons, 273 challenges, 21 final assessments, over 3,600 questions, about 190 hours |
-| Real tools | 67 labs with Wireshark, the command line, Packet Tracer, Nmap, iperf3, Docker, Python and the browser; at least one ready capture file per module |
+| Real tools | 111 labs with Wireshark, the command line, Packet Tracer, Nmap, iperf3, Docker, Python and the browser; at least one ready capture file per module |
 | Network visualiser | OSI, TCP/IP, DNS, DHCP and TCP as step-by-step animations with 13 outcomes, among them a damaged frame, a lost packet and a missing server |
 | Exercises inside the lessons | 609 short exercises under single theory sections: 196 with Wireshark, 413 with PowerShell, at least one in every submodule |
-| Plain words | A simple explanation and an everyday example under each of the 1,422 theory sections |
+| Plain words | A simple explanation and an everyday example under each of the 1,904 theory sections |
 | Practice | 80 graded labs in the network simulator, 128 tools, ten packet captures and an analyser for your own `.pcap` files |
 
 ## Run it
@@ -40,6 +40,7 @@ English and Azerbaijani, with a switch on every page. The interface, all tools a
 
 ## Documentation
 
+- [Status (Azerbaijani)](docs/STATUS.md): what is finished, what was checked, what was not, and where each module is
 - [Architecture](docs/ARCHITECTURE.md): how the parts fit, database, progression, simulator, limits
 - [Curriculum](docs/CURRICULUM.md): all modules with their submodules
 - [Writing content](docs/CONTENT.md): file format for lessons, questions and labs
