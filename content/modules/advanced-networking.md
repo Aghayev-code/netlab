@@ -2632,12 +2632,12 @@ Save this as `compose.yaml` in an empty folder. It works on any PC with Docker:
 ```
 services:
   web:
-    image: busybox
+    image: busybox:1.37.0
     command: sh -c "echo shop > /tmp/index.html && httpd -f -p 80 -h /tmp"
     ports: ["127.0.0.1:8080:80"]
     networks: [front, back]
   db:
-    image: busybox
+    image: busybox:1.37.0
     command: nc -lk -p 5432 -e echo ready
     networks: [back]
 networks:

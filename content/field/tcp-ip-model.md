@@ -35,6 +35,10 @@ Look at the connections of your own computer.
 5. Windows: take the number in the last column and look it up: `tasklist /fi "PID eq <number>"`.
 6. Close the browser and repeat after a few seconds. Look for **TIME_WAIT**.
 @plain The list shows every open conversation of your computer and every door at which it waits. || The visitors’ book at reception: who is in which room now, and which counters are open.
+@proof A few lines from steps 2 and 6. Replace the addresses you do not want to send by `x.x.x.x`, but leave the ports.
+* An open connection to port 443 ~~ ([:.]443 .*ESTAB|ESTAB.*:443\b)
+* A program that waits for visitors ~~ LISTEN
+* A connection in its waiting time ~~ TIME[-_]WAIT
 @quiz
 ?match What does the state tell you?
 + LISTEN -> A program waits for connections
@@ -66,6 +70,10 @@ You are both client and server, and you watch the connection between them.
 6. Stop the server with Ctrl+C and reload the page. Which flag answers now?
 7. Start the server again, and everything works.
 @plain A server is just a program that waits at a door with a number. || A stall at the market: as long as somebody stands behind it, you are served. When they go home, the place is still there, but nobody answers.
+@record The recording from step 6.
+* The connection request ~~ 1 ~~ tcp.dstport == 8000 and tcp.flags.syn == 1
+* The request for the file ~~ 1 ~~ http.request and tcp.dstport == 8000
+* The reset from step 6 ~~ 1 ~~ tcp.srcport == 8000 and tcp.flags.reset == 1
 @quiz
 ? The server is stopped, the computer is running. What does the client receive?
 + RST, and the browser reports “connection refused”
@@ -157,6 +165,9 @@ print("handed over after", round(time.time() - start, 1), "seconds")
 7. Change `time.sleep(15)` to `time.sleep(0)` and repeat. Compare the time.
 8. If “address already in use” appears, wait a minute or change 9000 to 9001 in both files.
 @plain The sender is fast, but it may only send as much as the receiver has room for. Nothing is lost, it just takes longer. || You fill water into a funnel whose tap is closed. First the funnel fills up, then you have to wait, however large your jug is.
+@proof The output of both programs from steps 6 and 7.
+* Everything arrived, both times ~~ received: 20000000 bytes[\s\S]*received: 20000000 bytes
+* Two times of the sender ~~ handed over after [\d.]+ seconds[\s\S]*handed over after [\d.]+ seconds
 @quiz
 ? Who sends the message with window 0?
 + The receiver, whose buffer is full

@@ -7,6 +7,7 @@ import { existsSync } from 'node:fs'
 import { z } from 'zod'
 import type { Course } from '../content/load.ts'
 import type { AdminDetail, AdminUser, AdminUsers, User } from '../shared/api.ts'
+import { MAX_PROOF } from '../shared/proof.ts'
 import { FIELD_CAPTURES, fieldPcap } from '../shared/field-captures.ts'
 import type { Lang } from '../shared/i18n.ts'
 import type { LabSubmission } from '../shared/labs.ts'
@@ -114,6 +115,7 @@ export async function buildApp({ db, course, translations = {}, webDir, secure, 
     if (kind === 'theory') return learnIn(req).readTheory(learner(u), id, body(z.strictObject({ sections: z.array(s(10)).max(50) }), req).sections)
     if (kind === 'answers') { const b = body(Answers, req); return learnIn(req).submitAnswers(learner(u), id, b.answers, b.attempt) }
     if (kind === 'lab') return learnIn(req).submitLab(learner(u), id, body(LabBody, req) as LabSubmission)
+    if (kind === 'proof') return learnIn(req).submitProof(learner(u), id, body(z.strictObject({ text: s(MAX_PROOF).optional(), counts: z.array(z.number().int().min(0).max(1e6)).max(10).optional() }), req))
     throw new ApiError(404, 'not_found', 'Unknown step type.')
   })
   const wsKey = z.string().regex(/^[a-z0-9-]{1,40}$/)

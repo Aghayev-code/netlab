@@ -68,6 +68,11 @@ Six commands from near to far. After them you can say how far your connection re
 6. Internet by name: `ping example.com`. Read the address in the first line: DNS has worked if it appears, even without a reply.
 7. Write down the last step that worked. This one line belongs in every fault report.
 @plain Test from yourself outwards, and stop at the first step that fails. || No water in the bathroom: first the tap, then the valve in the flat, then the neighbours, and only then the waterworks.
+@proof The output of steps 2 to 6. Leave out your own address if you like.
+* Your own software answers ~~ \b127\.0\.0\.1\b.*ttl=\d+
+* The gateway answers ~~ \b(10|192\.168|172\.(1[6-9]|2\d|3[01])|100)\.[\d.]+\b.*ttl=\d+
+* The Internet answers by number ~~ \b1\.1\.1\.1\b.*ttl=\d+
+* The name was translated into an address ~~ example\.com [\[(][0-9a-f.:]+[\])]
 @quiz
 ?order Put the tests in order from near to far.
 + ping 127.0.0.1
@@ -125,6 +130,12 @@ You produce five different results with one tool and read from each how far the 
 6. An address reserved for documentation: `curl.exe --connect-timeout 5 http://192.0.2.1/`.
 7. Make a table: command, message, highest layer that worked. Then stop the server with Ctrl+C.
 @plain Five calls, five answers: “Here you are”, “We do not have that”, “Nobody works here”, “No such number”, and silence. || Each answer on the phone tells you how far your call got, even if you did not get what you wanted.
+@proof The output of steps 2 to 6.
+* The page is there ~~ ^HTTP/1\.[01] 200 OK
+* The page does not exist ~~ ^HTTP/1\.[01] 404 File not found
+* Nobody listens at the port ~~ curl: \(7\) .*8001
+* The name does not exist ~~ curl: \(6\) .*no-such-host\.invalid
+* Nobody answers ~~ curl: \(28\)
 @quiz
 ?match Assign the message to the highest layer from which an answer came.
 + 404 -> Layer 7, the web server

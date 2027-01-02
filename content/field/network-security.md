@@ -40,6 +40,10 @@ Scan only your own devices, or those whose owner has agreed in writing. In many 
 6. The official practice target: `nmap scanme.nmap.org`. Once is enough; its owners ask for no more than a few scans a day and allow nothing but scans.
 7. For each open port on your own devices: do you know the program, and do you need it?
 @plain A port scan asks at each door: is anyone in? You should know the answers for your own house before others do. || In the evening you go round your own house and check which windows are open.
+@proof The output of steps 3, 4 and 5.
+* Port 8000 is open ~~ ^8000/tcp open
+* Nmap recognises the program ~~ ^8000/tcp open http SimpleHTTPServer
+* After stopping, the port is closed ~~ ^8000/tcp closed
 @quiz
 ?match What does the state mean?
 + open -> A program accepts connections
@@ -66,8 +70,19 @@ Scan only your own devices, or those whose owner has agreed in writing. In many 
 3. Follow the chain to the root certificate. Where does your computer know this one from?
 4. Open `https://expired.badssl.com` and `https://wrong.host.badssl.com`. These pages exist for such tests. Read the messages exactly and do not continue.
 5. F12 › **Network** › first line › **Headers**: look for *strict-transport-security* and *content-security-policy*.
-6. Command line: `curl -vI https://example.com`. Find the TLS version and the validity.
+6. Command line on Linux and macOS: `curl -vI https://example.com`. Find the TLS version and the validity. The `curl.exe` of Windows does not show them; ask PowerShell instead:
+```
+$c = [Net.Sockets.TcpClient]::new('example.com', 443)
+$s = [Net.Security.SslStream]::new($c.GetStream())
+$s.AuthenticateAsClient('example.com')
+$s.SslProtocol
+$s.RemoteCertificate.GetExpirationDateString()
+```
 @plain A certificate says who confirms this name and until when. It does not say whether the site is honest. || An identity card shows that someone really has this name. It does not tell you whether you should lend them money.
+@proof The output of step 6, and of `curl.exe -I https://expired.badssl.com` (without `.exe` on Linux and macOS).
+* The version of TLS ~~ (SSL connection using TLSv1\.[23]|^Tls1[23]$)
+* The end of the validity ~~ (expire date: \S|^\d{1,4}[./-]\d{1,2}[./-]\d{1,4} \d)
+* The expired certificate is refused ~~ (certificate has expired|CERT_EXPIRED)
 @quiz
 ? A phishing page has a valid certificate and a lock. Is that possible?
 + Yes, the certificate only confirms the domain name

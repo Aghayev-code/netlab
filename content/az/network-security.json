@@ -2914,7 +2914,6 @@
  "Follow the chain to the root certificate. Where does your computer know this one from?": "Zənciri root sertifikatına qədər izləyin. Kompüteriniz bunu haradan tanıyır?",
  "Open `https://expired.badssl.com` and `https://wrong.host.badssl.com`. These pages exist for such tests. Read the messages exactly and do not continue.": "`https://expired.badssl.com` və `https://wrong.host.badssl.com` açın. Bu səhifələr belə sınaqlar üçündür. Mesajları diqqətlə oxuyun və davam etməyin.",
  "F12 › **Network** › first line › **Headers**: look for *strict-transport-security* and *content-security-policy*.": "F12 › **Network** › birinci sətir › **Headers**: *strict-transport-security* və *content-security-policy* axtarın.",
- "Command line: `curl -vI https://example.com`. Find the TLS version and the validity.": "Əmr sətri: `curl -vI https://example.com`. TLS versiyasını və etibarlılıq müddətini tapın.",
  "A certificate says who confirms this name and until when. It does not say whether the site is honest. || An identity card shows that someone really has this name. It does not tell you whether you should lend them money.": "Sertifikat bu adı kimin və nə vaxta qədər təsdiqlədiyini deyir. Saytın dürüst olub-olmadığını demir. || Şəxsiyyət vəsiqəsi adamın həqiqətən bu adda olduğunu göstərir. Ona borc verməli olub-olmadığınızı demir.",
  "A phishing page has a valid certificate and a lock. Is that possible?": "Fişinq səhifəsinin etibarlı sertifikatı və kilidi var. Bu mümkündür?",
  "Yes, the certificate only confirms the domain name": "Hə, sertifikat yalnız domen adını təsdiqləyir",
@@ -3016,5 +3015,14 @@
  "How old are the updates on your PC?": "PC-nizdəki yeniləmələr nə qədər köhnədir?",
  "The second number is the days since the last update. More than 40 means that at least one monthly patch day was missed.": "İkinci ədəd son yeniləmədən keçən günlərdir. 40-dan çoxdursa, ən azı bir aylıq yeniləmə günü qaçırılıb.",
  "Would your PC pass a device check?": "PC-niz cihaz yoxlamasından keçərdimi?",
- "A decision point asks the same questions, only automatically and with every access. Signatures older than a few days or a switched-off profile would mean: read only in the browser.": "Decision point eyni sualları verir, sadəcə avtomatik və hər girişdə. Bir neçə gündən köhnə imzalar və ya söndürülmüş profil bu deməkdir: yalnız brauzerdə oxumaq."
+ "A decision point asks the same questions, only automatically and with every access. Signatures older than a few days or a switched-off profile would mean: read only in the browser.": "Decision point eyni sualları verir, sadəcə avtomatik və hər girişdə. Bir neçə gündən köhnə imzalar və ya söndürülmüş profil bu deməkdir: yalnız brauzerdə oxumaq.",
+ "The output of steps 3, 4 and 5.": "3, 4 və 5-ci addımların çıxışı.",
+ "Port 8000 is open": "8000 portu açıqdır",
+ "Nmap recognises the program": "Nmap proqramı tanıyır",
+ "After stopping, the port is closed": "Dayandırandan sonra port bağlıdır",
+ "Command line on Linux and macOS: `curl -vI https://example.com`. Find the TLS version and the validity. The `curl.exe` of Windows does not show them; ask PowerShell instead:": "Linux və macOS-da əmr sətri: `curl -vI https://example.com`. TLS versiyasını və etibarlılıq müddətini tapın. Windows-un `curl.exe` proqramı onları göstərmir; əvəzində PowerShell-dən soruşun:",
+ "The output of step 6, and of `curl.exe -I https://expired.badssl.com` (without `.exe` on Linux and macOS).": "6-cı addımın və `curl.exe -I https://expired.badssl.com` əmrinin çıxışı (Linux və macOS-da `.exe` olmadan).",
+ "The version of TLS": "TLS versiyası",
+ "The end of the validity": "Etibarlılığın sonu",
+ "The expired certificate is refused": "Vaxtı keçmiş sertifikat rədd edilir"
 }

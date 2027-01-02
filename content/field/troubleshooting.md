@@ -42,6 +42,9 @@
 6. Connect to a VPN, if you have one, and repeat. What has changed?
 7. Compare with the value of the adapter: `netsh interface ipv4 show subinterfaces`, `ip link` or `ifconfig`.
 @plain You look for the largest packet that gets through in one piece. || Before you buy the sofa, you measure the narrowest door on the way to the living room.
+@proof The ping with the largest size that gets through, and one that is too large.
+* A large packet that was answered ~~ (=1[2-4]\d\d .*ttl=\d+|^1[2-4]\d\d bytes from)
+* One that was too large ~~ (100(\.0)?%|message too (long|large)|frag needed|\bDF\b)
 @quiz
 ?input The largest successful value is 1464. What is the MTU of the path?
 + 1492
@@ -121,7 +124,7 @@ Four people report at the same time “it does not work”. You have recorded at
 - The route to the bank is missing :: Then ping would fail too.
 = Same host, same way, only the port differs. So ask the firewall.
 
-%% linux-three-rooms | Linux: four faults in three rooms | 45 | terminal
+%% linux-three-rooms | Linux: four faults in three rooms | 45 | linux
 Linux can hold several small computers in separate *network namespaces*. This script builds PC, router and server, with four faults. You need a Linux that you may experiment on (a virtual machine, or WSL 2), with administrator rights, python3 and tcpdump.
 @steps
 1. Save the script below as *rooms.sh*. Do not read the part with the addresses too closely: it gives away the faults. Start it with `sudo bash rooms.sh up`.
@@ -153,6 +156,10 @@ down)
 esac
 ```
 @plain You are the postman yourself and go with the letter from room to room. In each room something is blocking it. || A model railway with three stations: you let the train run and see at which set of points it stops. Repair, and let it run again from the start.
+@proof After the repair: the page from step 2, `ip route get 10.8.2.20` of the PC and `ss -tlnp` of the server.
+* The page opens ~~ (HTTP/1\.0 200 OK|Directory listing for)
+* The PC asks the router ~~ ^10\.8\.2\.20 via 10\.8\.1\.1 dev pc0
+* The server listens on all addresses ~~ ^LISTEN .*(0\.0\.0\.0|\*|\[::\]):8080
 @quiz
 ? After three repairs, curl reports “Couldn’t connect to server” at once instead of a timeout. What does this mean?
 - The last repair was wrong :: The ping works for the first time.
@@ -205,6 +212,10 @@ for t, name, text in sorted(rows):
     last = t
 ```
 @plain All the clocks are set to the same time, and then the notes sort themselves. || Friends send holiday photos from three countries. Only when all the cameras show the same time do you see who was on the beach first.
+@proof The output of step 5.
+* The fault follows the change after one minute ~~ ^09:03 \+1 min CORE-1 OSPF neighbours lost
+* The repair is in the right place ~~ ^10:41 .*CORE-1 OSPF neighbours back
+* A source of your own ~~ ^\d\d:\d\d (\+\d+ min )?(?!changes |CORE-1 |tickets |monitoring |\+)\S+ \S+
 @quiz
 ?input How many minutes passed between the loss of the neighbours and the first call?
 + 16
@@ -222,7 +233,7 @@ for t, name, text in sorted(rows):
 %% break-and-fix | Packet Tracer: break a network, let someone else repair it | 45 | packettracer
 Best done in pairs. Alone: break it, save it, and repair it the next day.
 @steps
-1. Build: PC – switch – R1 – R2 – switch – server, with static routes. Test until everything works. Save it as *good.pkt*.
+1. Build: PC – switch – R1 – R2 – switch – server, with static routes. For example: PC `10.1.0.10/24`, R1 `10.1.0.1/24` and `10.0.12.1/30`, R2 `10.0.12.2/30` and `10.9.0.1/24`, server `10.9.0.5/24`. Test until everything works. Save it as *good.pkt*.
 2. Save a copy. Choose three faults: an interface with `shutdown`, a wrong mask, a missing route back, a wrong VLAN on a port, a wrong gateway, or an access list that blocks TCP 80.
 3. Exchange the files. Say only what a user would say: “I cannot open the web page.”
 4. Before each change write down: observation, suspicion, test, result.
@@ -230,6 +241,32 @@ Best done in pairs. Alone: break it, save it, and repair it the next day.
 6. After the repair, test everything again, not only the web page.
 7. Compare your notes with the list of faults built in.
 @plain Only one change at a time, otherwise you never learn what helped. || If you take three medicines at once and get well, you still do not know which one worked.
+@proof Your three notes, numbered 1, 2 and 3 (observation, suspicion, test, result), then the last ping from the PC to the server.
+* Note 1 ~~ ^1[.)] .{30,}
+* Note 2 ~~ ^2[.)] .{30,}
+* Note 3 ~~ ^3[.)] .{30,}
+* The server answers again ~~ ^Reply from \d+\.\d+\.\d+\.\d+: bytes=32
+@compare
+One network that works, as a starting point. The PC has `10.1.0.10` with gateway `10.1.0.1`, the server `10.9.0.5` with gateway `10.9.0.1`.
+```
+hostname R1
+interface g0/0
+ ip address 10.1.0.1 255.255.255.0
+ no shutdown
+interface g0/1
+ ip address 10.0.12.1 255.255.255.252
+ no shutdown
+ip route 10.9.0.0 255.255.255.0 10.0.12.2
+
+hostname R2
+interface g0/0
+ ip address 10.9.0.1 255.255.255.0
+ no shutdown
+interface g0/1
+ ip address 10.0.12.2 255.255.255.252
+ no shutdown
+ip route 10.1.0.0 255.255.255.0 10.0.12.1
+```
 @quiz
 ? Ping to the server works, the web page does not open. Which of the faults fits?
 - A missing route back to the PC :: Then the ping would fail too.

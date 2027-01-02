@@ -13,7 +13,7 @@ import { sameShape, units } from '../content/translate.ts'
 
 const root = join(import.meta.dirname, '..'), walk = (d: string): string[] => readdirSync(join(root, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${d}/${e.name}`) : [`${d}/${e.name}`]))
 const UI = [...walk('web/src').filter((f) => /\.tsx?$/.test(f) && !/i18n|figures/.test(f)), 'server/app.ts', 'server/auth.ts', 'server/learning.ts', 'shared/realtools.ts']
-const TOOLS = [...walk('web/src/figures'), ...walk('shared').filter((f) => !/api|captures?\.ts|capture-types|i18n|pcap|questions|progress|realtools|presets|samples|types/.test(f))]
+const TOOLS = [...walk('web/src/figures'), ...walk('shared').filter((f) => !/api|captures?\.ts|proof|capture-types|i18n|pcap|questions|progress|realtools|presets|samples|types/.test(f))]
 export const AREAS: Record<string, string[]> = { ui: UI, tools: TOOLS, labs: ['content/labs.ts', 'content/labs2.ts', 'content/labs3.ts'] }
 
 /** All texts in a source file that a person may see: JSX runs, literals and templates that look like prose. */
@@ -27,6 +27,7 @@ export function texts(file: string): string[] {
   const visit = (n: N): void => {
     if (/^(Import|TS(Type|Interface|Union|Array|Literal|Function)|ExportAll)/.test(n.type) && !/^TS(TypeAssertion)/.test(n.type)) return
     if (n.type === 'JSXAttribute' && ['className', 'd', 'viewBox', 'to', 'key', 'id', 'type', 'role', 'autoComplete', 'transform', 'style', 'href', 'points', 'textAnchor', 'fill'].includes(n.name.name)) return
+    if (n.type === 'JSXElement' && n.openingElement.name.name === 'Cmd') return // commands, the same in every language
     if (n.type === 'JSXElement' || n.type === 'JSXFragment') {
       let run = '', i = 0, any = false; const flush = () => { if (any) push(run, true); run = ''; i = 0; any = false }
       for (const c of n.children as N[]) {

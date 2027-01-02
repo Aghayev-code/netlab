@@ -27,14 +27,73 @@ Three routers on one network speak OSPF. Two of them are neighbours, the third s
 
 %% packet-tracer-ospf | Packet Tracer: OSPF with a spare path | 45 | packettracer
 @steps
-1. Three 2911 in a triangle, one PC network on R1 and one on R3. Give each link its own /30.
-2. On each router: `router ospf 1`, `router-id 1.1.1.1` (2.2.2.2, 3.3.3.3), then `network 10.0.0.0 0.255.255.255 area 0`. Plan all addresses within 10.0.0.0/8.
-3. `passive-interface g0/0` for the interface towards the PCs.
+1. Three **2911** routers in a triangle, one PC on R1 and one on R3. Configure the interfaces with `ip address` and `no shutdown`:
+
+| Device | Interface | Address | Leads to |
+| --- | --- | --- | --- |
+| R1 | g0/0 | `10.0.1.1/24` | PC1 `10.0.1.10` |
+| R1 | g0/1 | `10.0.12.1/30` | R2 |
+| R1 | g0/2 | `10.0.13.1/30` | R3 |
+| R2 | g0/1 | `10.0.12.2/30` | R1 |
+| R2 | g0/2 | `10.0.23.1/30` | R3 |
+| R3 | g0/0 | `10.0.3.1/24` | PC2 `10.0.3.10` |
+| R3 | g0/1 | `10.0.23.2/30` | R2 |
+| R3 | g0/2 | `10.0.13.2/30` | R1 |
+
+2. On each router: `router ospf 1`, `router-id 1.1.1.1` (2.2.2.2, 3.3.3.3), then `network 10.0.0.0 0.255.255.255 area 0`. This one line covers all the addresses of the table.
+3. On R1 and R3, still under `router ospf 1`: `passive-interface g0/0`, the interface towards the PC.
 4. Check `show ip ospf neighbor`: two neighbours each, state FULL.
 5. `show ip route ospf`: which way leads from R1 to the network at R3?
 6. Start an endless ping (`ping -t`) and delete the cable R1–R3. Count losses, then look at the routing table again.
-7. Connect it again and make the direct way expensive: `ip ospf cost 100` on R1’s interface to R3.
+7. Connect it again and make the direct way expensive: on R1 `interface g0/2`, `ip ospf cost 100`. Look at the routing table once more.
 @plain The routers draw a common map, and each works out its own shortest route on it. || A navigation app: a road is closed, and everyone gets a new route without asking anyone.
+@proof On R1: `show ip ospf neighbor`, then `show ip route ospf` before and after step 7.
+* Two neighbours in the state FULL ~~ ^\S+ \d+ FULL/.*\n[\s\S]*^\S+ \d+ FULL/
+* The same destination with another cost ~~ ^O (10\.0\.3\.0\S*) \[110/(\d+)\][\s\S]*^O \1 \[110/(?!\2\])\d+\]
+@compare
+The state before step 7. In step 7, `ip ospf cost 100` is added to interface g0/2 of R1.
+```
+hostname R1
+interface g0/0
+ ip address 10.0.1.1 255.255.255.0
+ no shutdown
+interface g0/1
+ ip address 10.0.12.1 255.255.255.252
+ no shutdown
+interface g0/2
+ ip address 10.0.13.1 255.255.255.252
+ no shutdown
+router ospf 1
+ router-id 1.1.1.1
+ network 10.0.0.0 0.255.255.255 area 0
+ passive-interface g0/0
+
+hostname R2
+interface g0/1
+ ip address 10.0.12.2 255.255.255.252
+ no shutdown
+interface g0/2
+ ip address 10.0.23.1 255.255.255.252
+ no shutdown
+router ospf 1
+ router-id 2.2.2.2
+ network 10.0.0.0 0.255.255.255 area 0
+
+hostname R3
+interface g0/0
+ ip address 10.0.3.1 255.255.255.0
+ no shutdown
+interface g0/1
+ ip address 10.0.23.2 255.255.255.252
+ no shutdown
+interface g0/2
+ ip address 10.0.13.2 255.255.255.252
+ no shutdown
+router ospf 1
+ router-id 3.3.3.3
+ network 10.0.0.0 0.255.255.255 area 0
+ passive-interface g0/0
+```
 @quiz
 ? What does the state FULL mean?
 + Both routers have the same link-state database
@@ -67,6 +126,10 @@ FRRouting is used in real networks. Two containers become two routers. The comma
 7. Look at the real routing table of the system: `docker exec r1 ip route`.
 8. Clean up: `docker rm -f r1 r2` and `docker network rm frrnet`.
 @plain A router is a program that keeps a map and tells the operating system the way. || The navigation app and the car are two things: the app calculates, the car drives.
+@proof On r1: the output of steps 6 and 7.
+* r2 is a full neighbour ~~ ^10\.2\.2\.1 \d+ Full/
+* OSPF has learnt the network of r2 ~~ ^O>\* 10\.2\.2\.1/32 \[110/\d+\] via 10\.99\.0\.12
+* The route has reached the kernel ~~ ^10\.2\.2\.1 .*via 10\.99\.0\.12 .*proto ospf
 @quiz
 ? Which route does r1 learn from r2 by OSPF?
 + The one to the network of r2’s loopback, 10.2.2.x

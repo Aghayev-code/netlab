@@ -2774,7 +2774,7 @@
  "Docker: look underneath the containers": "Docker: konteynerlərin altına baxın",
  "Containers are connected with the means you know: bridges, virtual cables, routes and NAT.": "Konteynerlər bildiyiniz vasitələrlə birləşir: bridge-lər, virtual kabellər, marşrutlar və NAT.",
  "`docker network create red` and `docker network create blue`.": "`docker network create red` və `docker network create blue`.",
- "`docker run -d --name red1 --network red nicolaka/netshoot sleep infinity`; `red2` the same way in `red`, `blue1` in `blue`.": "`docker run -d --name red1 --network red nicolaka/netshoot sleep infinity`; `red2` eyni qaydada `red`-də, `blue1` isə `blue`-da.",
+ "`docker run -d --name red1 --network red nicolaka/netshoot:v0.17 sleep infinity`; `red2` the same way in `red`, `blue1` in `blue`.": "`docker run -d --name red1 --network red nicolaka/netshoot:v0.17 sleep infinity`; `red2` eyni qaydada `red`-də, `blue1` isə `blue`-da.",
  "In the first one: `docker exec red1 ip addr`, `docker exec red1 ip route`. Who is the gateway?": "Birincisində: `docker exec red1 ip addr`, `docker exec red1 ip route`. Gateway kimdir?",
  "`docker exec red1 ping -c 2 red2` and `docker exec red1 ping -c 2 blue1`. Which one fails, and with which message?": "`docker exec red1 ping -c 2 red2` və `docker exec red1 ping -c 2 blue1`. Hansı uğursuz olur və hansı mesajla?",
  "`docker network inspect red`: subnet, gateway, containers.": "`docker network inspect red`: alt şəbəkə, gateway, konteynerlər.",
@@ -2904,5 +2904,13 @@
  "Take the log from the switchover test in the routing module. Write your expectation down first: only the difference teaches you something.": "Marşrutlaşdırma modulundakı keçid testinin jurnalını götürün. Əvvəlcə gözləntinizi yazın: yalnız fərq sizə nəsə öyrədir.",
  "An alarm for the reserve": "Ehtiyat üçün xəbərdarlıq",
  "Both report the same line: B2–B3 is dead. All sites can still be reached, and that is exactly why you need this alarm.": "İkisi eyni xətti bildirir: B2–B3 kəsilib. Bütün filiallar hələ əlçatandır, xəbərdarlıq məhz buna görə lazımdır.",
- "**No answer, although everything is right?** Is Docker installed on this machine? It sets the forwarding policy to *drop*, and with it the kernel filters even traffic inside a bridge. This line permits your own bridge: `sudo iptables -I DOCKER-USER -i br-lab -j ACCEPT` (remove it later with `-D` instead of `-I`).": "**Hər şey düzgündür, amma cavab yoxdur?** Bu maşında Docker quraşdırılıb? O, ötürmə siyasətini *drop* edir və onunla nüvə hətta bridge-in içindəki trafiki filtrləyir. Bu sətir öz bridge-inizə icazə verir: `sudo iptables -I DOCKER-USER -i br-lab -j ACCEPT` (sonra `-I` yerinə `-D` ilə silin)."
+ "**No answer, although everything is right?** Is Docker installed on this machine? It sets the forwarding policy to *drop*, and with it the kernel filters even traffic inside a bridge. This line permits your own bridge: `sudo iptables -I DOCKER-USER -i br-lab -j ACCEPT` (remove it later with `-D` instead of `-I`).": "**Hər şey düzgündür, amma cavab yoxdur?** Bu maşında Docker quraşdırılıb? O, ötürmə siyasətini *drop* edir və onunla nüvə hətta bridge-in içindəki trafiki filtrləyir. Bu sətir öz bridge-inizə icazə verir: `sudo iptables -I DOCKER-USER -i br-lab -j ACCEPT` (sonra `-I` yerinə `-D` ilə silin).",
+ "The output of steps 4, 6 and 7.": "4, 6 və 7-ci addımların çıxışı.",
+ "red1 reaches red2": "red1 red2-yə çatır",
+ "At first, red1 does not know the name blue1": "Əvvəlcə red1 blue1 adını tanımır",
+ "After step 7, red1 reaches blue1": "7-ci addımdan sonra red1 blue1-ə çatır",
+ "The output of your finished script from two runs, with the time.": "Bitmiş skriptinizin iki işə salınmadan çıxışı, vaxtla birlikdə.",
+ "A port that is open": "Açıq olan port",
+ "A name that does not exist": "Mövcud olmayan ad",
+ "Two runs with their times": "Vaxtları ilə iki işə salınma"
 }

@@ -31,13 +31,53 @@ The router recorded inside and outside at the same time. So you see every packet
 %% packet-tracer-pat | Packet Tracer: configure PAT and a port forward | 45 | packettracer
 @steps
 1. Left: two PCs and a server on a switch, then router **R1**. Right: router **ISP** with one PC as “Internet”.
-2. Inside `192.168.1.0/24`, between the routers `203.0.113.0/30`, right `198.51.100.0/24`. R1 gets a default route to ISP. ISP gets **no** route to 192.168.1.0.
+2. Addresses:
+
+| Device | Interface | Address | Gateway |
+| --- | --- | --- | --- |
+| R1 | g0/0, inside | `192.168.1.1/24` | – |
+| R1 | g0/1, outside | `203.0.113.1/30` | – |
+| ISP | g0/0 | `203.0.113.2/30` | – |
+| ISP | g0/1 | `198.51.100.1/24` | – |
+| PCs, server | – | `192.168.1.11`, `.12`, server `.10` | `192.168.1.1` |
+| PC on the right | – | `198.51.100.10/24` | `198.51.100.1` |
+
+R1 gets a default route: `ip route 0.0.0.0 0.0.0.0 203.0.113.2`. ISP gets **no** route to 192.168.1.0.
 3. Mark the interfaces on R1: `ip nat inside` and `ip nat outside`.
 4. `access-list 1 permit 192.168.1.0 0.0.0.255`, then `ip nat inside source list 1 interface g0/1 overload`.
 5. Ping from both PCs to the right PC, then `show ip nat translations`.
 6. Port forward for the server: `ip nat inside source static tcp 192.168.1.10 80 203.0.113.1 80`.
 7. From the right PC open `http://203.0.113.1` in the **Web Browser**. Then try `http://192.168.1.10`.
 @plain From the inside everyone may go out; from the outside only one marked door leads in. || A house with a front door that locks itself: residents go in and out freely, but a visitor needs a bell with a name.
+@proof `show ip nat translations` on R1 after step 7, while the entries are still there.
+* A ping of a PC, translated ~~ ^icmp 203\.0\.113\.1:\d+ 192\.168\.1\.\d+:\d+ 198\.51\.100\.
+* The port forward ~~ ^tcp 203\.0\.113\.1:80 192\.168\.1\.10:80 ---
+* A visitor from outside uses it ~~ ^tcp 203\.0\.113\.1:80 192\.168\.1\.10:80 198\.51\.100\.\d+:\d+
+@compare
+PCs `192.168.1.11` and `.12`, server `192.168.1.10`, gateway `192.168.1.1`. The PC on the right has `198.51.100.10` and the gateway `198.51.100.1`.
+```
+hostname R1
+interface g0/0
+ ip address 192.168.1.1 255.255.255.0
+ ip nat inside
+ no shutdown
+interface g0/1
+ ip address 203.0.113.1 255.255.255.252
+ ip nat outside
+ no shutdown
+ip route 0.0.0.0 0.0.0.0 203.0.113.2
+access-list 1 permit 192.168.1.0 0.0.0.255
+ip nat inside source list 1 interface g0/1 overload
+ip nat inside source static tcp 192.168.1.10 80 203.0.113.1 80
+
+hostname ISP
+interface g0/0
+ ip address 203.0.113.2 255.255.255.252
+ no shutdown
+interface g0/1
+ ip address 198.51.100.1 255.255.255.0
+ no shutdown
+```
 @quiz
 ? What does the word “overload” do?
 + Many share one address by ports
@@ -115,10 +155,10 @@ The capture was made on the Internet, between the routers. 192.0.2.10 is a STUN 
 - The partner’s computer was still off :: It sends 12 ms later.
 = Because of its entry, packet 6 is let in.
 
-%% linux-nat | Linux: build your own NAT router | 45 | terminal
-Three rooms on one Linux machine: a PC, a router and a server “on the Internet”. Everything takes place in network namespaces, so your real network is not touched. A virtual machine with Ubuntu is suitable.
+%% linux-nat | Linux: build your own NAT router | 45 | linux
+Three rooms on one Linux machine: a PC, a router and a server “on the Internet”. Everything takes place in network namespaces, so your real network is not touched.
 @steps
-1. Install the tools: `sudo apt install nftables conntrack tcpdump curl python3`. Become root with `sudo -s`.
+1. Install the tools: `sudo apt update`, then `sudo apt install nftables conntrack tcpdump curl python3`. Become root with `sudo -s`; the prompt now ends with `#`. Work in an empty folder, because the web servers show the folder they start in: `mkdir /tmp/natlab`, `cd /tmp/natlab`.
 2. Build the rooms and the cables:
 ```
 ip netns add pc; ip netns add rt; ip netns add ext
@@ -133,16 +173,16 @@ ip -n rt link set wan up; ip -n ext link set eth0 up
 ip -n pc route add default via 192.168.50.1
 ip netns exec rt sysctl -w net.ipv4.ip_forward=1
 ```
-3. Start a web server on both sides:
+3. The last command has answered `net.ipv4.ip_forward = 1`. Start a web server on both sides:
 ```
 ip netns exec ext python3 -m http.server 8080 --bind 0.0.0.0 &
 ip netns exec pc python3 -m http.server 80 --bind 0.0.0.0 &
 ```
-4. Without NAT: in a second terminal run `ip netns exec ext tcpdump -ni eth0 tcp`, then call the server from the PC. Which source address arrives, and why does no answer come back?
+4. Each server says *Serving HTTP on 0.0.0.0*; press Enter to get the prompt back. Now without NAT: open a second terminal, become root there too, and run `ip netns exec ext tcpdump -ni eth0 tcp`. Call the server from the first one. tcpdump shows lines with `Flags [S]`, and after three seconds curl says `(28) Connection timed out`. Which source address arrives, and why does no answer come back?
 ```
 ip netns exec pc curl -m 3 http://203.0.113.9:8080/
 ```
-5. Write `nat.nft`, check it and load it:
+5. Write the rules into a file with `nano nat.nft`; save with Ctrl+O and Enter, leave with Ctrl+X:
 ```
 table ip nat {
   chain prerouting {
@@ -155,15 +195,21 @@ table ip nat {
   }
 }
 ```
-6. `ip netns exec rt nft -c -f nat.nft`, then the same without `-c`. Repeat step 4 and then read the table: `ip netns exec rt conntrack -L`.
-7. Now from outside: port 8443 is published, 8444 is not. Compare both answers:
+6. Check them with `ip netns exec rt nft -c -f nat.nft`. No output means no mistake. Load them: the same without `-c`. Call the server again as in step 4: now the page appears, and tcpdump shows `203.0.113.2` as the source. Read the table within two minutes: `ip netns exec rt conntrack -L`.
+7. Now from outside: port 8443 is published and shows a page, 8444 is not and answers `(7) Failed to connect`. In the rules, both counters stand above 0:
 ```
 ip netns exec ext curl -m 3 http://203.0.113.2:8443/
 ip netns exec ext curl -m 3 http://203.0.113.2:8444/
 ip netns exec rt nft list ruleset
 ```
-8. Clean up: `kill %1 %2`, then `ip netns del pc`, `ip netns del rt`, `ip netns del ext`.
+8. Clean up: stop tcpdump with Ctrl+C, then `kill %1 %2`, `ip netns del pc`, `ip netns del rt`, `ip netns del ext`. If something went wrong on the way, do this step and begin again with step 2: `File exists` only means that the rooms of the last attempt are still there.
 @plain You build a home router out of a few lines and see what is otherwise hidden in the plastic box. || You take the clock apart, turn the wheels by hand and then know why it ticks.
+@proof The lines of tcpdump from step 4, the connection table from step 6 and everything from step 7.
+* Without NAT the private address reaches the server ~~ IP 192\.168\.50\.11\.\d+ > 203\.0\.113\.9\.8080: Flags \[S\]
+* The table knows both views of the connection ~~ src=192\.168\.50\.11 dst=203\.0\.113\.9 sport=\d+ dport=8080 .*src=203\.0\.113\.9 dst=203\.0\.113\.2
+* The masquerade rule was used ~~ counter packets [1-9]\d* bytes \d+ masquerade
+* The port forward was used ~~ dport 8443 counter packets [1-9]\d* bytes
+* Port 8444 refuses ~~ 203\.0\.113\.2 port 8444.*(refused|Couldn't connect)
 @quiz
 ? In step 4 packets arrive at the server, but the PC gets nothing. Why?
 - The web server has not been started :: Then it would say “refused”.

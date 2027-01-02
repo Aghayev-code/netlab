@@ -1,4 +1,5 @@
 import type { LabTaskResult, PublicLab } from './labs.ts'
+import type { PublicProof } from './proof.ts'
 import type { State, StepKind } from './progress.ts'
 import type { PublicQuestion, QuestionResult } from './questions.ts'
 
@@ -14,8 +15,8 @@ export interface TheorySection { id: string; title: string; body: string; plain?
 export interface TryIt { tool: 'wireshark' | 'powershell'; title: string; intro?: string; commands: { text: string; count?: number }[]; output?: string; note: string; capture?: string }
 export interface Plain { simple: string; example: string }
 /** A lab with a real program on the learner's own computer. Optional, never locked. */
-export interface FieldLink { id: string; title: string; minutes: number; tools: string[]; capture?: string; done: boolean }
-export interface FieldView extends FieldLink { intro: string; how: string; plain: Plain; step: StepView; module: { id: string; num: number; title: string; english?: boolean }; others: FieldLink[] }
+export interface FieldLink { id: string; title: string; minutes: number; tools: string[]; capture?: string; done: boolean; proven: boolean }
+export interface FieldView extends FieldLink { intro: string; how: string; plain: Plain; proof?: PublicProof; compare?: string; step: StepView; module: { id: string; num: number; title: string; english?: boolean }; others: FieldLink[] }
 export type StepView = { id: string; kind: StepKind; title: string; state: State; best?: { score: number; total: number }; attempts: number } & {
   sections?: TheorySection[]; goals?: string[]; terms?: [string, string][]
   intro?: string; fig?: Fig; questions?: PublicQuestion[]; passMark?: number; lab?: PublicLab

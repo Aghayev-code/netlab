@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { join } from 'node:path'
 import { LABS } from '../content/labs.ts'
 import { loadCourse } from '../content/load.ts'
+import { MAX_PROOF } from '../shared/proof.ts'
 import { earlierOrders } from '../content/earlier-orders.ts'
 import { buildApp } from '../server/app.ts'
 import { openDb, type Db } from '../server/db.ts'
@@ -183,6 +184,20 @@ describe('labs with real tools', () => {
     const p = (await c.get<PathView>('/api/path')).body; expect(p.completed).toBe(0); expect(p.current!.id).toBe(course.stages[0].id)
     expect(p.modules.at(-1)!.field.filter((f) => f.done).map((f) => f.id)).toEqual([lab.id]); expect(p.modules.flatMap((m) => m.field)).toHaveLength(course.fields.size)
     expect((await c.get('/api/field?id=field/none/none')).status).toBe(404); expect((await c.get('/api/field')).status).toBe(404)
+  })
+  it('check evidence on the server, keep only that it was accepted, and count it apart from the questions', async () => {
+    const { c } = await join_(), id = 'field/troubleshooting/mtu-real', q = `/api/step/proof?id=${id}`, view = async () => (await c.get<FieldView>(`/api/field?id=${id}`)).body
+    const d = await view(); expect(d.proof).toMatchObject({ kind: 'text', done: false }); expect(JSON.stringify(d.proof)).not.toContain('pattern')
+    const post = (body: object, url = q) => c.post<{ passed: boolean; results: boolean[] }>(url, body)
+    expect((await post({ text: '  ' })).status).toBe(422); expect((await post({ counts: [1, 1] })).status).toBe(422); expect((await post({ text: 'x'.repeat(MAX_PROOF + 1) })).status).toBe(422); expect((await post({ text: 'a', passed: true })).status).toBe(422)
+    expect((await post({ text: 'I have done it' })).body).toEqual({ passed: false, results: [false, false] }); expect((await view()).proof!.done).toBe(false)
+    const secret = 'Reply from 192.0.2.77: bytes=1464 time=12ms TTL=56\nPacket needs to be fragmented but DF set.'
+    expect((await post({ text: secret })).body).toEqual({ passed: true, results: [true, true] }); const after = await view(); expect(after.proof!.done).toBe(true); expect(after.done).toBe(false)
+    expect(JSON.stringify(await db.q('SELECT * FROM step_passes'))).not.toContain('192.0.2.77')
+    const p = (await c.get<PathView>('/api/path')).body, mine = p.modules.flatMap((m) => m.field).filter((f) => f.proven); expect(mine.map((f) => f.id)).toEqual([id]); expect(p.completed).toBe(0)
+    const rec = '/api/step/proof?id=field/networking-fundamentals/record-your-own-ping'; expect((await post({ counts: [4, 3] }, rec)).body.passed).toBe(false); expect((await post({ counts: [4, 4] }, rec)).body.passed).toBe(true)
+    expect((await post({ text: 'x' }, '/api/step/proof?id=field/dns/browser-timing')).status).toBe(404); expect((await post({ text: 'x' }, `/api/step/proof?id=${encodeURIComponent(lab.id)}`)).status).toBe(404)
+    expect((await app.inject({ method: 'POST', url: q, payload: { text: secret } })).statusCode).toBe(401)
   })
   it('hand out the capture files to signed-in learners only', async () => {
     const { c } = await join_(), file = `/api/captures/${lab.capture}.pcap`, r = await app.inject({ url: file, headers: { cookie: c.cookie } })

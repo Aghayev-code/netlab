@@ -15,7 +15,8 @@ export function mapLines(src: string, area: string, f: Edit): string {
     }
     if (area === 'try') return /^[>=] /.test(l) ? l : l.startsWith('! ') ? `! ${t(l.slice(2))}` : t(l)
     if (l.startsWith('::')) { const i = l.indexOf('|'); return i < 0 ? l : `${l.slice(0, i)}| ${t(l.slice(i + 1).trim())}` }
-    let m = /^(@example |@plain |### |= |~ )(.*)$/.exec(l); if (m) return m[1] + t(m[2])
+    let m = area === 'field' ? /^(\* )(.*?)( ~~ .*)$/.exec(l) : null; if (m) return m[1] + t(m[2]) + m[3]
+    m = /^(@example |@plain |@proof |@record |### |= |~ )(.*)$/.exec(l); if (m) return m[1] + t(m[2])
     m = /^@practice ([^|]*)\|(.*)$/.exec(l); if (m) return `@practice ${t(m[1].trim())} |${m[2]}`
     if (l.startsWith('@')) return l
     m = /^\?(\w*) (.*)$/.exec(l); if (m) { input = m[1] === 'input'; return `?${m[1]} ${t(m[2].trim())}` }

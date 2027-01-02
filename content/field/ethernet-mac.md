@@ -67,6 +67,10 @@ Count what your own network says to everybody. Record only in a network where yo
 5. **Statistics › Endpoints › Ethernet**: how many devices have you seen without asking anybody?
 6. Calculate: broadcasts per second. In a home it is usually less than one or two.
 @plain Every device in the network has to listen to a broadcast, even if it is not interested. || The caretaker’s announcement in a house with many tenants: useful once a day, unbearable every second.
+@record The recording from step 2. If it holds more than 5,000 packets, save only the broadcasts and multicasts: filter `eth.dst.ig == 1`, then *File › Export Specified Packets › Displayed*.
+* Frames to everybody ~~ 1 ~~ eth.dst == ff:ff:ff:ff:ff:ff
+* Frames to a group ~~ 1 ~~ eth.dst contains "01:00:5e" or eth.dst contains "33:33:"
+* A recording of more than four minutes ~~ 1 ~~ frame.time_relative > 240
 @quiz
 ? Which protocol typically causes broadcasts even when nobody works?
 + ARP
@@ -88,7 +92,7 @@ Count what your own network says to everybody. Record only in a network where yo
 = Compare it with a normal day: that is what a baseline is for.
 
 %% iperf-cable-or-wifi | iperf3: measure cable against Wi-Fi | 30 | iperf3
-You need two computers in the same network. No second one? Read the steps and answer the questions with the example.
+You need two computers in the same network. No second one? Use a public server from the list at `iperf.fr/iperf-servers.php` in step 3: `iperf3 -c <server> -p <port>`. You then measure your Internet line, and cable against Wi-Fi only as far as the line allows.
 @steps
 1. Install iperf3 on both. Allow it in the firewall for the private network only.
 2. On the first computer: `iperf3 -s`. Note its IP address.
@@ -99,6 +103,9 @@ You need two computers in the same network. No second one? Read the steps and an
 
 An example result over a cable: `[SUM] 0.00-10.00 sec 1.09 GBytes 941 Mbits/sec receiver`.
 @plain iperf3 fills the line completely for ten seconds and counts what arrives. || You turn the garden hose fully on and measure how many buckets you fill in a minute, instead of believing the label.
+@proof The last lines of at least two measurements, one of them with `-R`.
+* Two results at the receiver ~~ bits/sec.* receiver$[\s\S]*bits/sec.* receiver$
+* A measurement in the other direction ~~ ^Reverse mode, remote host \S+ is sending
 @quiz
 ? A gigabit cable gives 941 Mbit/s. Is something wrong?
 + No. Headers and gaps between the frames take up the rest
@@ -129,6 +136,10 @@ Your computer keeps a small table: which IP address belongs to which network car
 5. Ping another device in your own network, for example your phone, and show the table again. A new line has appeared, even if the ping was not answered.
 6. Now ping `9.9.9.9` and look again. This address is missing in the table. Think about why before you go on.
 @plain The table contains only devices that your computer can reach without a router. || On a slip of paper beside the door you note the bells of your neighbours. The address of your aunt in another town is not on it, because for her you only need the way to the post office.
+@proof The table from step 5 or 6. You may replace the last six digits of the MAC addresses by others.
+* A private address with its MAC address ~~ \b(10|192\.168|172\.(1[6-9]|2\d|3[01]))\.[\d.]+\)?( at| dev \S+ lladdr)? \b([0-9a-f]{1,2}[:-]){5}[0-9a-f]{1,2}\b
+* At least two entries ~~ \b([0-9a-f]{1,2}[:-]){5}[0-9a-f]{1,2}\b.*\n[\s\S]*\b([0-9a-f]{1,2}[:-]){5}[0-9a-f]{1,2}\b
+* No entry for 9.9.9.9 ~~ !\b9\.9\.9\.9\b.*([0-9a-f]{1,2}[:-]){5}
 @quiz
 ? After the ping to 9.9.9.9, no line for 9.9.9.9 appears in the table. Why?
 + The destination is in another network, so the frame goes to the gateway’s MAC address

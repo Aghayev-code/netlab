@@ -34,11 +34,43 @@ Two departments, two VLANs, one router cable.
 2. Two PCs each: `interface range fa0/1-2`, `switchport mode access`, `switchport access vlan 10`; the same with `fa0/3-4` and VLAN 20.
 3. Port to the router: `interface g0/1`, `switchport mode trunk`.
 4. Router: `interface g0/0`, `no shutdown`. Then `interface g0/0.10`, `encapsulation dot1q 10`, `ip address 10.0.10.1 255.255.255.0`. Repeat for `.20`.
-5. PCs: addresses from their network and the router as gateway.
+5. PCs: `10.0.10.11` and `.12` with gateway `10.0.10.1`, `10.0.20.11` and `.12` with gateway `10.0.20.1`, mask `255.255.255.0`.
 6. Test inside a VLAN, then between them.
 7. Check with `show vlan brief`, `show interfaces trunk` and, on the router, `show ip route`.
 8. Provoke the fault: `switchport trunk allowed vlan 10` on the switch. Which test fails now?
 @plain VLANs divide one switch into several. To get from one to the other you need a router. || Two flats in one house without a connecting door: to visit the neighbours, you go out through the stairwell.
+@proof `show vlan brief` and `show interfaces trunk` of the switch before step 8, and `show ip route` of the router.
+* The two VLANs with their names ~~ ^10 SALES active[\s\S]*^20 LAB active
+* The port to the router is a trunk ~~ ^Gig?0/1 on 802\.1q trunking
+* The router knows VLAN 10 ~~ ^C 10\.0\.10\.0\S* is directly connected, GigabitEthernet0/0\.10
+* The router knows VLAN 20 ~~ ^C 10\.0\.20\.0\S* is directly connected, GigabitEthernet0/0\.20
+@compare
+Sales: `10.0.10.11` and `.12` with gateway `10.0.10.1`. Lab: `10.0.20.11` and `.12` with gateway `10.0.20.1`. The state before step 8:
+```
+hostname SW1
+vlan 10
+ name SALES
+vlan 20
+ name LAB
+interface range fa0/1-2
+ switchport mode access
+ switchport access vlan 10
+interface range fa0/3-4
+ switchport mode access
+ switchport access vlan 20
+interface g0/1
+ switchport mode trunk
+
+hostname R1
+interface g0/0
+ no shutdown
+interface g0/0.10
+ encapsulation dot1q 10
+ ip address 10.0.10.1 255.255.255.0
+interface g0/0.20
+ encapsulation dot1q 20
+ ip address 10.0.20.1 255.255.255.0
+```
 @quiz
 ? What does “encapsulation dot1q 10” on g0/0.10 mean?
 - The interface has ten ports :: It is a single logical interface.
@@ -61,14 +93,34 @@ Two departments, two VLANs, one router cable.
 
 %% packet-tracer-native-mismatch | Packet Tracer: find a native VLAN mismatch | 25 | packettracer
 @steps
-1. Connect two switches with one cable. Create VLAN 10 and 20 on both and make the connection a trunk on both sides.
-2. One PC per VLAN on each switch. Test: the same VLAN across both switches works.
+1. Connect two 2960 switches with one cable, *g0/1* to *g0/1*. On both: `vlan 10`, `vlan 20`, then `interface g0/1`, `switchport mode trunk`.
+2. One PC per VLAN on each switch: *Fa0/1* with `switchport access vlan 10` and `10.0.10.11` or `.12`, *Fa0/2* with `switchport access vlan 20` and `10.0.20.11` or `.12`, mask `255.255.255.0`. Test: the same VLAN across both switches works.
 3. On the first switch only: `interface g0/1`, `switchport trunk native vlan 10`.
 4. Wait a minute and read the messages in the CLI of the switch.
 5. Read `show interfaces trunk` on both sides and compare the column *Native vlan*.
 6. Test again and note which connections still work.
-7. Correct it by setting the same unused VLAN on both sides, for example 999.
+7. Correct it by setting the same unused VLAN on both sides: `vlan 999`, then on g0/1 `switchport trunk native vlan 999`.
 @plain Both ends must agree on what an unlabelled frame means. || Two warehouses agree that parcels without a label belong to customer A. If one of them thinks of customer B, the parcels land with the wrong person, and nobody notices.
+@proof The message from step 4, then `show interfaces trunk` of both switches after step 7.
+* The switch has noticed the difference ~~ NATIVE_VLAN_MISMATCH
+* Both sides use VLAN 999 ~~ trunking 999$[\s\S]*trunking 999$
+@compare
+The same for both switches after step 7. PCs in VLAN 10: `10.0.10.11` and `.12`; in VLAN 20: `10.0.20.11` and `.12`.
+```
+hostname SW1
+vlan 10
+vlan 20
+vlan 999
+interface fa0/1
+ switchport mode access
+ switchport access vlan 10
+interface fa0/2
+ switchport mode access
+ switchport access vlan 20
+interface g0/1
+ switchport mode trunk
+ switchport trunk native vlan 999
+```
 @quiz
 ? Which protocol reports the mismatch in the console?
 + CDP
@@ -144,6 +196,9 @@ print(frame[12:18].hex(' '), len(frame))
 5. Change `vlan, prio` to `30, 3`, predict the bytes, and run it again.
 6. Set the VLAN to 0xFFF. Wireshark shows a number that no switch may use. Which one?
 @plain You write the label by hand and have a strict inspector check it. || Like filling in a customs form yourself: after that you know what every field means.
+@proof The printed lines from steps 3 and 5.
+* The tag for VLAN 20 with priority 5 ~~ ^81 00 a0 14 08 06 64$
+* The tag for VLAN 30 with priority 3 ~~ ^81 00 60 1e 08 06 64$
 @quiz
 ?input Which two bytes follow 81 00 for VLAN 20 and priority 5? (four hexadecimal digits)
 + a014

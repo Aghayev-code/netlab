@@ -2654,5 +2654,16 @@
  "Quick no, slow silence": "Tez gələn “yox”, uzun susqunluq",
  "192.0.2.1 is a documentation address that nobody uses. Your own computer refuses after a moment; Windows asks a few more times before it believes the refusal. The other attempt takes much longer: nobody answers there.": "192.0.2.1 heç kimin istifadə etmədiyi sənədləşdirmə ünvanıdır. Öz kompüteriniz bir anlıqdan sonra rədd edir; Windows rədd cavabına inanmazdan əvvəl bir neçə dəfə də soruşur. O biri cəhd isə qat-qat uzun çəkir: orada heç kim cavab vermir.",
  "Ask without sending anything": "Heç nə göndərmədən soruşun",
- "Windows tells you which way it would take. With a VPN switched on, the answer often changes, and this explains many a “strange” fault.": "Windows hansı yolu seçəcəyini deyir. VPN açıq olanda cavab çox vaxt dəyişir və bu, bir çox “qəribə” nasazlığı izah edir."
+ "Windows tells you which way it would take. With a VPN switched on, the answer often changes, and this explains many a “strange” fault.": "Windows hansı yolu seçəcəyini deyir. VPN açıq olanda cavab çox vaxt dəyişir və bu, bir çox “qəribə” nasazlığı izah edir.",
+ "A few lines from steps 2 and 6. Replace the addresses you do not want to send by `x.x.x.x`, but leave the ports.": "2-ci və 6-cı addımlardan bir neçə sətir. Göndərmək istəmədiyiniz ünvanları `x.x.x.x` ilə əvəz edin, portları isə saxlayın.",
+ "An open connection to port 443": "443 portuna açıq bağlantı",
+ "A program that waits for visitors": "Ziyarətçi gözləyən proqram",
+ "A connection in its waiting time": "Gözləmə müddətində olan bağlantı",
+ "The recording from step 6.": "6-cı addımdakı yazı.",
+ "The connection request": "Bağlantı sorğusu",
+ "The request for the file": "Fayl sorğusu",
+ "The reset from step 6": "6-cı addımdakı reset",
+ "The output of both programs from steps 6 and 7.": "6-cı və 7-ci addımlarda hər iki proqramın çıxışı.",
+ "Everything arrived, both times": "Hər iki dəfə hamısı çatıb",
+ "Two times of the sender": "Göndərənin iki vaxtı"
 }

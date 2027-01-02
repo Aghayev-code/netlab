@@ -1969,5 +1969,13 @@
  "Does a name already invite over IPv6?": "Ad artıq IPv6 ilə dəvət edirmi?",
  "Only when the first command finds an address does anybody come over IPv6. TTL is the time for which others remember the answer.": "Yalnız birinci əmr ünvan tapanda kimsə IPv6 ilə gəlir. TTL başqalarının cavabı nə qədər yadda saxladığıdır.",
  "Separate the two worlds": "İki dünyanı ayırın",
- "One works, the other does not? Then you know which half to search. Browsers hide such faults, because they quietly switch over.": "Biri işləyir, digəri yox? Onda hansı yarını axtaracağınızı bilirsiniz. Brauzerlər belə nasazlıqları gizlədir, çünki səssizcə keçid edirlər."
+ "One works, the other does not? Then you know which half to search. Browsers hide such faults, because they quietly switch over.": "Biri işləyir, digəri yox? Onda hansı yarını axtaracağınızı bilirsiniz. Brauzerlər belə nasazlıqları gizlədir, çünki səssizcə keçid edirlər.",
+ "The output of steps 3 and 5. Shorten your global addresses; only the neighbours with `fe80` are needed.": "3-cü və 5-ci addımların çıxışı. Qlobal ünvanlarınızı qısaldın; yalnız `fe80` ilə başlayan qonşular lazımdır.",
+ "A neighbour with a link-local address": "Link-local ünvanlı qonşu",
+ "A ping over IPv4": "IPv4 üzərindən ping",
+ "The output of step 7, and the ping from PC0 to the router.": "7-ci addımın çıxışı və PC0-dan routerə ping.",
+ "The router has its address": "Routerin ünvanı var",
+ "The router knows a PC": "Router bir PC tanıyır",
+ "The router answers the PC": "Router PC-yə cavab verir",
+ "Connect the router with *GigabitEthernet0/0* to the switch. The PCs stay on automatic.": "Routeri *GigabitEthernet0/0* ilə switch-ə qoşun. PC-lər avtomatik rejimdə qalır."
 }

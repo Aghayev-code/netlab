@@ -12,6 +12,7 @@ import { LABS } from './labs.ts'
 import { PASS } from './policy.ts'
 import { FIELD_CAPTURES } from '../shared/field-captures.ts'
 import type { Dict, Lang } from '../shared/i18n.ts'
+import { parseProof, type Proof } from '../shared/proof.ts'
 import { translate } from './translate.ts'
 import { REAL_TOOLS } from '../shared/realtools.ts'
 
@@ -20,7 +21,7 @@ export interface Stage { id: string; kind: 'lesson' | 'challenge' | 'exam'; titl
 export interface Sub { id: string; title: string; summary: string; stages: Stage[]; outline?: { lessons: OutlineLesson[]; practice: string } }
 /** `english`: the module has no translation into the language of this course yet. */
 export interface Module extends ModuleMeta { ready: boolean; english?: boolean; subs: Sub[]; exam?: Stage }
-export interface FieldLab { id: string; module: string; title: string; minutes: number; tools: string[]; capture?: string; intro: string; how: string; plain: Plain; step: Step }
+export interface FieldLab { id: string; module: string; title: string; minutes: number; tools: string[]; capture?: string; intro: string; how: string; plain: Plain; proof?: Proof; /** Reference configuration to compare one's own result with. */ compare?: string; step: Step }
 export interface Course { fields: Map<string, FieldLab>; modules: Module[]; stages: Stage[]; byStage: Map<string, Stage>; byStep: Map<string, { stage: Stage; step: Step }> }
 
 const STEP_TITLE: Record<StepKind, string> = { theory: 'Learn', check: 'Knowledge check', practice: 'Practise', lab: 'Lab', challenge: 'Challenge', exam: 'Final assessment', field: 'What did you find?' }
@@ -201,8 +202,8 @@ function parseField(module: string, src: string): FieldLab[] {
     for (const t of list) if (!REAL_TOOLS[t]) throw new Error(`${id}: unknown tool ${t}`)
     if (capture && FIELD_CAPTURES[capture]?.module !== module) throw new Error(`${id}: unknown capture ${capture}`)
     if (!plain) throw new Error(`${id}: @plain missing`)
-    const questions = parseQuestions(part('@quiz'), `${id}#field`)
-    return { id, module, title, minutes: +min, tools: list, capture: capture || undefined, intro: part('', '@steps').join('\n').trim(), how: part('@steps', '@plain').join('\n').trim(), plain: plainText(plain.slice(7), id), step: { id: `${id}#field`, kind: 'field', title: STEP_TITLE.field, threshold: PASS.field, questions } }
+    const questions = parseQuestions(part('@quiz'), `${id}#field`), between = part('@plain ' + plain.slice(7), '@quiz'), c = between.indexOf('@compare')
+    return { id, module, title, minutes: +min, tools: list, capture: capture || undefined, intro: part('', '@steps').join('\n').trim(), how: part('@steps', '@plain').join('\n').trim(), plain: plainText(plain.slice(7), id), proof: parseProof(between, id), compare: c < 0 ? undefined : between.slice(c + 1).join('\n').trim(), step: { id: `${id}#field`, kind: 'field', title: STEP_TITLE.field, threshold: PASS.field, questions } }
   })
 }
 

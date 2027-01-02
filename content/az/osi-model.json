@@ -1497,5 +1497,16 @@
  "Compare both packets byte by byte in the lowest pane. Ethernet, TTL and header checksum differ. From ICMP on, everything is identical: the router did not look that far.": "Ən aşağıdakı sahədə hər iki paketi bayt-bayt müqayisə edin. Ethernet, TTL və başlığın yoxlama cəmi fərqlənir. ICMP-dən başlayaraq hər şey eynidir: router o qədər uzağa baxmayıb.",
  "Layers 1, 2, 3, 4 and 7 in this order. Save the five lines in a file. On the next fault you will know in a minute where to search.": "Bu sıra ilə 1, 2, 3, 4 və 7-ci qatlar. Beş sətri faylda saxlayın. Növbəti nasazlıqda harada axtaracağınızı bir dəqiqəyə biləcəksiniz.",
  "Three symptoms side by side": "Üç əlamət yan-yana",
- "SYN with SYN-ACK: it works. SYN with RST: no service. SYN, SYN, SYN, SYN: nobody answers. Learn these three pictures by heart.": "SYN və SYN-ACK: işləyir. SYN və RST: xidmət yoxdur. SYN, SYN, SYN, SYN: heç kim cavab vermir. Bu üç mənzərəni əzbər öyrənin."
+ "SYN with SYN-ACK: it works. SYN with RST: no service. SYN, SYN, SYN, SYN: nobody answers. Learn these three pictures by heart.": "SYN və SYN-ACK: işləyir. SYN və RST: xidmət yoxdur. SYN, SYN, SYN, SYN: heç kim cavab vermir. Bu üç mənzərəni əzbər öyrənin.",
+ "The output of steps 2 to 6. Leave out your own address if you like.": "2–6-cı addımların çıxışı. İstəsəniz, öz ünvanınızı çıxarın.",
+ "Your own software answers": "Öz proqram təminatınız cavab verir",
+ "The gateway answers": "Gateway cavab verir",
+ "The Internet answers by number": "İnternet rəqəmlə cavab verir",
+ "The name was translated into an address": "Ad ünvana çevrilib",
+ "The output of steps 2 to 6.": "2–6-cı addımların çıxışı.",
+ "The page is there": "Səhifə yerindədir",
+ "The page does not exist": "Səhifə mövcud deyil",
+ "Nobody listens at the port": "Portda heç kim dinləmir",
+ "The name does not exist": "Ad mövcud deyil",
+ "Nobody answers": "Heç kim cavab vermir"
 }

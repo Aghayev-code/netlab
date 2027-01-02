@@ -32,13 +32,17 @@ A scanner sends documents by mail. One of the two receivers never gets them. SMT
 @steps
 1. Create a folder `site` with a file `index.html` containing one sentence.
 2. `docker network create webnet`.
-3. Web server: `docker run -d --name web --network webnet -v "${PWD}/site:/usr/share/nginx/html:ro" nginx:alpine`. It has no port to the outside.
+3. Web server: `docker run -d --name web --network webnet -v "${PWD}/site:/usr/share/nginx/html:ro" nginx:1.30.9-alpine`. It has no port to the outside.
 4. A file `proxy.conf`: `server { listen 80; location / { proxy_connect_timeout 3s; proxy_pass http://web; } }`.
-5. Proxy: `docker run -d --name proxy --network webnet -p 8080:80 -v "${PWD}/proxy.conf:/etc/nginx/conf.d/default.conf:ro" nginx:alpine`.
+5. Proxy: `docker run -d --name proxy --network webnet -p 8080:80 -v "${PWD}/proxy.conf:/etc/nginx/conf.d/default.conf:ro" nginx:1.30.9-alpine`.
 6. Open `http://localhost:8080` and press F12. Read status and response headers.
 7. Call `http://localhost:8080/nothing`. Then `docker stop web`, reload and wait a few seconds.
 8. Read `docker logs proxy`. Clean up: `docker rm -f web proxy`, `docker network rm webnet`.
 @plain The proxy stands at the front and fetches the page from behind. If the one behind is missing, the one in front says so. || The waiter brings the food from the kitchen. If the cook has gone, it is the waiter who tells you, not the kitchen.
+@proof The output of `docker logs proxy` from step 8.
+* The page was delivered ~~ "GET / HTTP/1\.1" 200\b
+* The page that does not exist ~~ "GET /nothing HTTP/1\.1" 404\b
+* The web server was gone ~~ "GET / HTTP/1\.1" 50[24]\b
 @quiz
 ?match Which code do you see when?
 + 200 -> Everything is running
@@ -67,6 +71,9 @@ A scanner sends documents by mail. One of the two receivers never gets them. SMT
 5. Look at the four time stamps in the answer.
 6. Optional: set the clock two hours wrong, open an HTTPS page, read the message, and set it right again at once.
 @plain Clocks run a little fast or slow. NTP asks a better clock and subtracts the travel time. || You set your watch by the radio signal, not by the neighbour, whose watch is also only a guess.
+@record The recording from step 2.
+* Questions to a time server ~~ 1 ~~ ntp and udp.dstport == 123
+* Answers of a time server ~~ 1 ~~ ntp and udp.srcport == 123
 @quiz
 ?input Which UDP port does NTP use?
 + 123
@@ -149,9 +156,9 @@ Anna signs in, opens one share by name and one by address, and later mistypes a 
 You build an inner network that nobody can reach directly, and a jump host in front of it.
 @steps
 1. In an empty folder: `ssh-keygen -t ed25519 -f labkey -N ""`. This key is only for the lab, so it has no passphrase.
-2. A file `Dockerfile` with five lines: `FROM alpine:3.20`, `RUN apk add --no-cache openssh && ssh-keygen -A && mkdir -p /root/.ssh`, `COPY labkey.pub /root/.ssh/authorized_keys`, `RUN chmod 700 /root/.ssh && chmod 600 /root/.ssh/authorized_keys`, `CMD ["/usr/sbin/sshd","-D","-e","-o","AllowTcpForwarding=yes","-o","PasswordAuthentication=no"]`.
+2. A file `Dockerfile` with five lines: `FROM alpine:3.25.1`, `RUN apk add --no-cache openssh && ssh-keygen -A && mkdir -p /root/.ssh`, `COPY labkey.pub /root/.ssh/authorized_keys`, `RUN chmod 700 /root/.ssh && chmod 600 /root/.ssh/authorized_keys`, `CMD ["/usr/sbin/sshd","-D","-e","-o","AllowTcpForwarding=yes","-o","PasswordAuthentication=no"]`.
 3. `docker build -t labssh .`, then `docker network create --internal inner`. “Internal” means: no way in or out.
-4. Inside: `docker run -d --name srv --network inner labssh` and `docker run -d --name web --network inner nginx:alpine`.
+4. Inside: `docker run -d --name srv --network inner labssh` and `docker run -d --name web --network inner nginx:1.30.9-alpine`.
 5. The door: `docker run -d --name jump -p 127.0.0.1:2222:22 labssh`, then `docker network connect inner jump`.
 6. A file `cfg`: `Host *`, `User root`, `IdentityFile ./labkey`, `UserKnownHostsFile ./known`, then `Host jump`, `HostName 127.0.0.1`, `Port 2222`, then `Host srv`, `ProxyJump jump`, each on its own line.
 7. `ssh -F cfg srv hostname`. You pass through the jump host, and the answer comes from `srv`. Look at `docker logs jump` and `docker logs srv`: what does each of them see?
@@ -159,6 +166,9 @@ You build an inner network that nobody can reach directly, and a jump host in fr
 9. Provoke the warning: `docker rm -f jump`, build with `docker build --no-cache -t labssh .`, repeat step 5 and then step 7. Read the message to the end.
 10. Clean up: `docker rm -f jump srv web`, `docker network rm inner`, and delete the folder with the key.
 @plain Nobody gets to the inner rooms directly. All go through the lobby, and the lobby keeps no keys. || In the bank, the vault has no door to the street. You are led there through the hall.
+@proof `docker logs jump` and `docker logs srv` from step 7, and the message from step 9.
+* Two logins from different addresses ~~ Accepted publickey for root from (\S+) port[\s\S]*Accepted publickey for root from (?!\1 )\S+ port
+* The warning about the changed key ~~ REMOTE HOST IDENTIFICATION HAS CHANGED
 @quiz
 ? In step 7, where is the private key?
 - On the jump host, which uses it for you :: Look there: only the public part exists.
@@ -183,7 +193,7 @@ You build an inner network that nobody can reach directly, and a jump host in fr
 %% docker-own-ca | Docker: your own CA and an incomplete chain | 50 | docker, terminal
 All commands from step 2 on run in one container, so you need no OpenSSL on your computer.
 @steps
-1. `docker run -it --rm --name ca nginx:alpine sh`, and inside `apk add openssl curl`, `mkdir /ca && cd /ca`.
+1. `docker run -it --rm --name ca nginx:1.30.9-alpine sh`, and inside `apk add openssl curl`, `mkdir /ca && cd /ca`.
 2. The root: `openssl req -x509 -newkey rsa:2048 -nodes -keyout root.key -out root.pem -days 3650 -subj "/CN=Lab Root"`.
 3. The intermediate: `openssl req -newkey rsa:2048 -nodes -keyout inter.key -out inter.csr -subj "/CN=Lab Issuing CA"`, `echo "basicConstraints=critical,CA:TRUE" > i.ext`, `openssl x509 -req -in inter.csr -CA root.pem -CAkey root.key -CAcreateserial -days 1825 -extfile i.ext -out inter.pem`.
 4. The leaf: `openssl req -newkey rsa:2048 -nodes -keyout web.key -out web.csr -subj "/CN=www.firm.test"`, `echo "subjectAltName=DNS:www.firm.test" > w.ext`, `openssl x509 -req -in web.csr -CA inter.pem -CAkey inter.key -CAcreateserial -days 90 -extfile w.ext -out web.pem`.
@@ -193,6 +203,11 @@ All commands from step 2 on run in one container, so you need no OpenSSL on your
 8. Three further faults: `curl --cacert root.pem https://shop.firm.test/`, then the same page without `--cacert`, then a wrong key: `openssl genrsa -out web.key 2048 && nginx -t`.
 9. `exit` removes everything, including the keys of your CA.
 @plain You are all three yourself: the office that vouches, the office that signs, and the shop that shows the paper. Then you leave out one paper. || Take one picture out of a comic strip: each remaining one is genuine, but the story no longer makes sense.
+@proof The output of steps 7 and 8.
+* The server sends the intermediate certificate ~~ ^1 s:CN ?= ?Lab Issuing CA
+* The chain is complete ~~ Verify return code: 0 \(ok\)
+* The wrong name is refused ~~ no alternative certificate subject name matches target host ?name
+* The wrong key is noticed ~~ key values mismatch
 @quiz
 ? In step 7, the file is already correct and curl still fails. Why?
 - The order in the file is wrong :: Leaf first, then intermediate, is right.
@@ -218,14 +233,18 @@ Three web servers, one of them broken. First the load balancer does not notice i
 @steps
 1. Three files, `w1.conf`, `w2.conf`, `w3.conf`. The first: `server { listen 80; location / { return 200 "W1\n"; } }`, the second the same with `W2`.
 2. The third one is broken: `server { listen 80; location / { return 500 "W3 broken\n"; } }`. It still accepts connections.
-3. `docker network create pool`, then for each: `docker run -d --name w1 --network pool -v "${PWD}/w1.conf:/etc/nginx/conf.d/default.conf:ro" nginx:alpine`.
+3. `docker network create pool`, then for each: `docker run -d --name w1 --network pool -v "${PWD}/w1.conf:/etc/nginx/conf.d/default.conf:ro" nginx:1.30.9-alpine`.
 4. A file `haproxy.cfg`, each on its own line: `defaults`, `mode http`, `timeout connect 3s`, `timeout client 30s`, `timeout server 30s`, `frontend web`, `bind :8080`, `default_backend pool`, `backend pool`, `balance roundrobin`, `default-server check inter 1s fall 3 rise 2`, `server w1 w1:80`, `server w2 w2:80`, `server w3 w3:80`.
-5. `docker run -d --name lb --network pool -p 8080:8080 -v "${PWD}/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro" haproxy:2.8-alpine`.
+5. `docker run -d --name lb --network pool -p 8080:8080 -v "${PWD}/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro" haproxy:2.8.35-alpine`.
 6. Call `http://localhost:8080` nine times and count the answers.
 7. Add the line `option httpchk GET /` below `balance`, run `docker restart lb`, wait five seconds and count again. Then read `docker logs lb`.
 8. `docker stop w1 w2`, wait and call the page once more. Who is answering now?
 9. Clean up: `docker rm -f lb w1 w2 w3`, `docker network rm pool`.
 @plain Whoever only asks “are you there?” hears “yes” from the ill as well. || The class register says “present”, although the pupil is asleep at the desk.
+@proof The output of steps 6, 7 and 8, with `docker logs lb`.
+* At first the broken server answers too ~~ ^W3 broken$
+* The load balancer takes it out ~~ Server pool/w3 is DOWN, reason: Layer7 wrong status, code: 500
+* With nobody left, it answers itself ~~ 503 Service Unavailable
 @quiz
 ?input How many of the nine requests fail in step 6?
 + 3

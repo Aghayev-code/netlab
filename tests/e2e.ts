@@ -7,6 +7,7 @@ import { loadCourse } from '../content/load.ts'
 import { buildApp } from '../server/app.ts'
 import { hashPassword, Limiter } from '../server/auth.ts'
 import { openDb } from '../server/db.ts'
+import { writePcap } from '../shared/pcap.ts'
 import { type Question } from '../shared/questions.ts'
 
 const { chromium } = createRequire(import.meta.url)('playwright'), root = join(import.meta.dirname, '..'), course = loadCourse(join(root, 'content')), az = loadCourse(join(root, 'content'), 'az'), db = await openDb(undefined)
@@ -64,7 +65,7 @@ try {
     const [first] = az.stages, lab = az.stages.find((s) => s.steps.some((x) => x.lab === 'first-lan'))!, field = [...az.fields.values()][0], rest = az.modules.find((m) => m.english), id = (await db.q<{ id: string }>("SELECT id FROM users WHERE name = 'Aysel'"))[0].id
     await z.goto(`${base}/learn/${first.id}?step=theory`); await z.locator('.theory').waitFor(); await readTheory(z); await answer(true, z); await z.locator('#outcome.ok').waitFor()
     for (const s of course.stages.slice(0, course.stages.findIndex((x) => x.id === lab.id) + 1)) for (const x of s.steps) await db.q('INSERT INTO step_passes(user_id, step_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [id, x.id])
-    const urls = ['/', '/path', `/path/${az.modules[0].id}`, '/labs', '/tools', '/results', '/account', `/learn/${first.id}?step=theory`, `/learn/${first.id}?step=check`, `/learn/${lab.id}?step=lab`, `/${field.id}`, '/tools/visualizer', '/tools/sandbox', '/tools/subnet', '/tools/capture', '/tools/flow']
+    const urls = ['/', '/path', `/path/${az.modules[0].id}`, '/labs', '/prepare', '/tools', '/results', '/account', `/learn/${first.id}?step=theory`, `/learn/${first.id}?step=check`, `/learn/${lab.id}?step=lab`, `/${field.id}`, '/tools/visualizer', '/tools/sandbox', '/tools/subnet', '/tools/capture', '/tools/flow']
     await Promise.all([1440, 768, 390].map(async (width) => { const w = await open({ viewport: { width, height: 900 }, storageState: await z.context().storageState() }); for (const u of urls) { await w.goto(base + u); await w.locator('h1').first().waitFor(); await w.waitForFunction(() => !document.querySelector('.loading')); await overflow(w, `az ${u} ${width}`); if (width !== 768) await shot(`az${u.replace(/[^a-z]+/g, '-')}-${width}`, w, true) } await w.context().close() }))
     if (rest) { await z.goto(`${base}/path/${rest.id}`); await z.getByText('Bu modul hələ tərcümə olunmayıb').waitFor() }
     await z.goto(`${base}/results`); await z.getByRole('heading', { name: 'Nəticələr' }).waitFor(); await z.goto(`${base}/account`); await z.getByRole('button', { name: 'English' }).first().click(); await z.getByRole('heading', { name: 'Account', exact: true }).waitFor(); await z.context().close(); log('Azerbaijani: switch both ways, three widths, graded answers')
@@ -87,7 +88,7 @@ try {
   // ---- every page, tool and lesson step renders
   await passUntil('')
   const other = course.modules[7].id
-  const routes: [string, string][] = [['dashboard', '/'], ['path', '/path'], ['module', `/path/${m1.id}`], ['outline', `/path/${other}`], ['labs', '/labs'], ['field', '/field/dns/dns-mix'], ['field-docker', '/field/dns/docker-dns-server'], ['tools', '/tools'], ['visualizer', '/tools/visualizer?show=tcp'], ['results', '/results'], ['account', '/account'], ...['sandbox', 'flow', 'terminal', 'subnet', 'split', 'vlsm', 'bits', 'transfer', 'seq', 'capture', 'osi', 'encapsulation', 'header', 'import', 'flowtable', 'qos', 'fabric', 'load', 'counter', 'rules', 'zone', 'link', 'airtime', 'drill', 'ipv6', 'wildcard', 'channels'].map((t): [string, string] => [`tool-${t}`, `/tools/${t}`])]
+  const routes: [string, string][] = [['dashboard', '/'], ['path', '/path'], ['module', `/path/${m1.id}`], ['outline', `/path/${other}`], ['labs', '/labs'], ['prepare', '/prepare'], ['field', '/field/dns/dns-mix'], ['field-docker', '/field/dns/docker-dns-server'], ['tools', '/tools'], ['visualizer', '/tools/visualizer?show=tcp'], ['results', '/results'], ['account', '/account'], ...['sandbox', 'flow', 'terminal', 'subnet', 'split', 'vlsm', 'bits', 'transfer', 'seq', 'capture', 'osi', 'encapsulation', 'header', 'import', 'flowtable', 'qos', 'fabric', 'load', 'counter', 'rules', 'zone', 'link', 'airtime', 'drill', 'ipv6', 'wildcard', 'channels'].map((t): [string, string] => [`tool-${t}`, `/tools/${t}`])]
   const small = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, storageState: await page.context().storageState() }), tablet = await open({ viewport: { width: 1024, height: 768 }, storageState: await page.context().storageState() })
   await Promise.all(([['', page], ['-mobile', small], ['-tablet', tablet]] as const).map(async ([suffix, p]) => { for (const [n, u] of routes) { await p.goto(base + u); await p.locator('h1').first().waitFor(); await p.waitForFunction(() => !document.querySelector('.loading')); assert.equal(await p.locator('.failure').count(), 0, u); await overflow(p, u); if (suffix !== '-tablet' || ['dashboard', 'tool-sandbox'].includes(n)) await shot(n + suffix, p) } }))
   log(`${routes.length} pages at three widths`)
@@ -115,7 +116,15 @@ try {
   for (const f of field) { await small.goto(`${base}/${f.id}`); await small.locator('.question').first().waitFor(); await overflow(small, f.id) }
   await page.goto(`${base}/${field[0].id}`); const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: /Download netlab-/ }).click()]); assert.equal(dl.suggestedFilename(), `netlab-${field[0].capture}.pcap`)
   await page.goto(`${base}/tools/import`); await page.getByLabel(/Capture file/).setInputFiles(await dl.path()); await page.getByText(/\d+ of \d+ packets/).waitFor()
-  await page.goto(`${base}/${field[0].id}`); await page.locator('.question').first().waitFor(); await answer(); await page.locator('#outcome.ok').waitFor(); await shot('field-done', page, true); log(`${field.length} real-tool labs, capture download, plain words and back buttons`)
+  await page.goto(`${base}/${field[0].id}`); await page.locator('.question').first().waitFor(); await answer(); await page.locator('#outcome.ok').waitFor(); await shot('field-done', page, true)
+  await page.goto(`${base}/field/troubleshooting/mtu-real`); await page.locator('.evidence textarea').fill('Request timed out.'); await page.getByRole('button', { name: 'Check my output' }).click(); await page.locator('.evidence .result.bad').waitFor(); assert.equal(await page.locator('.evidence .rules .ok').count(), 0)
+  await page.locator('.evidence textarea').fill('ping -f -l 1464 example.com\nReply from 192.0.2.10: bytes=1464 time=12ms TTL=56\nping -f -l 1472 example.com\nPacket needs to be fragmented but DF set.'); await page.getByRole('button', { name: 'Check my output' }).click(); await page.locator('.evidence .result.ok').waitFor(); await shot('evidence', page, true)
+  const sent: string[] = [], spy = (r: { url(): string; postData(): string | null }) => { if (r.url().includes('/api/step/proof')) sent.push(r.postData() ?? '') }; page.on('request', spy)
+  const echo = (type: number) => { const b = Buffer.alloc(74); b.writeUInt16BE(0x0800, 12); b[14] = 0x45; b.writeUInt16BE(60, 16); b[22] = 64; b[23] = 1; b.set([192, 168, 1, 23, 192, 168, 1, 1], 26); b[34] = type; return new Uint8Array(b) }
+  await page.goto(`${base}/field/networking-fundamentals/record-your-own-ping`); const pick = page.locator('.evidence input[type=file]')
+  for (const [n, res] of [[1, 'bad'], [4, 'ok']] as const) { await pick.setInputFiles({ name: 'mine.pcap', mimeType: 'application/octet-stream', buffer: Buffer.from(writePcap(Array.from({ length: 2 * n }, (_, i) => ({ time: i, data: echo(i % 2 ? 0 : 8) })))) }); await page.locator(`.evidence .result.${res}`).waitFor() }
+  assert.equal(sent.length, 2); assert(sent.every((x) => /^\{"counts":\[[\d,]+\]\}$/.test(x)), 'only numbers leave the browser')
+  page.off('request', spy); log(`${field.length} real-tool labs, capture download, plain words, back buttons and evidence`)
   // ---- tools do what they say
   // the visualiser: every process to its last step, by hand and by itself, at two widths
   await Promise.all(([['', page], ['-mobile', small]] as const).map(async ([sfx, p]) => { for (const sc of Object.values(SCENES)) {

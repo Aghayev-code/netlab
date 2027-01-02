@@ -33,6 +33,10 @@ Your computer has more network cards than you think. Make a list, as a technicia
 4. Windows: `Get-NetAdapter` in PowerShell shows the link speed. Linux: `ethtool <name>`. macOS: hold Option and open *About This Mac › System Report › Network*.
 5. Pull the network cable or switch Wi-Fi off, repeat the command and compare. Switch it on again.
 @plain Every way out of your computer has its own card, and some of the cards exist only as software. || A house has a front door, a back door and a garage door. Before you ask why the post does not arrive, you check which door the postman uses.
+@proof The output of step 4 (Windows) or step 1, once before and once after step 5. You may change the MAC addresses.
+* At least two adapters ~~ \b([0-9a-f]{1,2}[:-]){5}[0-9a-f]{1,2}\b[\s\S]*\b([0-9a-f]{1,2}[:-]){5}[0-9a-f]{1,2}\b
+* One of them is connected ~~ (\bUp\b|state UP|status: active)
+* After step 5 one is separated ~~ (Disconnected|state DOWN|NO-CARRIER|status: inactive)
 @quiz
 ? What does “Media disconnected” next to an adapter mean?
 + There is no link: no cable, or no Wi-Fi connection
@@ -63,6 +67,17 @@ You read the memory of a switch while it fills.
 5. Go to simulation mode and ping again. Watch which PCs receive the first ARP request, and which receive the ping.
 6. Move PC1’s cable to another port, ping, and read the table once more.
 @plain A switch writes down behind which port it has seen each address. || A new postman on his first day asks at every door. After a week he knows who lives where.
+@proof The three tables from steps 3, 5 and 6.
+* Learnt entries ~~ ^1 [0-9a-f]{4}\.[0-9a-f]{4}\.[0-9a-f]{4} DYNAMIC Fa0/\d+
+* The same MAC address at another port after the move ~~ ^1 ([0-9a-f]{4}\.[0-9a-f]{4}\.[0-9a-f]{4}) DYNAMIC (Fa0/\d+)$[\s\S]{0,3000}?^1 \1 DYNAMIC (?!\2$)Fa0/\d+
+@compare
+The switch needs no configuration. After the first ping the table looks like this; your MAC addresses are different:
+```
+Vlan    Mac Address       Type        Ports
+----    -----------       --------    -----
+   1    0001.42aa.0101    DYNAMIC     Fa0/1
+   1    0001.42aa.0202    DYNAMIC     Fa0/2
+```
 @quiz
 ? What does the switch learn from?
 + From the source MAC address of arriving frames
@@ -131,6 +146,10 @@ interface g0/5
 6. Store it as Tuesday’s state, then look at the history with `git log -p`.
 7. Get Monday’s file back into a second file: `git show HEAD~1:sw1.cfg > monday.cfg`.
 @plain Every night a photo of the settings. In the morning the computer tells you what is different. || Like the photos of a child on the door frame: nobody notices the growing, but in comparison it is obvious.
+@proof The output of `git log -p` from step 6. Delete the lines with your name.
+* Two stored states ~~ ^commit [0-9a-f]{40}\b[\s\S]*^commit [0-9a-f]{40}\b
+* VLAN 20 was removed ~~ ^- ?switchport access vlan 20$
+* VLAN 30 was added ~~ ^\+ ?switchport access vlan 30$
 @quiz
 ?input How many lines does `git diff` mark with a single `+` at the beginning (without the line `+++`)?
 + 1
@@ -174,6 +193,23 @@ copy running-config startup-config
 6. Check with `show running-config` and `show vlan brief`: are the ports in VLAN 10, and does the VLAN still have its name?
 7. Add what is missing, connect the PCs, test with ping and **save**.
 @plain The backup gives the new device the memory of the old one. But check what it has forgotten. || A new telephone with the old backup: the contacts are there, but one app wants the password again.
+@proof From the CLI of the new switch: the message of step 5, then `show vlan brief` and `show running-config` after step 7.
+* The backup has arrived ~~ \[OK - \d+ bytes\]
+* VLAN 10 has its name and its ports ~~ ^10 Office active .*Fa0/1, ?Fa0/2
+* The switch has its address ~~ ^ip address 192\.168\.1\.2 255\.255\.255\.0$
+@compare
+The VLAN database is not part of the running configuration. That is why the name is missing on the new switch until you enter it again.
+```
+hostname SW-OG2
+vlan 10
+ name Office
+interface range fa0/1-2
+ switchport mode access
+ switchport access vlan 10
+interface vlan 1
+ ip address 192.168.1.2 255.255.255.0
+ no shutdown
+```
 @quiz
 ? Why does the new switch need an address before it can load the backup?
 - Without one, its ports do not forward any frames :: Switching works without an address.

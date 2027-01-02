@@ -1,0 +1,972 @@
+Evidence for tests/proof.test.ts: what the programs print in the real-tool labs.
+Part 1 was recorded while running the labs (only lines that matter are kept). Part 2 was written after documentation and sample outputs.
+
+#### recorded
+== docker-network-namespaces
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+2: eth0@if17: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP group default 
+    link/ether 32:e8:c1:06:a0:cb brd ff:ff:ff:ff:ff:ff link-netnsid 0
+    inet 172.19.0.2/16 brd 172.19.255.255 scope global eth0
+       valid_lft forever preferred_lft forever
+default via 172.19.0.1 dev eth0 
+172.19.0.0/16 dev eth0 proto kernel scope link src 172.19.0.2 
+PING red2 (172.19.0.3) 56(84) bytes of data.
+64 bytes from red2.red (172.19.0.3): icmp_seq=1 ttl=64 time=0.092 ms
+64 bytes from red2.red (172.19.0.3): icmp_seq=2 ttl=64 time=0.094 ms
+--- red2 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 1005ms
+rtt min/avg/max/mdev = 0.092/0.093/0.094/0.001 ms
+ping: blue1: Name does not resolve
+[
+    {
+        "Name": "red",
+        "Id": "7b2bf18d8d91fa43e67ff6d2723c4de6168641471eb441bfa00b29cdf40bac13",
+        "Scope": "local",
+        "Driver": "bridge",
+        "EnableIPv4": true,
+        "EnableIPv6": false,
+        "IPAM": {
+            "Driver": "default",
+            "Options": {},
+            "Config": [
+                {
+                    "Subnet": "172.19.0.0/16",
+                    "Gateway": "172.19.0.1"
+                }
+            ]
+        },
+        "Internal": false,
+        "Attachable": false,
+        "Ingress": false,
+        "ConfigFrom": {
+            "Network": ""
+        },
+        "ConfigOnly": false,
+        "Options": {},
+        "Labels": {},
+        "Containers": {
+            "4ac2b6112298982af31ffd03fc18ca8315b0af0d227a220fccc7c3ee43b4a8ee": {
+                "Name": "red1",
+                "EndpointID": "0a4fa783e7e02a0cd991f9cf8e8abad5596ae7e67a0737fe0a734907b9264988",
+                "MacAddress": "32:e8:c1:06:a0:cb",
+                "IPv4Address": "172.19.0.2/16",
+                "IPv6Address": ""
+            },
+            "8ca1cb9db7cd34e5423e2e074518b3e98eb7a822631e653e37b63658a1876a18": {
+                "Name": "red2",
+                "EndpointID": "edd1b8d55e0991e63f6788e88553c0e9e3c4e19a53d3e85ab15bc212d7b550a4",
+                "MacAddress": "a6:73:fe:9f:c9:cc",
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+08:04:51.378502 IP 172.19.0.2 > 172.19.0.3: ICMP echo request, id 33386, seq 1, length 64
+6 packets captured
+6 packets received by filter
+0 packets dropped by kernel
+08:04:51.378603 IP 172.19.0.3 > 172.19.0.2: ICMP echo reply, id 33386, seq 1, length 64
+08:04:52.396255 IP 172.19.0.2 > 172.19.0.3: ICMP echo request, id 33386, seq 2, length 64
+08:04:52.396303 IP 172.19.0.3 > 172.19.0.2: ICMP echo reply, id 33386, seq 2, length 64
+08:04:53.420445 IP 172.19.0.2 > 172.19.0.3: ICMP echo request, id 33386, seq 3, length 64
+08:04:53.420505 IP 172.19.0.3 > 172.19.0.2: ICMP echo reply, id 33386, seq 3, length 64
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+2: eth0@if17: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP group default 
+    link/ether 32:e8:c1:06:a0:cb brd ff:ff:ff:ff:ff:ff link-netnsid 0
+    inet 172.19.0.2/16 brd 172.19.255.255 scope global eth0
+       valid_lft forever preferred_lft forever
+3: eth1@if32: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP group default 
+    link/ether d2:c8:d3:46:f1:33 brd ff:ff:ff:ff:ff:ff link-netnsid 0
+    inet 172.21.0.3/16 brd 172.21.255.255 scope global eth1
+       valid_lft forever preferred_lft forever
+default via 172.21.0.1 dev eth1 
+172.19.0.0/16 dev eth0 proto kernel scope link src 172.19.0.2 
+172.21.0.0/16 dev eth1 proto kernel scope link src 172.21.0.3 
+PING blue1 (172.21.0.2) 56(84) bytes of data.
+64 bytes from blue1.blue (172.21.0.2): icmp_seq=1 ttl=64 time=0.678 ms
+64 bytes from blue1.blue (172.21.0.2): icmp_seq=2 ttl=64 time=0.058 ms
+--- blue1 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 1020ms
+rtt min/avg/max/mdev = 0.058/0.368/0.678/0.310 ms
+red1
+red2
+blue1
+red
+blue
+== kea-lab
+2027-01-02 08:08:53.796 WARN  [kea-dhcp4.dhcpsrv/653.139927128193472] DHCPSRV_MT_DISABLED_QUEUE_CONTROL disabling dhcp queue control when multi-threading is enabled.
+2027-01-02 08:08:53.796 WARN  [kea-dhcp4.dhcp4/653.139927128193472] DHCP4_RESERVATIONS_LOOKUP_FIRST_ENABLED Multi-threading is enabled and host reservations lookup is always performed first.
+2027-01-02 08:08:53.818 INFO  [kea-dhcp4.dhcp4/660.140121191086528] DHCP4_STARTING Kea DHCPv4 server version 2.4.1 (stable) starting
+2027-01-02 08:08:53.819 WARN  [kea-dhcp4.dhcpsrv/660.140121191086528] DHCPSRV_MT_DISABLED_QUEUE_CONTROL disabling dhcp queue control when multi-threading is enabled.
+2027-01-02 08:08:53.819 WARN  [kea-dhcp4.dhcp4/660.140121191086528] DHCP4_RESERVATIONS_LOOKUP_FIRST_ENABLED Multi-threading is enabled and host reservations lookup is always performed first.
+2027-01-02 08:08:53.819 INFO  [kea-dhcp4.dhcp4/660.140121191086528] DHCP4_CONFIG_COMPLETE DHCPv4 server has completed configuration: added IPv4 subnets: 1; DDNS: disabled
+2027-01-02 08:08:53.836 WARN  [kea-dhcp4.dhcp4/660.140121191086528] DHCP4_MULTI_THREADING_INFO enabled: yes, number of threads: 4, queue size: 64
+2027-01-02 08:08:53.836 INFO  [kea-dhcp4.dhcp4/660.140121191086528] DHCP4_STARTED Kea DHCPv4 server version 2.4.1 started
+udhcpc: started, v1.36.1
+udhcpc: broadcasting discover
+2027-01-02 08:08:56.854 INFO  [kea-dhcp4.leases/660.140121157502656] DHCP4_LEASE_ADVERT [hwtype=1 a2:e0:9d:23:45:49], cid=[01:a2:e0:9d:23:45:49], tid=0x2a3e7f45: lease 10.70.20.100 will be advertised
+udhcpc: broadcasting select for 10.70.20.100, server 10.70.20.5
+2027-01-02 08:08:56.876 INFO  [kea-dhcp4.leases/660.140121140717248] DHCP4_LEASE_ALLOC [hwtype=1 a2:e0:9d:23:45:49], cid=[01:a2:e0:9d:23:45:49], tid=0x2a3e7f45: lease 10.70.20.100 has been allocated for 120 seconds
+udhcpc: lease of 10.70.20.100 obtained from 10.70.20.5, lease time 120
+address,hwaddr,client_id,valid_lifetime,expire,subnet_id,fqdn_fwd,fqdn_rev,hostname,state,user_context,pool_id
+10.70.20.100,5e:58:76:d5:40:d7,01:5e:58:76:d5:40:d7,120,1798869581,20,0,0,,0,,0
+10.70.20.100,5e:58:76:d5:40:d7,01:5e:58:76:d5:40:d7,120,1798869581,20,0,0,,2,,0
+10.70.20.100,02:00:5e:00:20:09,01:02:00:5e:00:20:09,120,1798869713,20,0,0,,0,,0
+10.70.20.100,a2:e0:9d:23:45:49,01:a2:e0:9d:23:45:49,120,1798877456,20,0,0,,0,,0
+udhcpc: started, v1.36.1
+udhcpc: broadcasting discover
+2027-01-02 08:08:56.944 WARN  [kea-dhcp4.alloc-engine/660.140121149109952] ALLOC_ENGINE_V4_ALLOC_FAIL_SUBNET [hwtype=1 02:00:5e:00:20:09], cid=[01:02:00:5e:00:20:09], tid=0x30655d20: failed to allocate an IPv4 lease in the subnet 
+2027-01-02 08:08:56.944 WARN  [kea-dhcp4.alloc-engine/660.140121149109952] ALLOC_ENGINE_V4_ALLOC_FAIL [hwtype=1 02:00:5e:00:20:09], cid=[01:02:00:5e:00:20:09], tid=0x30655d20: failed to allocate an IPv4 address after 1 attempt(s)
+2027-01-02 08:08:56.944 WARN  [kea-dhcp4.alloc-engine/660.140121149109952] ALLOC_ENGINE_V4_ALLOC_FAIL_CLASSES [hwtype=1 02:00:5e:00:20:09], cid=[01:02:00:5e:00:20:09], tid=0x30655d20: Failed to allocate an IPv4 address for client 
+udhcpc: broadcasting discover
+2027-01-02 08:08:59.977 WARN  [kea-dhcp4.alloc-engine/660.140121132324544] ALLOC_ENGINE_V4_ALLOC_FAIL_SUBNET [hwtype=1 02:00:5e:00:20:09], cid=[01:02:00:5e:00:20:09], tid=0x30655d20: failed to allocate an IPv4 lease in the subnet 
+2027-01-02 08:08:59.977 WARN  [kea-dhcp4.alloc-engine/660.140121132324544] ALLOC_ENGINE_V4_ALLOC_FAIL [hwtype=1 02:00:5e:00:20:09], cid=[01:02:00:5e:00:20:09], tid=0x30655d20: failed to allocate an IPv4 address after 1 attempt(s)
+2027-01-02 08:08:59.977 WARN  [kea-dhcp4.alloc-engine/660.140121132324544] ALLOC_ENGINE_V4_ALLOC_FAIL_CLASSES [hwtype=1 02:00:5e:00:20:09], cid=[01:02:00:5e:00:20:09], tid=0x30655d20: Failed to allocate an IPv4 address for client 
+udhcpc: broadcasting discover
+2027-01-02 08:09:03.016 WARN  [kea-dhcp4.alloc-engine/660.140121157502656] ALLOC_ENGINE_V4_ALLOC_FAIL_SUBNET [hwtype=1 02:00:5e:00:20:09], cid=[01:02:00:5e:00:20:09], tid=0x30655d20: failed to allocate an IPv4 lease in the subnet 
+2027-01-02 08:09:03.016 WARN  [kea-dhcp4.alloc-engine/660.140121157502656] ALLOC_ENGINE_V4_ALLOC_FAIL [hwtype=1 02:00:5e:00:20:09], cid=[01:02:00:5e:00:20:09], tid=0x30655d20: failed to allocate an IPv4 address after 1 attempt(s)
+2027-01-02 08:09:03.017 WARN  [kea-dhcp4.alloc-engine/660.140121157502656] ALLOC_ENGINE_V4_ALLOC_FAIL_CLASSES [hwtype=1 02:00:5e:00:20:09], cid=[01:02:00:5e:00:20:09], tid=0x30655d20: Failed to allocate an IPv4 address for client 
+udhcpc: no lease, failing
+2027-01-02 08:09:23.808 INFO  [kea-dhcp4.dhcp4/660.140121191086528] DHCP4_SHUTDOWN server shutdown
+== docker-dns-server
+Server:		127.0.0.1
+Address:	127.0.0.1#1053
+Name:	printer.home.test
+Address: 192.168.1.60
+Server:		127.0.0.1
+Address:	127.0.0.1#1053
+scan.home.test	canonical name = printer.home.test.
+Name:	printer.home.test
+Address: 192.168.1.60
+Server:		127.0.0.1
+Address:	127.0.0.1#1053
+** server can't find nas.home.test: NXDOMAIN
+Server:		127.0.0.1
+Address:	127.0.0.1#1053
+Name:	printer.home.test
+Address: 192.168.1.61
+maxprocs: Leaving GOMAXPROCS=4: CPU quota undefined
+home.test.:53
+CoreDNS-1.15.0
+linux/amd64, go1.27.3, a6fde3f
+[INFO] 172.17.0.1:45561 - 4947 "A IN printer.home.test. udp 35 false 512" NOERROR qr,aa,rd 103 0.001967475s
+[INFO] 172.17.0.1:42490 - 63842 "AAAA IN printer.home.test. udp 35 false 512" NOERROR qr,aa,rd 107 0.000116764s
+[INFO] 172.17.0.1:60919 - 20407 "A IN scan.home.test. udp 32 false 512" NOERROR qr,aa,rd 145 0.000156957s
+[INFO] 172.17.0.1:55148 - 39843 "AAAA IN printer.home.test. udp 35 false 512" NOERROR qr,aa,rd 107 0.000103885s
+[INFO] 172.17.0.1:55693 - 21840 "A IN nas.home.test. udp 31 false 512" NXDOMAIN qr,aa,rd 103 0.000222214s
+[INFO] plugin/file: Successfully reloaded zone "home.test." in "/cfg/zone" with 2 SOA serial
+[INFO] 172.17.0.1:38876 - 23275 "A IN printer.home.test. udp 35 false 512" NOERROR qr,aa,rd 103 0.000133344s
+[INFO] 172.17.0.1:39974 - 9552 "AAAA IN printer.home.test. udp 35 false 512" NOERROR qr,aa,rd 107 0.000123734s
+cdns
+== docker-bind-dnssec
+Kbakery.test.+013+19364
+Kbakery.test.+013+62000
+Fetching bakery.test/ECDSAP256SHA256/19364 (ZSK) from key repository.
+Fetching bakery.test/ECDSAP256SHA256/62000 (KSK) from key repository.
+Verifying the zone using the following algorithms:
+- ECDSAP256SHA256
+Zone fully signed:
+Algorithm: ECDSAP256SHA256: KSKs: 1 active, 0 stand-by, 0 revoked
+                            ZSKs: 1 active, 0 stand-by, 0 revoked
+db.bakery.test.signed
+; fully validated
+www.bakery.test.	300	IN	CNAME	bakery.test.
+www.bakery.test.	300	IN	RRSIG	CNAME 13 3 300 20270201071423 20270102071423 19364 bakery.test. QEAcVQeENsybaYtaiPtscgUdFUhDeBLjC832XupWd5ueXt5rUW9nY7d5 9ZnzDYiI+MjCgkgDxxtKEdvk1aRmMw==
+bakery.test.		300	IN	A	203.0.113.10
+bakery.test.		300	IN	RRSIG	A 13 2 300 20270201071423 20270102071423 19364 bakery.test. tmWkO0jGKWIkC6+pSAHJvsErFIGuW73ZHB/Xi1zBKl/Epy9HJNqp3uWw itFloh86zeyLJ5TbNxwG3oSpyuGP1Q==
+;; validating mail.bakery.test/A: no valid signature found
+;; RRSIG failed to verify resolving 'mail.bakery.test/A/IN': 127.0.0.1#5399
+;; resolution failed: RRSIG failed to verify
+Fetching bakery.test/ECDSAP256SHA256/19364 (ZSK) from key repository.
+Fetching bakery.test/ECDSAP256SHA256/62000 (KSK) from key repository.
+db.bakery.test.signed
+;; validating bakery.test/DNSKEY: verify failed due to bad signature (keyid=62000): RRSIG has expired
+;; validating bakery.test/DNSKEY: no valid signature found (DS)
+;; no valid RRSIG resolving 'bakery.test/DNSKEY/IN': 127.0.0.1#5399
+;; broken trust chain resolving 'mail.bakery.test/A/IN': 127.0.0.1#5399
+;; resolution failed: broken trust chain
+== host-counters
+UDP datagrams discarded: 994
+listen queue overflows:  16
+Now look with ss in a second window. Enter ends the program. State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+LISTEN 4      3          127.0.0.1:9000      0.0.0.0:*          
+Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess
+0      1          127.0.0.1:50382    127.0.0.1:9000       
+0      1          127.0.0.1:50392    127.0.0.1:9000       
+0      1          127.0.0.1:50394    127.0.0.1:9000       
+0      1          127.0.0.1:50410    127.0.0.1:9000       
+0      1          127.0.0.1:50418    127.0.0.1:9000       
+0      1          127.0.0.1:50426    127.0.0.1:9000       
+0      1          127.0.0.1:50436    127.0.0.1:9000       
+0      1          127.0.0.1:50438    127.0.0.1:9000       
+State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+UNCONN 7680   0          127.0.0.1:9999      0.0.0.0:*   
+	 skmem:(r7680,rb8192,t0,tb212992,f512,w0,o0,bl0,d994)
+UDP datagrams discarded: 994
+listen queue overflows:  0
+Now look with ss in a second window. Enter ends the program. 
+== docker-monitoring
+web
+2027-01-02T08:10:29Z [MONITOR] INFO: Added Monitor: 2 User ID: 1
+2027-01-02T08:10:29Z [MONITOR] WARN: Monitor #2 'web ping': Failing: ping: web: Name or service not known
+2027-01-02T08:10:33Z [MANAGE] INFO: Resume Monitor: 3 User ID: 1
+2027-01-02T08:10:33Z [MONITOR] INFO: Added Monitor: 3 User ID: 1
+2027-01-02T08:10:33Z [MONITOR] WARN: Monitor #3 'web 81': Failing: Connection failed | Interval: 20 seconds | Type: port | Down Count: 0 | Resend Interval: 0
+2027-01-02T08:10:45Z [MONITOR] WARN: Monitor #1 'web page': Failing: getaddrinfo ENOTFOUND web | Interval: 20 seconds | Type: http | Down Count: 0 | Resend Interval: 0
+2027-01-02T08:10:49Z [MONITOR] WARN: Monitor #2 'web ping': Failing: ping: web: Name or service not known
+2027-01-02T08:10:53Z [MONITOR] WARN: Monitor #3 'web 81': Failing: Connection failed | Interval: 20 seconds | Type: port | Down Count: 0 | Resend Interval: 0
+2027-01-02T08:11:13Z [MONITOR] WARN: Monitor #3 'web 81': Failing: Connection failed | Interval: 20 seconds | Type: port | Down Count: 0 | Resend Interval: 0
+2027-01-02T08:11:36Z [MONITOR] WARN: Monitor #3 'web 81': Failing: Connection failed | Interval: 20 seconds | Type: port | Down Count: 0 | Resend Interval: 0
+2027-01-02T08:11:36Z [MONITOR] WARN: Monitor #1 'web page': Failing: connect EHOSTUNREACH 172.18.0.3:80 | Interval: 20 seconds | Type: http | Down Count: 0 | Resend Interval: 0
+2027-01-02T08:11:36Z [MONITOR] WARN: Monitor #2 'web ping': Failing: PING web (172.18.0.3) 56(84) bytes of data.
+== linux-nat
+net.ipv4.ip_forward = 1
+Serving HTTP on 0.0.0.0 port 80 (http://0.0.0.0:80/) ...
+Serving HTTP on 0.0.0.0 port 8080 (http://0.0.0.0:8080/) ...
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+curl: (28) Connection timed out after 3003 milliseconds
+08:08:17.851313 IP 192.168.50.11.33606 > 203.0.113.9.8080: Flags [S], seq 317125162, win 64240, options [mss 1460,sackOK,TS val 2330791549 ecr 0,nop,wscale 10], length 0
+08:08:18.860393 IP 192.168.50.11.33606 > 203.0.113.9.8080: Flags [S], seq 317125162, win 64240, options [mss 1460,sackOK,TS val 2330792559 ecr 0,nop,wscale 10], length 0
+08:08:19.884374 IP 192.168.50.11.33606 > 203.0.113.9.8080: Flags [S], seq 317125162, win 64240, options [mss 1460,sackOK,TS val 2330793583 ecr 0,nop,wscale 10], length 0
+3 packets captured
+3 packets received by filter
+0 packets dropped by kernel
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+100   187  100   187    0     0  98008      0 --:--:-- --:--:-- --:--:--  182k
+<!DOCTYPE HTML>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Directory listing for /</title>
+</head>
+<body>
+<h1>Directory listing for /</h1>
+<hr>
+<ul>
+</ul>
+<hr>
+</body>
+</html>
+conntrack v1.4.8 (conntrack-tools): 1 flow entries have been shown.
+tcp      6 119 TIME_WAIT src=192.168.50.11 dst=203.0.113.9 sport=33616 dport=8080 src=203.0.113.9 dst=203.0.113.2 sport=8080 dport=33616 [ASSURED] mark=0 use=1
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+100   187  100   187    0     0  77304      0 --:--:-- --:--:-- --:--:-- 93500
+<!DOCTYPE HTML>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Directory listing for /</title>
+</head>
+<body>
+<h1>Directory listing for /</h1>
+<hr>
+<ul>
+</ul>
+<hr>
+</body>
+</html>
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+curl: (7) Failed to connect to 203.0.113.2 port 8444 after 0 ms: Couldn't connect to server
+table ip nat {
+	chain prerouting {
+		type nat hook prerouting priority dstnat; policy accept;
+		iifname "wan" tcp dport 8443 counter packets 1 bytes 60 dnat to 192.168.50.11:80
+	}
+	chain postrouting {
+		type nat hook postrouting priority srcnat; policy accept;
+		oifname "wan" counter packets 1 bytes 60 masquerade
+	}
+}
+== compare-configurations
+commit 0115808477f0c9d8088f6bc65fbd1d73258d181f
+Author: x <x@x>
+Date:   Sat Jan 2 08:14:23 2027 +0000
+    Tuesday
+diff --git a/sw1.cfg b/sw1.cfg
+index 1dec71d..ae2dc6d 100644
+--- a/sw1.cfg
+@@ -2,4 +2,4 @@ hostname SW1
+ interface g0/4
+  switchport access vlan 10
+ interface g0/5
+- switchport access vlan 20
++ switchport access vlan 30
+commit f35622a8344da7ee9cbd6e532e2898db9ab9c270
+Author: x <x@x>
+Date:   Sat Jan 2 08:14:23 2027 +0000
+    Monday
+diff --git a/sw1.cfg b/sw1.cfg
+new file mode 100644
+index 0000000..1dec71d
+--- /dev/null
+@@ -0,0 +1,5 @@
++hostname SW1
++interface g0/4
++ switchport access vlan 10
++interface g0/5
++ switchport access vlan 20
+== nmap-own-host
+Starting Nmap 7.94SVN ( https://nmap.org ) at 2027-01-02 08:21 UTC
+Nmap scan report for localhost (127.0.0.1)
+Host is up (0.000070s latency).
+PORT     STATE SERVICE
+8000/tcp open  http-alt
+Nmap done: 1 IP address (1 host up) scanned in 0.10 seconds
+Starting Nmap 7.94SVN ( https://nmap.org ) at 2027-01-02 08:21 UTC
+Nmap scan report for localhost (127.0.0.1)
+Host is up (0.000099s latency).
+PORT     STATE SERVICE VERSION
+8000/tcp open  http    SimpleHTTPServer 0.6 (Python 3.13.18)
+Service detection performed. Please report any incorrect results at https://nmap.org/submit/ .
+Nmap done: 1 IP address (1 host up) scanned in 6.29 seconds
+Starting Nmap 7.94SVN ( https://nmap.org ) at 2027-01-02 08:21 UTC
+Nmap scan report for localhost (127.0.0.1)
+Host is up (0.000071s latency).
+PORT     STATE  SERVICE
+8000/tcp closed http-alt
+Nmap done: 1 IP address (1 host up) scanned in 0.08 seconds
+== docker-web-server
+HTTP/1.1 200 OK
+Server: nginx/1.30.9
+Date: Sat, 02 Jan 2027 08:04:50 GMT
+Content-Type: text/html
+Content-Length: 8
+Connection: keep-alive
+Last-Modified: Sat, 02 Jan 2027 08:04:43 GMT
+ETag: "6b38af9b-8"
+Accept-Ranges: bytes
+My page
+HTTP/1.1 404 Not Found
+Server: nginx/1.30.9
+Date: Sat, 02 Jan 2027 08:04:50 GMT
+Content-Type: text/html
+Content-Length: 153
+Connection: keep-alive
+<html>
+<head><title>404 Not Found</title></head>
+<body>
+<center><h1>404 Not Found</h1></center>
+<hr><center>nginx/1.30.9</center>
+</body>
+</html>
+web
+HTTP/1.1 504 Gateway Time-out
+Server: nginx/1.30.9
+Date: Sat, 02 Jan 2027 08:04:53 GMT
+Content-Type: text/html
+Content-Length: 167
+Connection: keep-alive
+<html>
+<head><title>504 Gateway Time-out</title></head>
+<body>
+<center><h1>504 Gateway Time-out</h1></center>
+<hr><center>nginx/1.30.9</center>
+</body>
+</html>
+real	0m3.012s
+user	0m0.000s
+sys	0m0.009s
+10-listen-on-ipv6-by-default.sh: info: ipv6 not available
+172.18.0.1 - - [02/Jan/2027:08:04:50 +0000] "GET / HTTP/1.1" 200 8 "-" "curl/8.5.0" "-"
+172.18.0.1 - - [02/Jan/2027:08:04:50 +0000] "GET /nothing HTTP/1.1" 404 153 "-" "curl/8.5.0" "-"
+2027/01/02 08:04:53 [error] 23#23: *5 upstream timed out (110: Operation timed out) while connecting to upstream, client: 172.18.0.1, server: , request: "GET / HTTP/1.1", upstream: "http://172.18.0.2:80/", host: "localhost:8080"
+172.18.0.1 - - [02/Jan/2027:08:04:53 +0000] "GET / HTTP/1.1" 504 167 "-" "curl/8.5.0" "-"
+web
+proxy
+webnet
+== docker-ssh-jump
+sha256:3b139fb5803a5961076725bb9b613697290c198176b3a0aa1b4510389577c0ee
+docker: Error response from daemon: Conflict. The container name "/web" is already in use by container "08c2c96c6b01e82d1020f066d8a1e0d991878e0356d7921055b7d90e3c5ed34e". You have to remove (or rename) that container to be able to
+Run 'docker run --help' for more information
+Warning: Permanently added '[127.0.0.1]:2222' (ED25519) to the list of known hosts.
+Warning: Permanently added 'srv' (ED25519) to the list of known hosts.
+6ca0330fe60f
+-- again
+6ca0330fe60f
+816651e6fe71 jump
+6ca0330fe60f srv
+08c2c96c6b01 web
+d04f830db8c1 caweb
+6c3f4ba8b45c kuma
+Server listening on 0.0.0.0 port 22.
+Accepted publickey for root from 172.17.0.1 port 60666 ssh2: ED25519 SHA256:RgBwXWsy3SyaRNGEJ7QNxfdWT15ClAMxQjty6AQc5V0
+Received disconnect from 172.17.0.1 port 60666:11: disconnected by user
+Disconnected from user root 172.17.0.1 port 60666
+Accepted publickey for root from 172.17.0.1 port 60668 ssh2: ED25519 SHA256:RgBwXWsy3SyaRNGEJ7QNxfdWT15ClAMxQjty6AQc5V0
+Received disconnect from 172.17.0.1 port 60668:11: disconnected by user
+Disconnected from user root 172.17.0.1 port 60668
+Accepted publickey for root from 172.17.0.1 port 60674 ssh2: ED25519 SHA256:RgBwXWsy3SyaRNGEJ7QNxfdWT15ClAMxQjty6AQc5V0
+Received disconnect from 172.17.0.1 port 60674:11: disconnected by user
+Disconnected from user root 172.17.0.1 port 60674
+Server listening on 0.0.0.0 port 22.
+Accepted publickey for root from 172.19.0.3 port 50622 ssh2: ED25519 SHA256:RgBwXWsy3SyaRNGEJ7QNxfdWT15ClAMxQjty6AQc5V0
+Received disconnect from 172.19.0.3 port 50622:11: disconnected by user
+Disconnected from user root 172.19.0.3 port 50622
+Accepted publickey for root from 172.19.0.3 port 50634 ssh2: ED25519 SHA256:RgBwXWsy3SyaRNGEJ7QNxfdWT15ClAMxQjty6AQc5V0
+Connection closed by 172.19.0.3 port 50634
+channel 1: open failed: connect failed: Name does not resolve
+jump
+sha256:bd67f8f88ff9924b19157d1239fca7c4eb3b022cc0cf0940e48310099ae5b2e4
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+IT IS POSSIBLE THAT SOMEONE IS DOING SOMETHING NASTY!
+Someone could be eavesdropping on you right now (man-in-the-middle attack)!
+It is also possible that a host key has just been changed.
+The fingerprint for the ED25519 key sent by the remote host is
+SHA256:YUfSBTEovVoDaFeAztW6FJhnkMAYYrFueJkIFWi4RZ0.
+Please contact your system administrator.
+Add correct host key in ./known2 to get rid of this message.
+Offending ED25519 key in ./known2:1
+  remove with:
+  ssh-keygen -f './known2' -R '[127.0.0.1]:2222'
+Host key for [127.0.0.1]:2222 has changed and you have requested strict checking.
+Host key verification failed.
+Connection closed by UNKNOWN port 65535
+jump
+srv
+web
+inner
+== docker-own-ca
+Certificate request self-signature ok
+subject=CN=Lab Issuing CA
+Certificate request self-signature ok
+subject=CN=www.firm.test
+curl: (60) SSL certificate OpenSSL verify result: unable to get local issuer certificate (20)
+More details here: https://curl.se/docs/sslcerts.html
+curl failed to verify the legitimacy of the server and therefore could not
+establish a secure connection to it. To learn more about this situation and
+how to fix it, please visit the webpage mentioned above.
+Connecting to 127.0.0.1
+CONNECTED(00000003)
+depth=0 CN=www.firm.test
+verify error:num=20:unable to get local issuer certificate
+verify return:1
+depth=0 CN=www.firm.test
+verify error:num=21:unable to verify the first certificate
+verify return:1
+depth=0 CN=www.firm.test
+verify return:1
+---
+Certificate chain
+ 0 s:CN=www.firm.test
+   i:CN=Lab Issuing CA
+   a:PKEY: RSA, 2048 (bit); sigalg: sha256WithRSAEncryption
+   v:NotBefore: Jan  2 08:10:47 2027 GMT; NotAfter: Apr  2 08:10:47 2027 GMT
+---
+Server certificate
+127.0.0.1 - - [02/Jan/2027:08:10:47 +0000] "" 400 0 "-" "-" "-"
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+hello
+Certificate chain
+ 0 s:CN=www.firm.test
+   i:CN=Lab Issuing CA
+   a:PKEY: RSA, 2048 (bit); sigalg: sha256WithRSAEncryption
+   v:NotBefore: Jan  2 08:10:47 2027 GMT; NotAfter: Apr  2 08:10:47 2027 GMT
+ 1 s:CN=Lab Issuing CA
+   i:CN=Lab Root
+   a:PKEY: RSA, 2048 (bit); sigalg: sha256WithRSAEncryption
+   v:NotBefore: Jan  2 08:10:47 2027 GMT; NotAfter: Jan  1 08:10:47 2032 GMT
+---
+Verification: OK
+Verify return code: 0 (ok)
+curl: (60) SSL: no alternative certificate subject name matches target hostname 'shop.firm.test'
+More details here: https://curl.se/docs/sslcerts.html
+curl failed to verify the legitimacy of the server and therefore could not
+establish a secure connection to it. To learn more about this situation and
+how to fix it, please visit the webpage mentioned above.
+curl: (60) SSL certificate OpenSSL verify result: unable to get local issuer certificate (20)
+More details here: https://curl.se/docs/sslcerts.html
+curl failed to verify the legitimacy of the server and therefore could not
+establish a secure connection to it. To learn more about this situation and
+how to fix it, please visit the webpage mentioned above.
+2027/01/02 08:10:50 [emerg] 46#46: SSL_CTX_use_PrivateKey("/ca/web.key") failed (SSL: error:05800074:x509 certificate routines::key values mismatch)
+nginx: [emerg] SSL_CTX_use_PrivateKey("/ca/web.key") failed (SSL: error:05800074:x509 certificate routines::key values mismatch)
+nginx: configuration file /etc/nginx/nginx.conf test failed
+caweb
+== docker-honest-check
+W1
+W2
+W3 broken
+W1
+W2
+W3 broken
+W1
+W2
+W3 broken
+---
+lb
+W1
+W2
+W1
+W2
+W1
+W2
+W1
+W2
+W1
+[NOTICE]   (1) : New worker (7) forked
+[NOTICE]   (1) : Loading success.
+[NOTICE]   (1) : haproxy version is 2.8.35-6a97b7a
+[WARNING]  (1) : Exiting Master process...
+[WARNING]  (7) : Proxy web stopped (cumulated conns: FE: 9, BE: 0).
+[WARNING]  (7) : Proxy pool stopped (cumulated conns: FE: 0, BE: 9).
+[WARNING]  (1) : Current worker (7) exited with code 0 (Exit)
+[WARNING]  (1) : All workers exited. Exiting... (0)
+[NOTICE]   (1) : New worker (8) forked
+[NOTICE]   (1) : Loading success.
+[WARNING]  (8) : Server pool/w3 is DOWN, reason: Layer7 wrong status, code: 500, info: "Internal Server Error", check duration: 0ms. 2 active and 0 backup servers left. 0 sessions active, 0 requeued, 0 remaining in queue.
+w1
+w2
+<html><body><h1>503 Service Unavailable</h1>
+No server is available to handle this request.
+</body></html>
+lb
+w1
+w2
+w3
+pool
+== five-answers
+HTTP/1.0 200 OK
+Server: SimpleHTTP/0.6 Python/3.13.18
+Date: Sat, 02 Jan 2027 08:21:24 GMT
+HTTP/1.0 404 File not found
+Server: SimpleHTTP/0.6 Python/3.13.18
+Date: Sat, 02 Jan 2027 08:21:24 GMT
+curl: (7) Failed to connect to localhost port 8001 after 0 ms: Couldn't connect to server
+curl: (6) Could not resolve host: no-such-host.invalid
+curl: (28) Connection timed out after 3003 milliseconds
+== linux-namespaces
+net.ipv4.ip_forward = 1
+net.ipv4.ip_forward = 1
+PING 10.9.0.5 (10.9.0.5) 56(84) bytes of data.
+From 10.1.0.1 icmp_seq=1 Destination Net Unreachable
+From 10.1.0.1 icmp_seq=2 Destination Net Unreachable
+--- 10.9.0.5 ping statistics ---
+2 packets transmitted, 0 received, +2 errors, 100% packet loss, time 1005ms
+PING 10.9.0.5 (10.9.0.5) 56(84) bytes of data.
+--- 10.9.0.5 ping statistics ---
+2 packets transmitted, 0 received, 100% packet loss, time 1017ms
+PING 10.9.0.5 (10.9.0.5) 56(84) bytes of data.
+64 bytes from 10.9.0.5: icmp_seq=1 ttl=62 time=0.036 ms
+64 bytes from 10.9.0.5: icmp_seq=2 ttl=62 time=0.068 ms
+--- 10.9.0.5 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 1010ms
+rtt min/avg/max/mdev = 0.036/0.052/0.068/0.016 ms
+10.9.0.5 via 10.0.12.2 dev wan src 10.0.12.1 uid 0 
+    cache 
+10.0.12.0/30 dev wan proto kernel scope link src 10.0.12.1 
+10.1.0.0/24 dev lan proto kernel scope link src 10.1.0.1 
+10.9.0.0/24 via 10.0.12.2 dev wan 
+== docker-frr
+r1
+r2
+% Can't open configuration file /etc/frr/vtysh.conf due to 'No such file or directory'.
+% Can't open configuration file /etc/frr/vtysh.conf due to 'No such file or directory'.
+% Can't open configuration file /etc/frr/vtysh.conf due to 'No such file or directory'.
+Neighbor ID     Pri State           Up Time         Dead Time Address         Interface                        RXmtL RqstL DBsmL
+10.2.2.1          1 Full/DR         18.099s           31.900s 10.99.0.12      eth0:10.99.0.11                      0     0     0
+Codes: K - kernel route, C - connected, S - static, R - RIP,
+       O - OSPF, I - IS-IS, B - BGP, E - EIGRP, N - NHRP,
+       T - Table, v - VNC, V - VNC-Direct, A - Babel, F - PBR,
+       f - OpenFabric,
+       > - selected route, * - FIB route, q - queued, r - rejected, b - backup
+       t - trapped, o - offload failure
+O>* 10.1.1.1/32 [110/0] is directly connected, lo, weight 1, 00:00:58
+O>* 10.2.2.1/32 [110/10] via 10.99.0.12, eth0, weight 1, 00:00:08
+O   10.99.0.0/24 [110/10] is directly connected, eth0, weight 1, 00:00:58
+default via 10.99.0.1 dev eth0 
+10.1.1.1 nhid 10 dev lo proto ospf metric 20 
+10.2.2.1 nhid 12 via 10.99.0.12 dev eth0 proto ospf metric 20 
+10.99.0.0/24 dev eth0 proto kernel scope link src 10.99.0.11 
+r1
+r2
+frrnet
+== slow-reader
+connected: ('127.0.0.1', 49178) - not reading for 15 seconds
+received: 20000000 bytes
+handed over after 15.0 seconds
+connected: ('127.0.0.1', 51686) - not reading for 15 seconds
+received: 20000000 bytes
+handed over after 0.0 seconds
+== linux-three-rooms
+<!DOCTYPE HTML>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Directory listing for /</title>
+</head>
+10.8.2.20 via 10.8.1.1 dev pc0 src 10.8.1.10 uid 0 
+    cache 
+State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+LISTEN 0      5            0.0.0.0:8080      0.0.0.0:*    users:(("python3",pid=4502,fd=3))
+== python-time-line
+08:55            building    lift maintenance begins
+09:02    +7 min  changes     CHG-420 on CORE-1
+09:03    +1 min  CORE-1      OSPF neighbours lost
+09:19   +16 min  tickets     first call: file server gone
+09:24    +5 min  tickets     nine more calls
+09:31    +7 min  monitoring  alarm: 14 devices
+10:41   +70 min  CORE-1      OSPF neighbours back
+10:41    +0 min  changes     CHG-420 rolled back
+== python-tag
+81 00 a0 14 08 06 64
+81 00 60 1e 08 06 64
+== mtu-real
+PING 172.17.0.1 (172.17.0.1) 1472(1500) bytes of data.
+1480 bytes from 172.17.0.1: icmp_seq=1 ttl=64 time=0.277 ms
+1480 bytes from 172.17.0.1: icmp_seq=2 ttl=64 time=0.059 ms
+--- 172.17.0.1 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 1002ms
+rtt min/avg/max/mdev = 0.059/0.168/0.277/0.109 ms
+ping: sendmsg: Message too large
+PING 172.17.0.1 (172.17.0.1) 1473(1501) bytes of data.
+ping: sendmsg: Message too large
+--- 172.17.0.1 ping statistics ---
+2 packets transmitted, 0 received, +2 errors, 100% packet loss, time 1022ms
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+    inet 10.83.10.20/24 scope global lo
+       valid_lft forever preferred_lft forever
+default via 192.0.2.1 dev eth0 
+172.17.0.0/16 dev docker0 proto kernel scope link src 172.17.0.1 
+192.0.2.0/24 dev eth0 proto kernel scope link src 192.0.2.2 
+local 10.83.10.0/24 dev lo proto kernel scope host src 10.83.10.20 
+local 10.83.10.20 dev lo proto kernel scope host src 10.83.10.20 
+broadcast 10.83.10.255 dev lo proto kernel scope link src 10.83.10.20 
+PING 10.83.10.20 (10.83.10.20) 56(84) bytes of data.
+64 bytes from 10.83.10.20: icmp_seq=1 ttl=64 time=0.123 ms
+--- 10.83.10.20 ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+rtt min/avg/max/mdev = 0.123/0.123/0.123/0.000 ms
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+== iperf-wifi
+warning: this system does not seem to support IPv6 - trying IPv4
+Connecting to host 127.0.0.1, port 5201
+[  5] local 127.0.0.1 port 40768 connected to 127.0.0.1 port 5201
+[ ID] Interval           Transfer     Bitrate         Retr  Cwnd
+[  5]   0.00-1.00   sec  2.20 GBytes  18.9 Gbits/sec    2   1023 KBytes       
+[  5]   1.00-2.00   sec  2.34 GBytes  20.1 Gbits/sec    0    895 KBytes       
+- - - - - - - - - - - - - - - - - - - - - - - - -
+[ ID] Interval           Transfer     Bitrate         Retr
+[  5]   0.00-2.00   sec  4.54 GBytes  19.5 Gbits/sec    2             sender
+[  5]   0.00-2.00   sec  4.54 GBytes  19.5 Gbits/sec                  receiver
+iperf Done.
+Connecting to host 127.0.0.1, port 5201
+Reverse mode, remote host 127.0.0.1 is sending
+[  5] local 127.0.0.1 port 53366 connected to 127.0.0.1 port 5201
+[ ID] Interval           Transfer     Bitrate
+[  5]   0.00-1.00   sec  2.33 GBytes  20.0 Gbits/sec                  
+[  5]   1.00-2.00   sec  2.38 GBytes  20.4 Gbits/sec                  
+- - - - - - - - - - - - - - - - - - - - - - - - -
+[ ID] Interval           Transfer     Bitrate         Retr
+[  5]   0.00-2.00   sec  4.70 GBytes  20.2 Gbits/sec   12             sender
+[  5]   0.00-2.00   sec  4.70 GBytes  20.2 Gbits/sec                  receiver
+iperf Done.
+Connecting to host 127.0.0.1, port 5201
+[  5] local 127.0.0.1 port 50650 connected to 127.0.0.1 port 5201
+[ ID] Interval           Transfer     Bitrate         Total Datagrams
+[  5]   0.00-1.00   sec   640 KBytes  5.24 Mbits/sec  20  
+[  5]   1.00-2.00   sec   608 KBytes  4.98 Mbits/sec  19  
+- - - - - - - - - - - - - - - - - - - - - - - - -
+[ ID] Interval           Transfer     Bitrate         Jitter    Lost/Total Datagrams
+[  5]   0.00-2.00   sec  1.22 MBytes  5.11 Mbits/sec  0.000 ms  0/39 (0%)  sender
+[  5]   0.00-2.00   sec  1.22 MBytes  5.11 Mbits/sec  0.030 ms  0/39 (0%)  receiver
+iperf Done.
+iperf3: interrupt - the server has terminated
+== docker-wifi-login
+Ready to process requests
+SUCCESS
+FAILURE
+(17) mschap: ERROR: MS-CHAP2-Response is incorrect
+CTRL-EVENT-EAP-TLS-CERT-ERROR reason=1 depth=0 subject='/CN=localhost' err='self-signed certificate'
+CTRL-EVENT-EAP-TLS-CERT-ERROR reason=10 depth=0 subject='/CN=localhost' err='Domain mismatch'
+SUCCESS
+(23) eap_peap: (TLS) PEAP - recv TLS 1.2 Alert, fatal unknown_ca
+(23) eap_peap: ERROR: (TLS) PEAP - Alert read:fatal:unknown CA
+(23) eap_peap: ERROR: (TLS) Failed reading from OpenSSL: error:0A000418:SSL routines::tlsv1 alert unknown ca
+(28) eap_peap: (TLS) PEAP - recv TLS 1.2 Alert, fatal internal_error
+(28) eap_peap: ERROR: (TLS) PEAP - Alert read:fatal:internal error
+(28) eap_peap: ERROR: (TLS) Failed reading from OpenSSL: error:0A000438:SSL routines::tlsv1 alert internal error
+== python-two-roofs
+lowest 23.2
+150 Mbit/s 9.2
+300 Mbit/s 0.2
+4.0 2.4
+lowest 17.1
+150 Mbit/s 3.1
+300 Mbit/s -5.9
+5.7 3.4
+== prometheus-alert
+ Container mon-web-1 Starting 
+ Container mon-grafana-1 Starting 
+ Container mon-blackbox-1 Starting 
+ Container mon-node-1 Starting 
+ Container mon-prometheus-1 Starting 
+ Container mon-web-1 Started 
+ Container mon-grafana-1 Started 
+ Container mon-blackbox-1 Started 
+ Container mon-node-1 Started 
+ Container mon-prometheus-1 Started 
+Checking /etc/prometheus/rules.yml
+  SUCCESS: 1 rules found
+{'instance': 'node:9100', 'job': 'node'} up
+{'instance': 'http://web/', 'job': 'shop'} up
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"probe_success","instance":"http://web/","job":"shop"},"value":[1798877236.389,"1"]}]}}
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"probe_success","instance":"http://web/","job":"shop"},"value":[1798877281.400,"0"]}]}}
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"probe_http_status_code","instance":"http://web/","job":"shop"},"value":[1798877281.411,"200"]}]}}
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"up","instance":"http://web/","job":"shop"},"value":[1798877281.419,"1"]},{"metric":{"__name__":"up","instance":"node:9100","job":"node"},"value":[1
+ALERTS{alertname="ShopBroken", alertstate="firing", instance="http://web/", job="shop", severity="page"} => 1 @[1798877281.601]
+probe_http_status_code{instance="http://web/", job="shop"} => 200 @[1798877281.791]
+200
+ Container mon-blackbox-1 Stopping 
+ Container mon-node-1 Stopping 
+ Container mon-web-1 Stopping 
+ Container mon-grafana-1 Stopping 
+ Container mon-prometheus-1 Stopping 
+ Container mon-node-1 Stopped 
+ Container mon-node-1 Removing 
+ Container mon-node-1 Removed 
+ Container mon-blackbox-1 Stopped 
+ Container mon-blackbox-1 Removing 
+ Container mon-blackbox-1 Removed 
+ Container mon-prometheus-1 Stopped 
+ Container mon-prometheus-1 Removing 
+ Container mon-prometheus-1 Removed 
+ Container mon-web-1 Stopped 
+ Container mon-web-1 Removing 
+ Container mon-web-1 Removed 
+ Container mon-grafana-1 Stopped 
+ Container mon-grafana-1 Removing 
+ Container mon-grafana-1 Removed 
+ Network mon_default Removing 
+ Network mon_default Removed 
+== python-percentiles
+30 of 30 failed
+average 0.4 ms, median 0.3 ms, p95 0.4 ms
+0 of 30 failed
+average 0.4 ms, median 0.3 ms, p95 0.5 ms
+0 of 30 failed
+
+#### written
+== python-automation
+2027-01-02 09:14:03
+example.com:443 open
+example.com:81 no answer
+nothing.invalid:443 name not found
+2027-01-02 09:15:20
+example.com:443 open
+nothing.invalid:443 name not found
+== packet-tracer-dhcp-relay
+interface GigabitEthernet0/1
+ ip address 10.1.2.1 255.255.255.0
+ ip helper-address 10.1.1.10
+C:\>ipconfig
+   IPv4 Address....................: 10.1.2.100
+   Subnet Mask.....................: 255.255.255.0
+   Default Gateway.................: ::
+                                     10.1.2.1
+== nslookup-real
+gmail.com	MX preference = 5, mail exchanger = gmail-smtp-in.l.google.com
+google.com	text =
+	"v=spf1 include:_spf.google.com ~all"
+*** router.home can't find nothing.invalid: Non-existent domain
+== nslookup-real
+gmail.com	mail exchanger = 5 gmail-smtp-in.l.google.com.
+google.com	text = "v=spf1 include:_spf.google.com ~all"
+** server can't find nothing.invalid: NXDOMAIN
+== own-mac-table
+Interface: 192.168.1.23 --- 0x7
+  192.168.1.1           3c-a6-2f-11-22-33     dynamic
+  192.168.1.40          a2-11-5c-00-00-01     dynamic
+== own-mac-table
+192.168.1.1 dev wlan0 lladdr 3c:a6:2f:11:22:33 REACHABLE
+192.168.1.40 dev wlan0 lladdr a2:11:5c:00:00:01 STALE
+== configure-and-roll-back
+IPAddress         : 10.83.10.20
+Reply from 10.83.10.20: bytes=32 time<1ms TTL=128
+PS C:\> Remove-NetIPAddress -IPAddress 10.83.10.20 -Confirm:$false
+== packet-tracer-renumber
+interface GigabitEthernet0/0
+ ip address 10.83.10.1 255.255.255.0
+ duplex auto
+Reply from 10.83.10.10: bytes=32 time<1ms TTL=128
+== packet-tracer-mask-mistake
+Request timed out.
+Reply from 192.168.1.200: bytes=32 time<1ms TTL=128
+   Subnet Mask.....................: 255.255.255.0
+== own-ipv6
+fe80::3ea6:2fff:fe11:2233 dev wlan0 lladdr 3c:a6:2f:11:22:33 router REACHABLE
+64 bytes from 192.0.2.10: icmp_seq=1 ttl=56 time=12.3 ms
+== own-ipv6
+fe80::3ea6:2fff:fe11:2233                     3c-a6-2f-11-22-33  Reachable (Router)
+Reply from 192.0.2.10: bytes=32 time=12ms TTL=56
+== packet-tracer-slaac
+GigabitEthernet0/0         [up/up]
+    FE80::201:42FF:FEAA:101
+    2001:DB8:10:1::1
+IPv6 Address                              Age Link-layer Addr State Interface
+2001:DB8:10:1:2E0:F7FF:FE4B:2C1             2 00E0.F74B.02C1  REACH Gig0/0
+Reply from 2001:DB8:10:1::1: bytes=32 time<1ms TTL=255
+== packet-tracer-pat
+Pro  Inside global     Inside local       Outside local      Outside global
+icmp 203.0.113.1:5     192.168.1.11:5     198.51.100.10:5    198.51.100.10:5
+tcp 203.0.113.1:80     192.168.1.10:80    ---                ---
+tcp 203.0.113.1:80     192.168.1.10:80    198.51.100.10:1025 198.51.100.10:1025
+== your-own-adapters
+Name     InterfaceDescription   ifIndex Status       MacAddress             LinkSpeed
+Ethernet Intel(R) Ethernet            7 Up           3C-A6-2F-11-22-33         1 Gbps
+Wi-Fi    Intel(R) Wi-Fi 6            12 Up           3C-A6-2F-11-22-44       866 Mbps
+Ethernet Intel(R) Ethernet            7 Disconnected 3C-A6-2F-11-22-33          0 bps
+== your-own-adapters
+2: eth0: <NO-CARRIER,BROADCAST,MULTICAST,UP> mtu 1500 qdisc fq_codel state DOWN
+    link/ether 3c:a6:2f:11:22:33 brd ff:ff:ff:ff:ff:ff
+3: wlan0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP
+    link/ether 3c:a6:2f:11:22:44 brd ff:ff:ff:ff:ff:ff
+== packet-tracer-mac-table
+   1    0001.42aa.0101    DYNAMIC     Fa0/1
+   1    0001.42aa.0202    DYNAMIC     Fa0/2
+Switch#show mac address-table
+   1    0001.42aa.0101    DYNAMIC     Fa0/1
+   1    0001.42aa.0202    DYNAMIC     Fa0/7
+== packet-tracer-replace-switch
+Loading sw-og2.cfg from 192.168.1.100: !
+[OK - 1183 bytes]
+10   Office                           active    Fa0/1, Fa0/2
+interface Vlan1
+ ip address 192.168.1.2 255.255.255.0
+== certificate-check
+* SSL connection using TLSv1.3 / TLS_AES_256_GCM_SHA384
+*  expire date: Mar 15 23:59:59 2027 GMT
+curl: (60) SSL certificate problem: certificate has expired
+== certificate-check
+Tls13
+3/15/2027 11:59:59 PM
+curl: (35) schannel: next InitializeSecurityContext failed: SEC_E_CERT_EXPIRED (0x80090328)
+== packet-tracer-first-network
+Pinging 192.168.10.2 with 32 bytes of data:
+Reply from 192.168.10.2: bytes=32 time<1ms TTL=128
+Pinging 192.168.20.2 with 32 bytes of data:
+Request timed out.
+== measure-a-download
+734003200 bytes in 61.204113 s
+734003200 bytes in 58.910002 s
+734003200 bytes in 90,120000 s
+== layer-by-layer-test
+Reply from 127.0.0.1: bytes=32 time<1ms TTL=128
+Reply from 192.168.1.1: bytes=32 time=1ms TTL=64
+Reply from 1.1.1.1: bytes=32 time=9ms TTL=57
+Pinging example.com [192.0.2.10] with 32 bytes of data:
+== layer-by-layer-test
+64 bytes from 127.0.0.1: icmp_seq=1 ttl=64 time=0.05 ms
+64 bytes from 10.0.0.1: icmp_seq=1 ttl=64 time=1.1 ms
+64 bytes from 1.1.1.1: icmp_seq=1 ttl=57 time=9.5 ms
+PING example.com (192.0.2.10) 56(84) bytes of data.
+== traceroute-real
+          0.0.0.0          0.0.0.0      192.168.1.1     192.168.1.23     35
+  1     1 ms     1 ms     1 ms  192.168.1.1
+  2     8 ms     7 ms     8 ms  203.0.113.1
+  3     *        *        *     Request timed out.
+  4     9 ms     9 ms    10 ms  198.51.100.7
+== traceroute-real
+default via 192.168.1.1 dev wlan0 proto dhcp metric 600
+ 1  192.168.1.1  1.022 ms  0.912 ms  1.100 ms
+ 2  203.0.113.1  8.100 ms
+ 3  * * *
+ 4  198.51.100.7  9.3 ms
+== packet-tracer-static-routes
+C       10.0.1.0/24 is directly connected, GigabitEthernet0/0
+S*   0.0.0.0/0 [1/0] via 10.0.12.2
+R2#show ip route
+S       10.0.1.0/24 [1/0] via 10.0.12.1
+S       10.0.3.0/24 [1/0] via 10.0.23.2
+Reply from 10.0.3.10: bytes=32 time<1ms TTL=125
+== packet-tracer-ospf
+Neighbor ID     Pri   State           Dead Time   Address         Interface
+2.2.2.2           1   FULL/DR         00:00:35    10.0.12.2       GigabitEthernet0/1
+3.3.3.3           1   FULL/DR         00:00:33    10.0.13.2       GigabitEthernet0/2
+O       10.0.3.0 [110/2] via 10.0.13.2, 00:02:10, GigabitEthernet0/2
+R1#show ip route ospf
+O       10.0.3.0 [110/3] via 10.0.12.2, 00:00:08, GigabitEthernet0/1
+== python-subnets
+>>> len(s)
+16
+>>> s[4]
+IPv4Network('10.20.64.0/20')
+>>> s[4].broadcast_address
+IPv4Address('10.20.79.255')
+[IPv4Network('10.1.8.0/22')]
+[IPv4Network('10.1.9.0/24'), IPv4Network('10.1.10.0/23'), IPv4Network('10.1.12.0/24')]
+== packet-tracer-vlsm
+S       192.168.30.128/26 [1/0] via 192.168.30.194
+% 192.168.30.0 overlaps with GigabitEthernet0/0
+Reply from 192.168.30.130: bytes=32 time<1ms TTL=126
+== my-own-subnet
+1.1.1.1 via 192.168.1.1 dev wlan0 src 192.168.1.23 uid 1000
+192.168.1.254 dev wlan0 src 192.168.1.23 uid 1000
+== my-own-subnet
+PS C:\> (Find-NetRoute -RemoteIPAddress 1.1.1.1).NextHop
+192.168.1.1
+PS C:\> (Find-NetRoute -RemoteIPAddress 192.168.1.254).NextHop
+0.0.0.0
+== packet-tracer-stp
+  Spanning tree enabled protocol rstp
+  Root ID    Priority    24577
+             This bridge is the root
+Fa0/2            Desg FWD 19        128.2    P2p
+Gi0/2            Altn BLK 4         128.26   P2p
+== packet-tracer-first-hour
+ip default-gateway 192.168.1.1
+line vty 0 4
+ login local
+ transport input ssh
+Reply from 192.168.1.2: bytes=32 time<1ms TTL=254
+== packet-tracer-port-security
+Port Status                : Secure-shutdown
+Port Status                : Secure-up
+ switchport port-security mac-address sticky 0001.42AA.0101
+== own-connections
+  TCP    192.168.1.23:51000     x.x.x.x:443            ESTABLISHED     4711
+  TCP    0.0.0.0:135            0.0.0.0:0              LISTENING       988
+  TCP    192.168.1.23:50990     x.x.x.x:443            TIME_WAIT       0
+== own-connections
+ESTAB     0  0  192.168.1.23:51000  x.x.x.x:443  users:(("firefox",pid=1,fd=3))
+LISTEN    0  128  0.0.0.0:22  0.0.0.0:*
+TIME-WAIT 0  0  192.168.1.23:50990  x.x.x.x:443
+== mtu-real
+Ответ от 192.0.2.10: число байт=1464 время=12мс TTL=56
+Пакетов: отправлено = 4, получено = 0, потеряно = 4
+(100% потерь)
+== break-and-fix
+1. PC cannot reach its gateway, wrong mask suspected, ipconfig shows /25, corrected
+2. R2 does not know the way back, show ip route has no 10.1.0.0, route added, ping works
+3. Page does not open though ping works, access list on R2 blocks 80, line removed
+Reply from 10.9.0.5: bytes=32 time<1ms TTL=126
+== packet-tracer-router-on-a-stick
+10   SALES                            active    Fa0/1, Fa0/2
+20   LAB                              active    Fa0/3, Fa0/4
+Gig0/1      on           802.1q         trunking      1
+C       10.0.10.0/24 is directly connected, GigabitEthernet0/0.10
+C       10.0.20.0/24 is directly connected, GigabitEthernet0/0.20
+== packet-tracer-native-mismatch
+%CDP-4-NATIVE_VLAN_MISMATCH: Native VLAN mismatch discovered on GigabitEthernet0/1 (10), with Switch GigabitEthernet0/1 (1).
+Gig0/1      on           802.1q         trunking      999
+Switch#show interfaces trunk
+Gig0/1      on           802.1q         trunking      999
+== survey-your-wifi
+Next to the access point  -38 dBm
+Desk -52 dBm
+Kitchen -61 dBm
+Farthest corner -78 dBm
+Behind the wall -70 dBm

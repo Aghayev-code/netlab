@@ -39,6 +39,11 @@ The `ipaddress` module is part of Python. Calculate by hand first, then check.
 6. Summarise: `list(ipaddress.collapse_addresses(ipaddress.ip_network(f'10.1.{i}.0/24') for i in range(8, 12)))`.
 7. Change `range(8, 12)` to `range(9, 13)` and explain the result.
 @plain You give the rule, and the computer does the counting. But you must know whether the result can be right. || A pocket calculator at the market: helpful, but you still notice when three apples cost 300.
+@proof Your whole Python session, steps 3 to 7.
+* The right subnet ~~ IPv4Network\('10\.20\.64\.0/20'\)
+* Its broadcast address ~~ 10\.20\.79\.255
+* Four networks become one ~~ ^\[IPv4Network\('10\.1\.8\.0/22'\)\]
+* One step further, they do not ~~ 10\.1\.9\.0/24.*10\.1\.10\.0/23.*10\.1\.12\.0/24
 @quiz
 ?input How many /20 networks fit into 10.20.0.0/16?
 + 16
@@ -64,6 +69,31 @@ Your block is 192.168.30.0/24. Office A needs 100 hosts, office B needs 50, and 
 6. Ping from PC to PC. Check with `show ip route`.
 7. Provoke a mistake: on router A, try to give a free interface the address `192.168.30.65 255.255.255.192`.
 @plain Large pieces are cut first, small ones from what remains. || You cut a cake for a children’s birthday: first the big piece for grandfather, then the small ones. The other way round, no big piece is left.
+@proof On router A: `show ip route` and the message from step 7. From the PC in office A: the ping from step 6.
+* The route to office B ~~ ^S 192\.168\.30\.128(/26)? \[1/0\] via 192\.168\.30\.194
+* The PC in office B answers ~~ ^Reply from 192\.168\.30\.130: bytes=32
+* The router refuses the overlap ~~ overlaps with GigabitEthernet0/0
+@compare
+The PC in office A has `192.168.30.2` with gateway `192.168.30.1`, the one in office B `192.168.30.130` with gateway `192.168.30.129`.
+```
+hostname A
+interface g0/0
+ ip address 192.168.30.1 255.255.255.128
+ no shutdown
+interface g0/1
+ ip address 192.168.30.193 255.255.255.252
+ no shutdown
+ip route 192.168.30.128 255.255.255.192 192.168.30.194
+
+hostname B
+interface g0/0
+ ip address 192.168.30.129 255.255.255.192
+ no shutdown
+interface g0/1
+ ip address 192.168.30.194 255.255.255.252
+ no shutdown
+ip route 192.168.30.0 255.255.255.128 192.168.30.193
+```
 @quiz
 ?input Which mask does the interface towards office B need? Write it in decimal.
 + 255.255.255.192
@@ -92,6 +122,9 @@ You calculate the network of your own computer by hand, predict for four address
 5. Ask the system. Linux: `ip route get 1.1.1.1`. With `via`, the packet goes to the gateway; without it, directly. Windows, in PowerShell: `(Find-NetRoute -RemoteIPAddress 1.1.1.1).NextHop`. The result `0.0.0.0` means directly.
 6. Repeat for the other three addresses. Nothing is sent; the system only tells you its decision.
 @plain You work out where the fence of your own garden runs, and then ask the neighbour whether it is true. || From the kitchen window you can count the house numbers that belong to your street.
+@proof The questions to the system from steps 5 and 6, with commands and answers.
+* A destination behind the gateway ~~ (^\d\S+ via \d|NextHop\n(?!0\.0\.0\.0)\d|^gateway: \d)
+* A destination in your own subnet ~~ (^(10|172|192|100)\.[\d.]+ dev |NextHop\n0\.0\.0\.0|LLINFO)
 @quiz
 ?input A PC has 192.168.178.25/24. What is the first address behind its subnet?
 + 192.168.179.0

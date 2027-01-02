@@ -91,20 +91,20 @@ You build a small monitoring system: **node exporter** delivers the counters of 
 ```
 services:
   web:
-    image: nginx:alpine
+    image: nginx:1.30.9-alpine
     volumes: ["./www:/usr/share/nginx/html:ro"]
   node:
-    image: prom/node-exporter
+    image: prom/node-exporter:v1.13.1
   blackbox:
-    image: prom/blackbox-exporter
+    image: prom/blackbox-exporter:v0.30.0
     command: ["--config.file=/etc/blackbox.yml"]
     volumes: ["./blackbox.yml:/etc/blackbox.yml:ro"]
   prometheus:
-    image: prom/prometheus
+    image: prom/prometheus:v3.17.0
     ports: ["127.0.0.1:9090:9090"]
     volumes: ["./prometheus.yml:/etc/prometheus/prometheus.yml:ro", "./rules.yml:/etc/prometheus/rules.yml:ro"]
   grafana:
-    image: grafana/grafana
+    image: grafana/grafana:13.4.1
     ports: ["127.0.0.1:3000:3000"]
 ```
 
@@ -159,6 +159,10 @@ groups:
 12. Grafana on `http://localhost:3000` (admin / admin, then set a password of your own): data source *Prometheus* with the URL `http://prometheus:9090`, then a dashboard with two panels: `probe_success` and the duration.
 13. Clean up: `docker compose down -v`.
 @plain One program measures, one plays the customer, one decides, and one draws. Each of them can be replaced. || In a restaurant, one counts the plates, one eats as a secret guest, one decides whether to ring the boss, and one writes the board at the entrance.
+@proof While the alarm is firing: the output of `docker compose exec prometheus promtool query instant http://localhost:9090 ALERTS`, then the same with `probe_http_status_code`, and the check of the rule from step 6.
+* The rule is valid ~~ SUCCESS: 1 rules found
+* The alarm is firing ~~ ALERTS\{.*ShopBroken.*firing
+* At the same time the page answers with 200 ~~ ^probe_http_status_code\{.* => 200\b
 @quiz
 ? You have changed the text. Which value reveals the fault?
 - `up{job="shop"}` falls to 0 :: It stays at 1: the blackbox exporter can be reached.
@@ -179,7 +183,7 @@ groups:
 + A blackbox exporter elsewhere
 = The place of the exporter decides which way is tested.
 
-%% host-counters | Python: fill two queues on purpose | 30 | python, terminal
+%% host-counters | Python: fill two queues on purpose | 30 | python, linux
 On your own Linux system (or in WSL), you build two lazy programs and let the kernel count what it has to discard. All of it stays on 127.0.0.1.
 @steps
 1. Save this as `full.py`:
@@ -225,6 +229,11 @@ input("Now look with ss in a second window. Enter ends the program. ")
 6. Change `listen(3)` to `listen(50)` and run it again. Which number becomes 0?
 7. Enlarge the buffer from 4096 to 200000. Why does a part of the datagrams still get lost?
 @plain The packets have arrived. They only find no place, because nobody collects them. || The postman puts letters into the box until it is full. From then on he throws them away, and the sender never learns of it.
+@proof The output of steps 2, 3 and 6.
+* Datagrams were discarded ~~ UDP datagrams discarded: [1-9]
+* The queue of the door overflowed ~~ listen queue overflows: [1-9]
+* The queue as `ss` shows it ~~ ^LISTEN \d+ 3 127\.0\.0\.1:9000
+* With `listen(50)` nothing overflows ~~ listen queue overflows: 0
 @quiz
 ? Recv-Q is 4 at the listening port although `listen(3)` was requested. What does that show?
 + The queue is full
@@ -248,9 +257,9 @@ input("Now look with ss in a second window. Enter ends the program. ")
 %% docker-monitoring | Docker: monitor your first target | 45 | docker, browser
 Uptime Kuma is a small open-source monitoring system with a web page.
 @steps
-1. Start it: `docker run -d --name kuma -p 127.0.0.1:3001:3001 louislam/uptime-kuma:1`.
-2. Open `http://localhost:3001` and create the local administrator account.
-3. Start something to watch: `docker run -d --name web nginx:alpine`, and connect both: `docker network create mon`, `docker network connect mon kuma`, `docker network connect mon web`.
+1. Start it: `docker run -d --name kuma -p 127.0.0.1:3001:3001 louislam/uptime-kuma:2.5.14`.
+2. Open `http://localhost:3001`. Choose *SQLite* as the database, then create the local administrator account.
+3. Start something to watch: `docker run -d --name web nginx:1.30.9-alpine`, and connect both: `docker network create mon`, `docker network connect mon kuma`, `docker network connect mon web`.
 4. In Kuma: **Add New Monitor**, type *HTTP(s)*, URL `http://web`, interval 20 seconds.
 5. A second monitor: type *Ping*, target `web`.
 6. `docker stop web`. How long does it take until Kuma reports it? What does the log say?
@@ -258,6 +267,10 @@ Uptime Kuma is a small open-source monitoring system with a web page.
 8. A third monitor, *TCP Port*, target `web`, port 81. Why does it fail while the others are green?
 9. Clean up: `docker rm -f kuma web`, `docker network rm mon`.
 @plain Monitoring asks regularly “are you there?”, so that you know it before the customers do. || A night watchman goes round every 20 minutes. If a window is open, he notices it by the next round at the latest.
+@proof The end of `docker logs kuma` after step 8.
+* The web page is reported as down ~~ Failing: .*Type: http
+* The ping is reported as down ~~ Failing: (PING|ping:) ?web
+* Port 81 fails ~~ Failing: .*Type: port
 @quiz
 ? You check every 60 seconds and alarm after three failures. When does the alarm come at the latest?
 - After 60 seconds at the latest :: That is only the first failure.
@@ -288,6 +301,10 @@ Uptime Kuma is a small open-source monitoring system with a web page.
 6. Write everything in a table with date and time. This is your baseline.
 7. Repeat it while a video is running, and compare.
 @plain Without knowing what is normal, you cannot say that something is wrong. || A doctor asks for your usual blood pressure. 140 is alarming for one person and an improvement for another.
+@record The recording from step 1. Only the first 5,000 packets are read.
+* At least 500 packets ~~ 500 ~~ frame.number > 0
+* TCP connections ~~ 50 ~~ tcp
+* UDP, for example QUIC or DNS ~~ 5 ~~ udp
 @quiz
 ? 40 of 20,000 TCP packets are retransmissions. How do you judge that?
 - 2 percent, critical :: One place too far.
@@ -339,6 +356,9 @@ print(f"{failed} of 30 failed")
 5. Test a port on which nothing listens: `python probe.py localhost 9`. What does the last line say?
 6. Decide on a limit for an alarm, using your normal values. Write one sentence saying why you chose it.
 @plain The probe asks the same question 30 times, because a single answer can be luck. || You do not judge a bakery by one roll. After thirty mornings you know what it is usually like and how bad a bad day is.
+@proof The output of steps 2, 4 and 5.
+* Two measurements with all three values ~~ average [\d.]+ ms, median [\d.]+ ms, p95 [\d.]+ ms[\s\S]*average [\d.]+ ms, median [\d.]+ ms, p95 [\d.]+ ms
+* The closed port: all attempts failed ~~ ^30 of 30 failed
 @quiz
 ? Of 30 attempts, 27 take 20 ms and 3 take 900 ms. What does the median show?
 - 108 ms :: That is the average, a value that nobody experienced.

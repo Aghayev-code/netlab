@@ -221,8 +221,15 @@ A missing lesson or a different number of lines stops the server at start-up.
     @steps
     1. Numbered steps
     @plain Simple words || Everyday example
+    @proof What to paste (or: @record What to record)
+    * What is checked ~~ regular expression
+    * What must not be there ~~ !regular expression
+    @compare
+    (Markdown: our own configuration to compare with, optional)
     @quiz
     (questions)
+
+Evidence: `@proof` checks pasted text on the server, which keeps only that it was accepted. `@record` counts packets in the browser; its rules are `* label ~~ smallest number ~~ display filter`, and 0 means that there must be none. Expressions see one space instead of several and ignore case; `^` and `$` are line ends. They must accept every language of the operating system where possible. Each lab needs a sample of real output in `tests/proof-samples.txt`; `tests/proof.test.ts` checks that it passes, that the text of the lab itself does not, and that the expression stays fast. Images in labs need an exact version.
 
 Tools and download pages are in `shared/realtools.ts`, capture files are generated in `shared/field-captures.ts`. `tests/field.test.ts` opens each capture with `tshark` (skipped if it is not installed) and compares every typed answer with what it reads, so a new typed question needs an entry in `TYPED`.
 

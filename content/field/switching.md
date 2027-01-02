@@ -54,7 +54,7 @@ SW-A has been waiting for a partner, and then somebody configures the bundle on 
 
 %% packet-tracer-stp | Packet Tracer: choose the root bridge yourself | 35 | packettracer
 @steps
-1. Connect three 2960 switches in a triangle and hang one PC on each of two switches.
+1. Connect three 2960 switches in a triangle, each pair with its ports g0/1 and g0/2, and hang one PC on each of two switches: `192.168.1.11` and `192.168.1.12`, mask `255.255.255.0`.
 2. Wait until one port stays amber. This is the blocked one that breaks the loop.
 3. On each switch: `show spanning-tree`. Find the line *This bridge is the root*.
 4. Decide which switch shall be root and configure it: `spanning-tree vlan 1 root primary`.
@@ -62,6 +62,24 @@ SW-A has been waiting for a partner, and then somebody configures the bundle on 
 6. Start `ping -t <other PC>` on a PC and delete the active cable. Count the lost pings.
 7. Set `spanning-tree mode rapid-pvst` on all three switches and repeat step 6.
 @plain The spare road is closed with a barrier and opened as soon as the main road is broken. || Two bridges to an island. If both were open in a circle, the cars would drive round for ever. So one is closed, but its keeper is standing by.
+@proof `show spanning-tree` of the switch you have chosen, and of the switch with the blocked port, after step 7.
+* Your switch is the root ~~ This bridge is the root
+* By your choice, not by chance ~~ Priority 24577\b
+* A port that is blocked ~~ ^(Fa|Gi)0/\d+ Altn BLK
+* The fast version is running ~~ enabled protocol rstp
+@compare
+PCs `192.168.1.11` at SW2 and `192.168.1.12` at SW3. Here SW1 is to be the root; any other choice is just as right.
+```
+hostname SW1
+spanning-tree mode rapid-pvst
+spanning-tree vlan 1 root primary
+
+hostname SW2
+spanning-tree mode rapid-pvst
+
+hostname SW3
+spanning-tree mode rapid-pvst
+```
 @quiz
 ? Nobody has configured anything. Which switch becomes root?
 + The one with the lowest MAC address
@@ -94,6 +112,33 @@ You set up a blank 2960 so that you can manage it from another subnet, and prove
 7. From PC2, *Command Prompt*: `ssh -l netadmin 192.168.1.2`. Then try `telnet 192.168.1.2`.
 8. Switch the 2960 off and on again (tab *Physical*) **without** having saved. Look at what is left. Then configure it once more and save.
 @plain A switch works without an address, but nobody can visit it. Address, way out and a safe door turn it into a device that you can look after. || A lighthouse shines without a telephone. But if the lamp flickers, the keeper has to be able to call.
+@proof `show running-config` of the switch after step 8, and the ping of PC2 from step 5. Delete the line with the user name.
+* The switch has a gateway ~~ ^ip default-gateway 192\.168\.1\.1$
+* Only SSH is allowed ~~ ^transport input ssh$
+* PC2 reaches the switch ~~ ^Reply from 192\.168\.1\.2: bytes=32
+@compare
+Use a password of your own instead of the one shown.
+```
+hostname SW1
+ip domain-name lab.test
+username netadmin secret Choose-Your-Own
+interface vlan 1
+ ip address 192.168.1.2 255.255.255.0
+ no shutdown
+ip default-gateway 192.168.1.1
+crypto key generate rsa
+line vty 0 15
+ login local
+ transport input ssh
+
+hostname R1
+interface g0/0
+ ip address 192.168.1.1 255.255.255.0
+ no shutdown
+interface g0/1
+ ip address 192.168.2.1 255.255.255.0
+ no shutdown
+```
 @quiz
 ? Why does the ping from PC2 fail in step 4, although the one from PC1 works?
 - PC2 has no gateway of its own :: You entered it in step 2.
@@ -116,7 +161,7 @@ You set up a blank 2960 so that you can manage it from another subnet, and prove
 
 %% packet-tracer-port-security | Packet Tracer: lock a port to one device | 25 | packettracer
 @steps
-1. Connect a PC and a switch, give the PC an address, and connect a second PC as a target.
+1. Connect a PC to *Fa0/1* of a 2960 switch and give it `192.168.1.10`, mask `255.255.255.0`. Connect a second PC with `192.168.1.20` to *Fa0/2* as a target.
 2. On the port of the first PC: `switchport mode access`, `switchport port-security`, `switchport port-security maximum 1`, `switchport port-security mac-address sticky`.
 3. Ping, then read `show port-security interface fa0/1` and `show running-config`.
 4. Replace the first PC by another one with the same IP address and ping again.
@@ -124,6 +169,20 @@ You set up a blank 2960 so that you can manage it from another subnet, and prove
 6. Connect the original PC again. Does the port come back by itself?
 7. Bring it back: `shutdown`, then `no shutdown` on the interface.
 @plain The port remembers the first device and refuses every other one. || A cloakroom ticket: whoever brings another number does not get the coat, and the attendant calls the manager.
+@proof `show port-security interface fa0/1` after step 4 and after step 7, and the port in `show running-config`.
+* The learnt address is stored ~~ ^switchport port-security mac-address sticky [0-9a-f]{4}\.
+* The port switched itself off ~~ ^Port Status : Secure-shutdown
+* You have brought it back ~~ ^Port Status : Secure-up
+@compare
+PC0 and its replacement have `192.168.1.10`, the target at Fa0/2 has `192.168.1.20`, mask `255.255.255.0`.
+```
+hostname SW1
+interface fa0/1
+ switchport mode access
+ switchport port-security
+ switchport port-security maximum 1
+ switchport port-security mac-address sticky
+```
 @quiz
 ? Which state does the port have after the foreign PC has sent something?
 + err-disabled

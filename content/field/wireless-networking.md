@@ -38,6 +38,9 @@ Walk through your home or office and measure instead of guessing.
 5. Draw a floor plan with the values.
 6. Decide: move the access point, change the channel or add a second one?
 @plain A good Wi-Fi is measured on foot, not by the bars in the corner of the screen. || You test the heating by going into every room, not only by touching the boiler.
+@proof Your table from step 3: one line for each place, with the signal in dBm or percent.
+* Five places with a value ~~ ((-\d\d ?dBm|\d ?%)[\s\S]*?){5}
+* A difference between near and far ~~ (-[34]\d ?dBm|[89]\d ?%|100 ?%)[\s\S]*(-[6-9]\d ?dBm|\b[1-7]\d ?%)
 @quiz
 ?order Sort the signals from strong to weak.
 + -42 dBm
@@ -59,7 +62,7 @@ Walk through your home or office and measure instead of guessing.
 = With a width of 20 MHz. A partly overlapping channel disturbs more than a shared one.
 
 %% iperf-wifi | iperf3: rate on the label and rate in reality | 30 | iperf3, terminal
-You need a second computer connected by cable to the same router.
+You need a second computer connected by cable to the same router. You have none? Use a public server from the list at `iperf.fr/iperf-servers.php` in steps 2 to 5, with its port: `iperf3 -c <server> -p <port>`. Then your Internet line limits the result as well, so compare the places with each other and not with the link rate.
 @steps
 1. On the computer with the cable: `iperf3 -s`.
 2. On the laptop next to the access point: note the link rate (*Receive rate*), then `iperf3 -c <address> -t 20`.
@@ -71,6 +74,10 @@ You need a second computer connected by cable to the same router.
 
 Example: link rate 866 Mbit/s, measured 520 Mbit/s next to the access point, 48 Mbit/s two rooms away.
 @plain The link rate is how fast a single sentence is spoken. What gets through also depends on pauses, repetitions and how many want to speak. || The motorway allows 130, but in dense traffic you are glad of 70.
+@proof The last lines of the measurements from steps 2 to 5.
+* Two results at the receiver ~~ bits/sec.* receiver$[\s\S]*bits/sec.* receiver$
+* A measurement in the other direction ~~ ^Reverse mode, remote host \S+ is sending
+* Jitter and loss of the UDP test ~~ bits/sec [\d.]+ ms \d+/\d+ \(
 @quiz
 ? 520 of 866 Mbit/s next to the access point. Is this normal?
 + Yes, that is a good value
@@ -188,6 +195,11 @@ A real FreeRADIUS server and a program that behaves like a laptop on the company
 8. Laptop four expects another name: `sed 's/^}/domain_match="radius.firm.test"\n}/' good.conf > name.conf`. Laptop five checks nothing: `sed '/ca_cert/d' good.conf > blind.conf`. Test both.
 9. `grep -i alert /tmp/radius.log`: what does the server learn about laptops three and four? Then `exit`.
 @plain The dangerous laptop is the one that reports “success” without having asked anything. || A child who opens the door to everyone who rings is friendly, and everything works, until the wrong person rings.
+@proof The output of steps 5 to 8.
+* The first laptop is let in ~~ ^SUCCESS$
+* The typing error ~~ MS-CHAP2-Response is incorrect
+* The unknown CA ~~ CERT-ERROR .*(self-signed|self signed|unable to get)
+* The wrong name ~~ CERT-ERROR .*Domain mismatch
 @quiz
 ? Laptop five (“blind”) reports SUCCESS. Why is it nevertheless the worst one?
 - It sends the password unencrypted :: It is in the tunnel, like the others.
@@ -220,6 +232,10 @@ You plan a bridge over 1.2 km. In the middle stands a tree 6 m high, the antenna
 
 Example at 1.2 km: radiated 29 dBm, arriving −64.8 dBm, radius 4.0 m.
 @plain Ten lines of calculation replace a day on the roof. They do not replace measuring at the end. || Before you buy the sofa, you measure the stairwell. Nevertheless you only know for sure when it stands in the living room.
+@proof The output of your program for 1.2 km and for 2.4 km.
+* The reserves at 1.2 km ~~ ^300 Mbit/s 0\.2$
+* The reserves at 2.4 km ~~ ^300 Mbit/s -5\.9$
+* The Fresnel radius at 2.4 km ~~ ^5\.7 3\.4$
 @quiz
 ?input At 1.2 km: how many metres must be free at the tree (60 %)?
 + 2.4

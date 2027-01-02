@@ -1580,5 +1580,22 @@
  "Is a console cable connected?": "Konsol kabeli qoşulubmu?",
  "Every serial adapter appears with its number, for example “USB Serial Port (COM3)”. Type exactly this number into PuTTY. No line means: no adapter, or no driver.": "Hər serial adapter nömrəsi ilə görünür, məsələn “USB Serial Port (COM3)”. PuTTY-yə məhz bu nömrəni yazın. Sətir yoxdursa, adapter və ya drayver yoxdur.",
  "Your own small diff": "Öz kiçik diff-iniz",
- "The line that is the same in both lists is missing from the answer. With `Get-Content old.cfg` and `Get-Content new.cfg` in place of the lists, you compare two real backups.": "Hər iki siyahıda eyni olan sətir cavabda yoxdur. Siyahıların yerinə `Get-Content old.cfg` və `Get-Content new.cfg` yazsanız, iki həqiqi nüsxəni müqayisə edirsiniz."
+ "The line that is the same in both lists is missing from the answer. With `Get-Content old.cfg` and `Get-Content new.cfg` in place of the lists, you compare two real backups.": "Hər iki siyahıda eyni olan sətir cavabda yoxdur. Siyahıların yerinə `Get-Content old.cfg` və `Get-Content new.cfg` yazsanız, iki həqiqi nüsxəni müqayisə edirsiniz.",
+ "The output of step 4 (Windows) or step 1, once before and once after step 5. You may change the MAC addresses.": "4-cü addımın (Windows) və ya 1-ci addımın çıxışı, bir dəfə 5-ci addımdan əvvəl, bir dəfə sonra. MAC ünvanlarını dəyişə bilərsiniz.",
+ "At least two adapters": "Ən azı iki adapter",
+ "One of them is connected": "Onlardan biri qoşuludur",
+ "After step 5 one is separated": "5-ci addımdan sonra biri ayrılıb",
+ "The three tables from steps 3, 5 and 6.": "3, 5 və 6-cı addımlardakı üç cədvəl.",
+ "Learnt entries": "Öyrənilmiş qeydlər",
+ "The same MAC address at another port after the move": "Köçürəndən sonra eyni MAC ünvanı başqa portda",
+ "The switch needs no configuration. After the first ping the table looks like this; your MAC addresses are different:": "Switch-ə ayar lazım deyil. Birinci ping-dən sonra cədvəl belə görünür; sizin MAC ünvanlarınız başqadır:",
+ "The output of `git log -p` from step 6. Delete the lines with your name.": "6-cı addımdakı `git log -p` çıxışı. Adınız olan sətirləri silin.",
+ "Two stored states": "Saxlanmış iki vəziyyət",
+ "VLAN 20 was removed": "VLAN 20 silinib",
+ "VLAN 30 was added": "VLAN 30 əlavə olunub",
+ "From the CLI of the new switch: the message of step 5, then `show vlan brief` and `show running-config` after step 7.": "Yeni switch-in CLI-ından: 5-ci addımın mesajı, sonra 7-ci addımdan sonrakı `show vlan brief` və `show running-config`.",
+ "The backup has arrived": "Ehtiyat nüsxə gəlib",
+ "VLAN 10 has its name and its ports": "VLAN 10-un adı və portları var",
+ "The switch has its address": "Switch-in ünvanı var",
+ "The VLAN database is not part of the running configuration. That is why the name is missing on the new switch until you enter it again.": "VLAN bazası işlək konfiqurasiyanın hissəsi deyil. Ona görə ad yeni switch-də siz onu yenidən yazana qədər olmur."
 }

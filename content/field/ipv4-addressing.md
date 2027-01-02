@@ -63,6 +63,10 @@ You add a second address to your own computer, use it and remove it without a tr
 6. Remove it: `Remove-NetIPAddress -IPAddress 10.83.10.20 -Confirm:$false` or `sudo ip addr del 10.83.10.20/24 dev lo`.
 7. Compare with `before.txt`. Nothing may have remained.
 @plain Whoever can undo a change may also dare to make it. || A climber tests the rope close to the ground before going up.
+@proof The output of steps 4 to 6, with the commands.
+* The second address is there ~~ (inet 10\.83\.10\.20/24|IPAddress : 10\.83\.10\.20)
+* It answers a ping ~~ 10\.83\.10\.20.*ttl=\d+
+* You have removed it again ~~ (ip addr del|Remove-NetIPAddress).*10\.83\.10\.20
 @quiz
 ? Why does the ping to 10.83.10.20 succeed although no cable leads there?
 - The gateway answers in place of the address :: The packet never reaches the gateway.
@@ -89,11 +93,23 @@ Old and new addresses work side by side until the last device has moved.
 1. Build it: router 2911, switch 2960, three PCs and a server. Router g0/0: `192.168.1.1 255.255.255.0`. PC0 and PC1: `.11` and `.12`, server `.10`, gateway `.1`.
 2. Ping the server from PC0. Everything works with the old addresses.
 3. On the router add the new network beside the old one: `interface g0/0`, `ip address 10.83.10.1 255.255.255.0 secondary`. Check with `show running-config`.
-4. Move PC0 to `10.83.10.11`, gateway `10.83.10.1`. Ping the server, which still has its old address.
+4. Move PC0 to `10.83.10.11`, gateway `10.83.10.1`. The server will get `10.83.10.10` later. Ping the server, which still has its old address.
 5. Use `tracert` from PC0 to the server. Which device lies in between, although both hang on the same switch?
 6. Move server and PC1. Then make the new address the main one: `no ip address 10.83.10.1 255.255.255.0 secondary`, `ip address 10.83.10.1 255.255.255.0`.
 7. Store with `copy running-config startup-config`, switch the router off and on, and test again.
 @plain Two addresses on one interface are a bridge for moving: everybody crosses when they are ready. || A shop has two entrances for a month, the old one and the new one. Then the old one is bricked up.
+@proof `show running-config` of the router after step 7, and a successful ping from PC0 to the server.
+* The new address is the main one ~~ ^ip address 10\.83\.10\.1 255\.255\.255\.0$
+* The old one is gone ~~ !^ip address 192\.168\.1\.1
+* The server answers under its new address ~~ ^Reply from 10\.83\.10\.\d+: bytes=32
+@compare
+The router after step 6. PC0 has `10.83.10.11`, PC1 `10.83.10.12`, the server `10.83.10.10`, all with the gateway `10.83.10.1`.
+```
+hostname R1
+interface g0/0
+ ip address 10.83.10.1 255.255.255.0
+ no shutdown
+```
 @quiz
 ? Why does traffic from PC0 (new) to the server (old) go through the router?
 - The switch separates the two networks by itself :: It knows nothing of IP networks.
@@ -154,6 +170,12 @@ Two PCs on the same switch cannot talk although both addresses look right.
 5. Correct the mask on PC1 to `255.255.255.0` and test in both directions.
 6. Now set the mask of PC0 to `255.255.0.0` and test again. Explain why this wrong mask is not noticed here.
 @plain The mask decides whom a computer regards as a neighbour. A wrong one makes it look for the way in the wrong place. || You live at number 10, your friend at number 200 of the same street. But your friend’s map ends at number 128, so they think you live in another town.
+@proof From the command prompt of PC0: the pings of steps 2 and 5, then `ipconfig`.
+* At first the ping fails ~~ (Request timed out|Destination host unreachable)
+* After the repair PC1 answers ~~ ^Reply from 192\.168\.1\.200: bytes=32
+* PC0 still has its correct mask ~~ ^Subnet Mask[. ]*: ?255\.255\.255\.0$
+@compare
+There is nothing to configure on the switch. In the end PC0 has `192.168.1.10` and PC1 `192.168.1.200`, both with the mask `255.255.255.0`.
 @quiz
 ? Which addresses does PC1 with 255.255.255.128 regard as neighbours?
 - 192.168.1.1 to 192.168.1.254 :: That would be /24.

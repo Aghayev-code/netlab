@@ -1564,7 +1564,6 @@
  "The number says nothing without the IP addresses": "IP ünvanları olmadan rəqəm heç nə demir",
  "Compare it with a normal day: that is what a baseline is for.": "Onu adi günlə müqayisə edin: baseline məhz bunun üçündür.",
  "iperf3: measure cable against Wi-Fi": "iperf3: kabeli Wi-Fi ilə müqayisədə ölçün",
- "You need two computers in the same network. No second one? Read the steps and answer the questions with the example.": "Eyni şəbəkədə iki kompüter lazımdır. İkincisi yoxdur? Addımları oxuyun və sualları nümunə ilə cavablandırın.",
  "Install iperf3 on both. Allow it in the firewall for the private network only.": "iperf3-ü ikisinə də quraşdırın. Firewall-da ona yalnız özəl şəbəkə üçün icazə verin.",
  "On the first computer: `iperf3 -s`. Note its IP address.": "Birinci kompüterdə: `iperf3 -s`. IP ünvanını qeyd edin.",
  "On the second one: `iperf3 -c <address>`. Read the last lines, *sender* and *receiver*.": "İkincisində: `iperf3 -c <address>`. Son sətirləri, *sender* və *receiver* oxuyun.",
@@ -1667,5 +1666,17 @@
  "Check the contract": "Müqaviləni yoxlayın",
  "Use the address at the far end of your line instead. One *False* in sixty is a loss of 1.7 percent, far more than most contracts allow. One minute is a hint, a month is a proof.": "Bunun əvəzinə xəttinizin uzaq ucundakı ünvanı işlədin. Altmışda bir *False* 1.7 faiz itkidir, əksər müqavilələrin icazə verdiyindən qat-qat çoxdur. Bir dəqiqə işarədir, bir ay isə sübut.",
  "Two tags, one frame": "İki etiket, bir kadr",
- "Open both tags. A provider does the same on purpose: outside the number of the customer, inside the customer’s own VLAN.": "Hər iki etiketi açın. Provayder eynisini qəsdən edir: çöldə müştərinin nömrəsi, içəridə müştərinin öz VLAN-ı."
+ "Open both tags. A provider does the same on purpose: outside the number of the customer, inside the customer’s own VLAN.": "Hər iki etiketi açın. Provayder eynisini qəsdən edir: çöldə müştərinin nömrəsi, içəridə müştərinin öz VLAN-ı.",
+ "The recording from step 2. If it holds more than 5,000 packets, save only the broadcasts and multicasts: filter `eth.dst.ig == 1`, then *File › Export Specified Packets › Displayed*.": "2-ci addımdakı yazı. Orada 5,000-dən çox paket varsa, yalnız broadcast və multicast-ları saxlayın: `eth.dst.ig == 1` filtri, sonra *File › Export Specified Packets › Displayed*.",
+ "Frames to everybody": "Hamıya göndərilən kadrlar",
+ "Frames to a group": "Qrupa göndərilən kadrlar",
+ "A recording of more than four minutes": "Dörd dəqiqədən uzun yazı",
+ "You need two computers in the same network. No second one? Use a public server from the list at `iperf.fr/iperf-servers.php` in step 3: `iperf3 -c <server> -p <port>`. You then measure your Internet line, and cable against Wi-Fi only as far as the line allows.": "Eyni şəbəkədə iki kompüter lazımdır. İkincisi yoxdur? 3-cü addımda `iperf.fr/iperf-servers.php` siyahısından açıq server götürün: `iperf3 -c <server> -p <port>`. Onda internet xəttinizi ölçürsünüz, kabellə Wi-Fi-ın fərqini isə yalnız xəttin imkan verdiyi qədər.",
+ "The last lines of at least two measurements, one of them with `-R`.": "Ən azı iki ölçmənin son sətirləri, biri `-R` ilə.",
+ "Two results at the receiver": "Qəbul edən tərəfdə iki nəticə",
+ "A measurement in the other direction": "Əks istiqamətdə bir ölçmə",
+ "The table from step 5 or 6. You may replace the last six digits of the MAC addresses by others.": "5-ci və ya 6-cı addımdakı cədvəl. MAC ünvanlarının son altı rəqəmini başqaları ilə əvəz edə bilərsiniz.",
+ "A private address with its MAC address": "Özəl ünvan və onun MAC ünvanı",
+ "At least two entries": "Ən azı iki qeyd",
+ "No entry for 9.9.9.9": "9.9.9.9 üçün qeyd yoxdur"
 }

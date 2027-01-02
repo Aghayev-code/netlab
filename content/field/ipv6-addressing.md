@@ -65,6 +65,9 @@ Another network, another rule: here the router sends its hosts to a server. Find
 5. Compare with `ping -4 example.com`.
 6. In the browser, open the developer tools, *Network*, and show the column *Remote address*. Which sites are reached over IPv6?
 @plain Many networks speak both languages, and the computer chooses one without telling you. || A family that speaks two languages at home: you only notice which one they are using if you listen.
+@proof The output of steps 3 and 5. Shorten your global addresses; only the neighbours with `fe80` are needed.
+* A neighbour with a link-local address ~~ \bfe80::\S*.*\b([0-9a-f]{1,2}[:-]){5}[0-9a-f]{1,2}\b
+* A ping over IPv4 ~~ ttl=\d+
 @quiz
 ? You only see addresses that begin with fe80. What does that mean?
 + IPv6 works on your own link, but no router has announced a prefix
@@ -95,6 +98,19 @@ Another network, another rule: here the router sends its hosts to a server. Find
 6. Repeat on PC1 and ping between the PCs, then the router: `ping 2001:db8:10:1::1`.
 7. On the router: `show ipv6 interface brief` and `show ipv6 neighbors`.
 @plain One missing line, and the router keeps silent although its own address is right. || The new teacher stands in the classroom but has not introduced themselves. Nobody knows whom to ask.
+@proof The output of step 7, and the ping from PC0 to the router.
+* The router has its address ~~ ^2001:DB8:10:1::1$
+* The router knows a PC ~~ ^2001:DB8:10:1:\S+ \d+ [0-9a-f]{4}\.[0-9a-f]{4}\.[0-9a-f]{4}
+* The router answers the PC ~~ ^Reply from 2001:DB8:10:1::1: bytes=32
+@compare
+Connect the router with *GigabitEthernet0/0* to the switch. The PCs stay on automatic.
+```
+hostname R1
+ipv6 unicast-routing
+interface g0/0
+ ipv6 address 2001:db8:10:1::1/64
+ no shutdown
+```
 @quiz
 ? Why did PC0 get no address in step 3?
 + Without `ipv6 unicast-routing` the router sends no router advertisements

@@ -1813,5 +1813,19 @@
  "No output means: nothing has changed. Repeat the second line after every experiment, and you see at a glance what you still have to set back.": "Nəticə boşdursa, heç nə dəyişməyib. İkinci sətri hər təcrübədən sonra təkrarlayın, nəyi geri qaytarmalı olduğunuzu bir baxışda görürsünüz.",
  "What does this file reveal about a person?": "Bu fayl insan haqqında nəyi açır?",
  "From a handful of packets you learn which site somebody visited, and even which page, because HTTP is not encrypted. With HTTPS the name would remain, but the page would not.": "Bir ovuc paketdən kiminsə hansı sayta girdiyini, hətta hansı səhifəyə baxdığını öyrənirsiniz, çünki HTTP şifrələnmir. HTTPS olsaydı, ad qalar, səhifə görünməzdi.",
- "Be careful with the last line on Windows. It counts **every** reply as received, including “Destination host unreachable”. “Lost = 0 (0% loss)” is therefore no proof of success: read the lines above it.": "Windows-da son sətrə diqqət edin. O, **hər** cavabı alınmış sayır, “Destination host unreachable” da daxil olmaqla. Ona görə “Lost = 0 (0% loss)” uğurun sübutu deyil: yuxarıdakı sətirləri oxuyun."
+ "Be careful with the last line on Windows. It counts **every** reply as received, including “Destination host unreachable”. “Lost = 0 (0% loss)” is therefore no proof of success: read the lines above it.": "Windows-da son sətrə diqqət edin. O, **hər** cavabı alınmış sayır, “Destination host unreachable” da daxil olmaqla. Ona görə “Lost = 0 (0% loss)” uğurun sübutu deyil: yuxarıdakı sətirləri oxuyun.",
+ "The recording from step 4.": "4-cü addımdakı yazı.",
+ "Four ping requests": "Dörd ping sorğusu",
+ "Four replies": "Dörd cavab",
+ "The command prompt of PC0 with both pings from steps 5 and 7.": "PC0-ın əmr sətri, 5-ci və 7-ci addımlardakı hər iki ping ilə.",
+ "PC1 answers in the same network": "PC1 eyni şəbəkədə cavab verir",
+ "You have pinged the other network too": "O biri şəbəkəyə də ping göndərmisiniz",
+ "From there nothing comes back": "Oradan heç nə qayıtmır",
+ "The switch needs no configuration. In the end PC0 has `192.168.10.1` and PC1 `192.168.20.2`, both with the mask `255.255.255.0` and without a gateway. Without a router there is no way between the two networks.": "Switch-ə ayar lazım deyil. Sonda PC0-da `192.168.10.1`, PC1-də `192.168.20.2` olur, hər ikisi `255.255.255.0` maskası ilə və gateway olmadan. Router olmadan iki şəbəkə arasında yol yoxdur.",
+ "The three result lines from steps 2 and 4.": "2-ci və 4-cü addımlardakı üç nəticə sətri.",
+ "A file of at least 10 MB": "Ən azı 10 MB-lıq fayl",
+ "Three measurements": "Üç ölçmə",
+ "The second recording, from step 4.": "İkinci yazı, 4-cü addımdan.",
+ "Your large pings and the replies": "Böyük ping-ləriniz və cavabları",
+ "Nothing but pings": "Ping-dən başqa heç nə"
 }

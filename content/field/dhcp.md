@@ -38,6 +38,9 @@ Your connection is interrupted for a few seconds. Do not do this over remote acc
 5. Open the *Parameter Request List* in the request. What does your computer ask for?
 6. Compare the *Transaction ID* of all messages.
 @plain Asking for a new lease has four sentences: “Is anyone there?” – “Here is one.” – “I’ll take it.” – “Agreed.” || Renting a holiday flat: enquiry, offer, booking, confirmation. If you only want to extend, booking and confirmation are enough.
+@record The recording from step 4.
+* A DHCP message from your computer ~~ 1 ~~ dhcp and udp.dstport == 67
+* An answer of the DHCP server ~~ 1 ~~ dhcp and udp.srcport == 67
 @quiz
 ?order Put the messages of a new lease in order.
 + Discover
@@ -60,13 +63,30 @@ Your connection is interrupted for a few seconds. Do not do this over remote acc
 
 %% packet-tracer-dhcp-relay | Packet Tracer: one server for two networks | 35 | packettracer
 @steps
-1. One 2911 router, two switches, a PC on each side. The left side also gets a server.
+1. One 2911 router, two switches, a PC on each side. The left switch goes to *GigabitEthernet0/0*, the right one to *GigabitEthernet0/1*. The left side also gets a server.
 2. Networks: left `10.1.1.0/24`, right `10.1.2.0/24`, the router has `.1` on both sides, the server `10.1.1.10` (static).
 3. Server › **Services › DHCP**: create two pools, one for each network, each with its own gateway. Switch the service on.
 4. Left PC: DHCP. It works. Right PC: DHCP. It fails and gets 169.254.x.x.
 5. In simulation mode, watch where the Discover of the right PC ends.
 6. Router, interface on the right side: `ip helper-address 10.1.1.10`. Try again.
 @plain The PC’s call reaches only its own network. The relay passes it on to a server elsewhere. || Reception takes your order by word of mouth and passes it on to the kitchen, which you cannot see.
+@proof `show running-config` of the router and `ipconfig` of the right PC after step 6.
+* The router passes the requests on ~~ ip helper-address 10\.1\.1\.10
+* The right PC has an address from its own pool ~~ IPv4 Address[. ]*: ?10\.1\.2\.(?!1$)\d+$
+* Its gateway is the router ~~ ^(Default Gateway[. ]*: ?)?10\.1\.2\.1$
+@compare
+The pools stand on the server under *Services › DHCP*: `10.1.1.100` to `.150` with gateway `10.1.1.1`, and `10.1.2.100` to `.150` with gateway `10.1.2.1`, both with the mask `255.255.255.0`.
+```
+! Router: left network on g0/0, right network on g0/1
+hostname R1
+interface g0/0
+ ip address 10.1.1.1 255.255.255.0
+ no shutdown
+interface g0/1
+ ip address 10.1.2.1 255.255.255.0
+ ip helper-address 10.1.1.10
+ no shutdown
+```
 @quiz
 ? Why does the Discover of the right PC not reach the server at first?
 - The server knows only one of the pools :: The question does not even arrive.
@@ -116,7 +136,7 @@ Laptop LAPTOP3 comes from another building and is plugged in here. Half a minute
 - At the DNS settings of the tablet :: Without an address they play no role.
 = An empty pool and a filter look the same in the capture.
 
-%% kea-lab | Linux: your own DHCP server in a sealed room | 45 | terminal
+%% kea-lab | Linux: your own DHCP server in a sealed room | 45 | linux
 You set up a Kea server and a client in two network namespaces on one Linux machine. Both are connected only to each other, so no message gets into your real network. A virtual machine with Ubuntu 24.04 is suitable.
 @steps
 1. Install the packages and stop the service that starts automatically:
@@ -169,6 +189,10 @@ sudo ip netns exec cli udhcpc -i c0 -n -q -f -s /bin/true
 7. Wait two minutes and repeat the last command. Explain the result with the value from the configuration.
 8. Clean up: stop the server with Ctrl+C, then `sudo ip netns del srv` and `sudo ip netns del cli`.
 @plain You build a network that exists only inside your computer, and you may break everything in it. || A model railway: the trains may collide, and nobody at the real station is late.
+@proof The log of the server and the messages of the client from steps 5 and 6.
+* The server has given the address to the first client ~~ DHCP4_LEASE_ALLOC .*10\.70\.20\.100
+* For the second one there was none left ~~ ALLOC_ENGINE_V4_ALLOC_FAIL .*02:00:5e:00:20:09
+* The second client gives up ~~ no lease, failing
 @quiz
 ? Why do you build this lab in network namespaces?
 - Kea does not run anywhere else :: It runs on any Linux server.

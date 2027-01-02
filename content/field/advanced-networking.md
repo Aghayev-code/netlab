@@ -30,7 +30,7 @@ In a data centre, two customers use exactly the same addresses. Nevertheless the
 Containers are connected with the means you know: bridges, virtual cables, routes and NAT.
 @steps
 1. `docker network create red` and `docker network create blue`.
-2. `docker run -d --name red1 --network red nicolaka/netshoot sleep infinity`; `red2` the same way in `red`, `blue1` in `blue`.
+2. `docker run -d --name red1 --network red nicolaka/netshoot:v0.17 sleep infinity`; `red2` the same way in `red`, `blue1` in `blue`.
 3. In the first one: `docker exec red1 ip addr`, `docker exec red1 ip route`. Who is the gateway?
 4. `docker exec red1 ping -c 2 red2` and `docker exec red1 ping -c 2 blue1`. Which one fails, and with which message?
 5. `docker network inspect red`: subnet, gateway, containers.
@@ -38,6 +38,10 @@ Containers are connected with the means you know: bridges, virtual cables, route
 7. Connect red1 to the second network: `docker network connect blue red1`. Repeat steps 3 and 4.
 8. Clean up: `docker rm -f red1 red2 blue1`, `docker network rm red blue`.
 @plain Each container has its own small network world, and a virtual switch connects those that belong together. || A block of flats: each flat has its own sockets, and the fuse box decides which flats hang on the same circuit.
+@proof The output of steps 4, 6 and 7.
+* red1 reaches red2 ~~ bytes from red2
+* At first, red1 does not know the name blue1 ~~ blue1: .*(not resolve|not known|bad address|try again)
+* After step 7, red1 reaches blue1 ~~ bytes from blue1
 @quiz
 ? Why does the ping from red1 to blue1 fail at first?
 + They are in separate networks, and even the name is not known there
@@ -85,6 +89,10 @@ for host, port in targets:
 5. Write the result with the time into a file. Run it twice and compare.
 6. Let the script end with an error code if something that should be open is not: `raise SystemExit(1)`.
 @plain What you do by hand the third time, a script can do, always in the same way and with a record. || A baker uses a recipe and a scale. Not because baking without them is impossible, but because the hundredth loaf should be like the first.
+@proof The output of your finished script from two runs, with the time.
+* A port that is open ~~ ^.*:\d+.*\bopen\b
+* A name that does not exist ~~ name not found
+* Two runs with their times ~~ \b\d\d:\d\d\b[\s\S]*\b\d\d:\d\d\b
 @quiz
 ?match Which result do you expect?
 + A web server on 443 -> open

@@ -1556,7 +1556,6 @@
  "By the length of the single messages :: Different clients send the same length.": "Ayrı-ayrı mesajların uzunluğuna görə :: Müxtəlif müştərilər eyni uzunluqda göndərir.",
  "In a busy network several devices ask at the same time.": "Dolu şəbəkədə bir neçə cihaz eyni vaxtda soruşur.",
  "Packet Tracer: one server for two networks": "Packet Tracer: iki şəbəkə üçün bir server",
- "One 2911 router, two switches, a PC on each side. The left side also gets a server.": "Bir 2911 router, iki switch, hər tərəfdə bir PC. Sol tərəfə server də qoyulur.",
  "Networks: left `10.1.1.0/24`, right `10.1.2.0/24`, the router has `.1` on both sides, the server `10.1.1.10` (static).": "Şəbəkələr: sol `10.1.1.0/24`, sağ `10.1.2.0/24`, routerin hər iki tərəfdə `.1`, serverin `10.1.1.10` (statik).",
  "Server › **Services › DHCP**: create two pools, one for each network, each with its own gateway. Switch the service on.": "Server › **Services › DHCP**: hər şəbəkəyə bir olmaqla, hərəsi öz şlüzü ilə iki pool yaradın. Xidməti işə salın.",
  "Left PC: DHCP. It works. Right PC: DHCP. It fails and gets 169.254.x.x.": "Sol PC: DHCP. İşləyir. Sağ PC: DHCP. Alınmır və 169.254.x.x olur.",
@@ -1674,5 +1673,18 @@
  "What is left after the exclusions?": "İstisnalardan sonra nə qalır?",
  "This is how a Cisco router calculates: the whole subnet minus the exclusions. Compare the result with your plan before you enter the pool.": "Cisco routeri belə hesablayır: bütün alt şəbəkə çıx istisnalar. Ehtiyatı yazmazdan əvvəl nəticəni planla tutuşdurun.",
  "From the log line to the packets": "Jurnal sətrindən paketlərə",
- "The number from the log leads to exactly four packets: one complete lease. Besides, the file contains one refusal and one complaint. The server has spoken five times.": "Jurnaldakı nömrə düz dörd paketə aparır: bir tam icarə. Bundan başqa faylda bir rədd və bir etiraz var. Server beş dəfə danışıb."
+ "The number from the log leads to exactly four packets: one complete lease. Besides, the file contains one refusal and one complaint. The server has spoken five times.": "Jurnaldakı nömrə düz dörd paketə aparır: bir tam icarə. Bundan başqa faylda bir rədd və bir etiraz var. Server beş dəfə danışıb.",
+ "The recording from step 4.": "4-cü addımdakı yazı.",
+ "A DHCP message from your computer": "Kompüterinizdən DHCP mesajı",
+ "An answer of the DHCP server": "DHCP serverin cavabı",
+ "One 2911 router, two switches, a PC on each side. The left switch goes to *GigabitEthernet0/0*, the right one to *GigabitEthernet0/1*. The left side also gets a server.": "Bir 2911 router, iki switch, hər tərəfdə bir PC. Sol switch *GigabitEthernet0/0*-a, sağ switch *GigabitEthernet0/1*-ə qoşulur. Sol tərəfə server də qoyulur.",
+ "`show running-config` of the router and `ipconfig` of the right PC after step 6.": "6-cı addımdan sonra routerin `show running-config` və sağdakı PC-nin `ipconfig` çıxışı.",
+ "The router passes the requests on": "Router sorğuları ötürür",
+ "The right PC has an address from its own pool": "Sağdakı PC öz hovuzundan ünvan alıb",
+ "Its gateway is the router": "Onun gateway-i routerdir",
+ "The pools stand on the server under *Services › DHCP*: `10.1.1.100` to `.150` with gateway `10.1.1.1`, and `10.1.2.100` to `.150` with gateway `10.1.2.1`, both with the mask `255.255.255.0`.": "Hovuzlar serverdə *Services › DHCP* altındadır: `10.1.1.100`–`.150`, gateway `10.1.1.1`, və `10.1.2.100`–`.150`, gateway `10.1.2.1`, hər ikisi `255.255.255.0` maskası ilə.",
+ "The log of the server and the messages of the client from steps 5 and 6.": "5-ci və 6-cı addımlardan serverin jurnalı və müştərinin mesajları.",
+ "The server has given the address to the first client": "Server ünvanı birinci müştəriyə verib",
+ "For the second one there was none left": "İkinciyə heç nə qalmayıb",
+ "The second client gives up": "İkinci müştəri əl çəkir"
 }

@@ -70,7 +70,7 @@ Recorded at the cable of the server 10.9.0.5. The client 10.1.0.10 reports: “P
 - Give the server a faster network card :: It has already answered within 0.1 ms.
 = With routes, with a shared gateway address, or with a firewall pair that shares its state.
 
-%% linux-namespaces | Linux: two routers out of nothing | 40 | terminal
+%% linux-namespaces | Linux: two routers out of nothing | 40 | linux
 You need a Linux system with administrator rights (`sudo -i`), for example a virtual machine. Everything happens in memory: after a restart nothing of it is left.
 @steps
 1. Four worlds: `for n in pc r1 r2 srv; do ip netns add $n; done`
@@ -84,6 +84,10 @@ You need a Linux system with administrator rights (`sudo -i`), for example a vir
 9. Play with it: `ip -n r1 route get 10.9.0.5`, a black hole with `ip -n r1 route add blackhole 10.5.5.0/24`, or `ip -n r1 link set wan down`, then `up`, and then look at the table of r1.
 10. Tidy up: `for n in pc r1 r2 srv; do ip netns del $n; done`
 @plain Every namespace believes that it is a computer of its own. So one laptop becomes a network with two routers, on which you may break everything. || In a flight simulator you may crash as often as you like, and the next morning all the aircraft are still there.
+@proof The output of the three pings from steps 6, 7 and 8.
+* Without a route, r1 answers ~~ ^From 10\.1\.0\.1 icmp_seq=\d+ Destination Net Unreachable
+* Without a way back, nobody answers ~~ transmitted, 0 received, 100% packet loss
+* With both routes the server answers ~~ bytes from 10\.9\.0\.5: icmp_seq=\d+ ttl=62
 @quiz
 ? What does the PC see in step 6?
 - Nothing at all, each ping runs into a timeout :: That only comes in step 7.
@@ -119,6 +123,10 @@ You need a Linux system with administrator rights (`sudo -i`), for example a vir
 5. Find a hop that shows only stars although later hops answer.
 6. Repeat in an hour. Has the path changed?
 @plain traceroute sends packets that expire after 1, 2, 3 … stations. Each station that throws one away introduces itself. || You send postcards with the note “return after the first, second, third post office”. From the stamps on them you learn the route.
+@proof The routing table from step 1 and the path from step 2. You may replace your public address.
+* The default route ~~ (^0\.0\.0\.0 0\.0\.0\.0 |^default )
+* The first hop is private ~~ ^1 .*\b(10|192\.168|172\.(1[6-9]|2\d|3[01])|100)\.\d+\.\d+
+* A path of at least four hops ~~ ^4 (\*|<?\d)
 @quiz
 ? Hop 4 shows * * *, hops 5 to 9 answer normally. What does that mean?
 + Router 4 forwards but does not report expired packets, or limits such reports
@@ -141,14 +149,61 @@ You need a Linux system with administrator rights (`sudo -i`), for example a vir
 
 %% packet-tracer-static-routes | Packet Tracer: three routers, static routes | 40 | packettracer
 @steps
-1. Three 2911 routers in a row, a PC on the first and on the last. Networks: `10.0.1.0/24`, link `10.0.12.0/30`, link `10.0.23.0/30`, `10.0.3.0/24`.
-2. Configure all interfaces and switch them on.
-3. R1: `ip route 10.0.3.0 255.255.255.0 10.0.12.2`. R2: the same destination via R3.
+1. Place three **2911** routers and two PCs in a row: PC1 – R1 – R2 – R3 – PC2. Cable them as in the table, PC1 to g0/0 of R1 and PC2 to g0/0 of R3.
+
+| Device | Interface | Address | Leads to |
+| --- | --- | --- | --- |
+| R1 | g0/0 | `10.0.1.1/24` | PC1 |
+| R1 | g0/1 | `10.0.12.1/30` | R2 |
+| R2 | g0/0 | `10.0.12.2/30` | R1 |
+| R2 | g0/1 | `10.0.23.1/30` | R3 |
+| R3 | g0/1 | `10.0.23.2/30` | R2 |
+| R3 | g0/0 | `10.0.3.1/24` | PC2 |
+| PC1 | – | `10.0.1.10/24` | gateway `10.0.1.1` |
+| PC2 | – | `10.0.3.10/24` | gateway `10.0.3.1` |
+
+2. Configure all six interfaces. For the first one: `enable`, `configure terminal`, `hostname R1`, `interface g0/0`, `ip address 10.0.1.1 255.255.255.0`, `no shutdown`. A /30 has the mask `255.255.255.252`. Afterwards `show ip interface brief` must say *up* twice in every line with an address.
+3. R1: `ip route 10.0.3.0 255.255.255.0 10.0.12.2`. R2: the same destination via `10.0.23.2`.
 4. Ping from PC to PC. It fails. Use simulation mode to see where the reply ends.
-5. Add the routes back: R3 to `10.0.1.0/24`, and R2 as well.
-6. On R1 replace the route by a default route: `ip route 0.0.0.0 0.0.0.0 10.0.12.2`.
+5. Add the routes back: on R3 `ip route 10.0.1.0 255.255.255.0 10.0.23.1`, on R2 the same destination via `10.0.12.1`. Now the ping works; the very first one may still be lost to ARP.
+6. On R1 remove the route by putting `no` in front of it, and enter a default route: `ip route 0.0.0.0 0.0.0.0 10.0.12.2`.
 7. Read `show ip route` on R1 and find the marks C, L, S and S*.
 @plain Every router knows only the next step. And the way back must be known too. || You ask your way through a town, and everyone tells you only the next corner. You also need someone who can tell you how to get home.
+@proof `show ip route` of R1 after step 6 and of R2, and a successful ping from PC1 to PC2.
+* R1 has a default route ~~ ^S\* 0\.0\.0\.0/0 \[1/0\] via 10\.0\.12\.2
+* R2 knows the way back ~~ ^S 10\.0\.1\.0(/24)? \[1/0\] via 10\.0\.12\.1
+* PC2 answers ~~ ^Reply from 10\.0\.3\.\d+: bytes=32
+@compare
+The PCs have `10.0.1.10` with gateway `10.0.1.1`, and `10.0.3.10` with gateway `10.0.3.1`. In step 6, the default route replaces the route of R1.
+```
+hostname R1
+interface g0/0
+ ip address 10.0.1.1 255.255.255.0
+ no shutdown
+interface g0/1
+ ip address 10.0.12.1 255.255.255.252
+ no shutdown
+ip route 10.0.3.0 255.255.255.0 10.0.12.2
+
+hostname R2
+interface g0/0
+ ip address 10.0.12.2 255.255.255.252
+ no shutdown
+interface g0/1
+ ip address 10.0.23.1 255.255.255.252
+ no shutdown
+ip route 10.0.3.0 255.255.255.0 10.0.23.2
+ip route 10.0.1.0 255.255.255.0 10.0.12.1
+
+hostname R3
+interface g0/0
+ ip address 10.0.3.1 255.255.255.0
+ no shutdown
+interface g0/1
+ ip address 10.0.23.2 255.255.255.252
+ no shutdown
+ip route 10.0.1.0 255.255.255.0 10.0.23.1
+```
 @quiz
 ? Why did the first ping fail although the request reached the target?
 + There was no route for the reply

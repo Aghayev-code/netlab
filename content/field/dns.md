@@ -41,6 +41,10 @@ Users report five different problems with names. All five are in this file.
 6. With dig: `dig example.com` twice in a row. Compare the TTL. Then `dig +trace example.com`.
 7. Show your own cache on Windows: `ipconfig /displaydns`. Empty it: `ipconfig /flushdns`.
 @plain You can ask the directory yourself instead of leaving it to the browser. || If a friend claims that a shop has closed, you call the shop yourself.
+@proof The output of steps 2, 3 and 5.
+* The mail servers with their preference ~~ mail exchanger = (\d+ )?\S*gmail-smtp-in\S*google\.com
+* The SPF entry ~~ v=spf1 include:_spf\.google\.com
+* The name that does not exist ~~ nothing\.invalid.*(NXDOMAIN|Non-existent domain)
 @quiz
 ? nslookup says “Non-authoritative answer”. What does that mean?
 + The answer comes from a resolver
@@ -85,12 +89,16 @@ printer  300 IN A   192.168.1.60
 scan     300 IN CNAME printer
 ```
 
-3. Start it in this folder: `docker run --rm -p 1053:53/udp -v "${PWD}:/cfg" coredns/coredns -conf /cfg/Corefile`.
+3. Start it in this folder: `docker run --rm -p 1053:53/udp -v "${PWD}:/cfg" coredns/coredns:1.15.0 -conf /cfg/Corefile`.
 4. In a second window: `nslookup -port=1053 printer.home.test 127.0.0.1`.
 5. Ask for `scan.home.test` and for `nas.home.test`. Read the log in the first window.
 6. Change the printer’s address, raise the serial number from 1 to 2 and wait about a minute. Ask again.
 7. Stop with Ctrl+C. The container removes itself.
 @plain A zone file is a list: name, type, value. The server only reads it out. || A telephone list on the office wall. Someone looks after it, and when a number changes, a new date goes at the top.
+@proof The log of CoreDNS from the first window, after step 6.
+* A question for the alias scan ~~ A IN scan\.home\.test\..* NOERROR
+* A question for a name that is not in the zone ~~ A IN nas\.home\.test\..* NXDOMAIN
+* The changed zone has been loaded ~~ Successfully reloaded zone "home\.test\.".* (?!1 SOA)\d+ SOA serial
 @quiz
 ? What does the question for nas.home.test return?
 - SERVFAIL, the server is overloaded :: It answers at once.
@@ -226,6 +234,10 @@ delv @127.0.0.1 -a anchor +root=bakery.test mail.bakery.test A
 
 9. Repair it: sign once more without dates, restart, check. Finish with `exit`. The container deletes itself.
 @plain The server does not notice that something is wrong. Only whoever checks the signature notices it. || A forged banknote lies in the till like all the others. It is only noticed by the cashier who holds it up to the light.
+@proof The output of `delv` from steps 6, 7 and 8.
+* The signature is valid ~~ ^; fully validated
+* The false address is noticed ~~ RRSIG failed to verify
+* The expired signature is noticed ~~ RRSIG has expired
 @quiz
 ? The final dot is missing, but named-checkzone says OK. Why?
 - The tool ignores all CNAME records :: It checks them as well.

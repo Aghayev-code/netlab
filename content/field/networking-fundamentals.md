@@ -37,6 +37,9 @@ Now with real traffic. Record only on your own network or with permission: a cap
 6. Open the ICMP part of the reply and read the line *Response time*. Compare it with what ping printed.
 7. Save the file if you like: **File › Save As**. It is your first own capture.
 @plain ping sends a small question and waits for the same text to come back. || You knock on a neighbour’s door and count the seconds until you hear “yes?”.
+@record The recording from step 4.
+* Four ping requests ~~ 4 ~~ icmp.type == 8
+* Four replies ~~ 4 ~~ icmp.type == 0
 @quiz
 ?input Four pings, all answered: how many ICMP packets do you see?
 + 8
@@ -65,6 +68,12 @@ Two PCs and one switch, built in the program used in Cisco’s own courses.
 6. Switch to **Simulation** (bottom right), run `arp -d` and ping again. Step forward with the arrow and click the coloured envelopes.
 7. Change PC1 to `192.168.20.2` and ping that address.
 @plain Packet Tracer is a construction kit: you plug devices together and see whether they talk. || A flight simulator for networks. You may crash as often as you like, and nobody loses their connection.
+@proof The command prompt of PC0 with both pings from steps 5 and 7.
+* PC1 answers in the same network ~~ ^Reply from 192\.168\.10\.2: bytes=32
+* You have pinged the other network too ~~ ^Pinging 192\.168\.20\.2 with 32 bytes
+* From there nothing comes back ~~ !^Reply from 192\.168\.20\.2
+@compare
+The switch needs no configuration. In the end PC0 has `192.168.10.1` and PC1 `192.168.20.2`, both with the mask `255.255.255.0` and without a gateway. Without a router there is no way between the two networks.
 @quiz
 ? Why are the switch ports amber for about half a minute?
 + Spanning Tree checks for loops before it forwards
@@ -126,6 +135,9 @@ curl -L -o /dev/null -w "%{size_download} bytes in %{time_total} s\n" <address>
 5. Repeat it with a file from another provider. Does the result change?
 6. Write into a small table: time of day, cable or Wi-Fi, server, Mbit/s, share of the contract.
 @plain Measure several times and change one thing each time. Then you know what slows it down. || If you want to know which way to work is the quickest, you do not stop the time only once, in the rain.
+@proof The three result lines from steps 2 and 4.
+* A file of at least 10 MB ~~ ^\d{8,} bytes in [\d.,]+ s
+* Three measurements ~~ bytes in [\d.,]+ s[\s\S]*bytes in [\d.,]+ s[\s\S]*bytes in [\d.,]+ s
 @quiz
 ?input In our measurement curl printed “22068596 bytes in 14.716318 s”. How many Mbit/s is that, to the nearest whole number?
 + 12
@@ -154,6 +166,9 @@ The same fault, recorded twice: once carelessly and once professionally. You do 
 6. In `careless.pcapng`, filter for the address of one website and save only these packets: *File › Export Specified Packets › Displayed*.
 7. Delete `careless.pcapng`.
 @plain What you have not recorded cannot be lost, stolen or published. || Whoever takes only the shopping list along does not lose the whole wallet.
+@record The second recording, from step 4.
+* Your large pings and the replies ~~ 4 ~~ icmp and frame.len > 1000
+* Nothing but pings ~~ 0 ~~ not icmp
 @quiz
 ?input Four pings, all answered, capture filter `icmp and host <gateway>`: how many packets are in the file, if nothing else pings?
 + 8

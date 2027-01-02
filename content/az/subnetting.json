@@ -1217,5 +1217,18 @@
  "Before and after enlarging": "Böyütməzdən əvvəl və sonra",
  "Check on some PCs whether the new prefix length has arrived. Devices with fixed addresses do not get it by themselves. They are the typical leftovers.": "Bir neçə PC-də yeni prefiks uzunluğunun gəlib-gəlmədiyini yoxlayın. Sabit ünvanlı cihazlar onu özləri almır. Tipik yaddan çıxanlar onlardır.",
  "An endless trainer": "Sonsuz məşqçi",
- "Ten tasks a day for two weeks are better than two hours before the exam. Aim for under ten seconds each.": "İki həftə, gündə on tapşırıq imtahandan əvvəlki iki saatdan yaxşıdır. Hərəsinə on saniyədən az vaxt hədəfləyin."
+ "Ten tasks a day for two weeks are better than two hours before the exam. Aim for under ten seconds each.": "İki həftə, gündə on tapşırıq imtahandan əvvəlki iki saatdan yaxşıdır. Hərəsinə on saniyədən az vaxt hədəfləyin.",
+ "Your whole Python session, steps 3 to 7.": "Bütün Python sessiyanız, 3–7-ci addımlar.",
+ "The right subnet": "Düzgün alt şəbəkə",
+ "Its broadcast address": "Onun broadcast ünvanı",
+ "Four networks become one": "Dörd şəbəkə bir olur",
+ "One step further, they do not": "Bir addım o yana alınmır",
+ "On router A: `show ip route` and the message from step 7. From the PC in office A: the ping from step 6.": "Router A-da: `show ip route` və 7-ci addımın mesajı. A ofisindəki PC-dən: 6-cı addımın ping-i.",
+ "The route to office B": "B ofisinə marşrut",
+ "The PC in office B answers": "B ofisindəki PC cavab verir",
+ "The router refuses the overlap": "Router üst-üstə düşməni rədd edir",
+ "The PC in office A has `192.168.30.2` with gateway `192.168.30.1`, the one in office B `192.168.30.130` with gateway `192.168.30.129`.": "A ofisindəki PC-də `192.168.30.2` və gateway `192.168.30.1`, B ofisindəkində `192.168.30.130` və gateway `192.168.30.129`.",
+ "The questions to the system from steps 5 and 6, with commands and answers.": "5-ci və 6-cı addımlarda sistemə verilən suallar, əmr və cavabları ilə.",
+ "A destination behind the gateway": "Gateway-in arxasında bir təyinat",
+ "A destination in your own subnet": "Öz alt şəbəkənizdə bir təyinat"
 }

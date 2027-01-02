@@ -3,6 +3,7 @@ import type { Course, FieldLab, Stage, Step } from '../content/load.ts'
 import { LABS } from '../content/labs.ts'
 import { earlierOrders } from '../content/earlier-orders.ts'
 import { EXAM_DRAW } from '../content/policy.ts'
+import { checkCounts, checkText } from '../shared/proof.ts'
 import type { FieldLink, FieldView, HistoryRow, PathView, StageLink, StageView, StepView, SubmitResult, SubView } from '../shared/api.ts'
 import { gradeLab, publicLab, type Lab, type LabSubmission } from '../shared/labs.ts'
 import { deriveProgress, passMark, rollUp, type StageState } from '../shared/progress.ts'
@@ -34,10 +35,10 @@ export class Learning {
     return rows.length
   }
   /** Number of completed stages and passed final assessments for a set of passed steps. */
-  summary(steps: string[], finished: string[] = []) { const p = deriveProgress(this.course.stages, new Set(steps), false, new Map(finished.map((id) => [id, true]))); return { completed: p.completed, field: steps.filter((s) => this.course.fields.has(s.split('#')[0])).length, exams: this.course.modules.filter((m) => m.exam && p.stages.get(m.exam.id)!.state === 'done').length } }
+  summary(steps: string[], finished: string[] = []) { const p = deriveProgress(this.course.stages, new Set(steps), false, new Map(finished.map((id) => [id, true]))); return { completed: p.completed, field: steps.filter((s) => s.endsWith('#field') && this.course.fields.has(s.split('#')[0])).length, exams: this.course.modules.filter((m) => m.exam && p.stages.get(m.exam.id)!.state === 'done').length } }
   private link(s: Stage, st: Map<string, StageState>): StageLink { return { id: s.id, title: s.title, kind: s.kind, state: st.get(s.id)!.state, minutes: s.minutes, ...(s.steps.some((x) => x.kind === 'lab') ? { lab: true } : {}) } }
 
-  private fieldLink(f: FieldLab, passed: Set<string>): FieldLink { return { id: f.id, title: f.title, minutes: f.minutes, tools: f.tools, capture: f.capture, done: passed.has(f.step.id) } }
+  private fieldLink(f: FieldLab, passed: Set<string>): FieldLink { return { id: f.id, title: f.title, minutes: f.minutes, tools: f.tools, capture: f.capture, done: passed.has(f.step.id), proven: passed.has(`${f.id}#proof`) } }
   private fieldsOf(module: string, passed: Set<string>) { return [...this.course.fields.values()].filter((f) => f.module === module).map((f) => this.fieldLink(f, passed)) }
 
   async path(user: Learner): Promise<PathView> {
@@ -88,8 +89,18 @@ export class Learning {
     const f = this.course.fields.get(id)
     if (!f) throw new ApiError(404, 'not_found', 'This lab does not exist.')
     const passed = await this.passes(user.id), t = (await this.tally(user.id, [f.step.id])).get(f.step.id), seed = this.seed(user.id, f.step.id, t?.n ?? 0), m = this.course.modules.find((x) => x.id === f.module)!, qs = f.step.questions!
-    return { ...this.fieldLink(f, passed), intro: f.intro, how: f.how, plain: f.plain, module: { id: m.id, num: m.num, title: m.title, english: m.english }, others: this.fieldsOf(m.id, passed),
+    return { ...this.fieldLink(f, passed), intro: f.intro, how: f.how, plain: f.plain, compare: f.compare, proof: f.proof && { kind: f.proof.kind, ask: f.proof.ask, done: passed.has(`${f.id}#proof`), rules: f.proof.rules.map((r) => ({ label: r.label, filter: r.filter })) }, module: { id: m.id, num: m.num, title: m.title, english: m.english }, others: this.fieldsOf(m.id, passed),
       step: { id: f.step.id, kind: 'field', title: f.step.title, state: passed.has(f.step.id) ? 'done' : 'open', attempts: t?.n ?? 0, best: t && { score: t.score, total: t.total }, questions: qs.map((q) => toPublic(q, seed)), passMark: passMark(qs.length, f.step.threshold) } }
+  }
+
+  /** Evidence of a real-tool lab. Only the fact that it was accepted is stored, never the text or the counts. */
+  async submitProof(user: Learner, id: string, sent: { text?: string; counts?: number[] }): Promise<{ passed: boolean; results: boolean[] }> {
+    const proof = this.course.fields.get(id)?.proof
+    if (!proof) throw new ApiError(404, 'not_found', 'This lab asks for no evidence.')
+    if (proof.kind === 'text' ? !sent.text?.trim() : sent.counts?.length !== proof.rules.length) throw new ApiError(422, 'incomplete', proof.kind === 'text' ? 'Paste your output first.' : 'Choose your recording first.')
+    const results = proof.kind === 'text' ? checkText(proof, sent.text!) : checkCounts(proof, sent.counts!), passed = results.every(Boolean)
+    if (passed) await this.db.q('INSERT INTO step_passes(user_id, step_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [user.id, `${id}#proof`])
+    return { passed, results }
   }
 
   private async openStep(user: Learner, stepId: string, kinds: string[]) {

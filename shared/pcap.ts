@@ -185,6 +185,7 @@ function dissect(f: Frame): Out {
       while ((type === 0x8100 || type === 0x88a8) && b.length >= o + 4) { const id = String(u16(b, o) & 0xfff); out.tags['vlan.id'] = id; out.layers.push({ name: '802.1Q VLAN', fields: [['VLAN', id], ['Priority', String(b[o] >> 5)]] }); type = u16(b, o + 2); o += 4 }
       net(type, b.subarray(o), out)
     } else if (f.link === 113) { need(b, 16); net(u16(b, 14), b.subarray(16), out) }
+    else if (f.link === 0 || f.link === 108) { need(b, 24); net(b[4] >> 4 === 6 ? 0x86dd : 0x0800, b.subarray(4), out) } // loopback on Windows and macOS
     else if (f.link === 276) { need(b, 20); net(u16(b, 0), b.subarray(20), out) }
     else if ([12, 14, 101, 228, 229].includes(f.link)) { need(b, 20); net(b[0] >> 4 === 6 ? 0x86dd : 0x0800, b, out) }
     else { out.info = `Link type ${f.link} is not supported`; }

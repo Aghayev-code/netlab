@@ -1906,7 +1906,7 @@
  "You run CoreDNS with a small zone of your own.": "Kiçik öz zonanızla CoreDNS işlədirsiniz.",
  "Create an empty folder with a file named `Corefile`:": "`Corefile` adlı faylı olan boş qovluq yaradın:",
  "A second file named `zone`, without a file extension:": "Uzantısı olmayan `zone` adlı ikinci fayl:",
- "Start it in this folder: `docker run --rm -p 1053:53/udp -v \"${PWD}:/cfg\" coredns/coredns -conf /cfg/Corefile`.": "Bu qovluqda başladın: `docker run --rm -p 1053:53/udp -v \"${PWD}:/cfg\" coredns/coredns -conf /cfg/Corefile`.",
+ "Start it in this folder: `docker run --rm -p 1053:53/udp -v \"${PWD}:/cfg\" coredns/coredns:1.15.0 -conf /cfg/Corefile`.": "Bu qovluqda başladın: `docker run --rm -p 1053:53/udp -v \"${PWD}:/cfg\" coredns/coredns:1.15.0 -conf /cfg/Corefile`.",
  "In a second window: `nslookup -port=1053 printer.home.test 127.0.0.1`.": "İkinci pəncərədə: `nslookup -port=1053 printer.home.test 127.0.0.1`.",
  "Ask for `scan.home.test` and for `nas.home.test`. Read the log in the first window.": "`scan.home.test` və `nas.home.test` soruşun. Birinci pəncərədə jurnalı oxuyun.",
  "Change the printer’s address, raise the serial number from 1 to 2 and wait about a minute. Ask again.": "Printerin ünvanını dəyişin, serial nömrəsini 1-dən 2-yə artırın və təxminən bir dəqiqə gözləyin. Yenidən soruşun.",
@@ -2081,5 +2081,17 @@
  "Recursion on, answers for all :: Then it can be misused by everybody.": "Rekursiya açıqdır, cavab hamıya :: Onda ondan hər kəs sui-istifadə edə bilər.",
  "Recursion off, answers only for your network :: Then nobody outside finds your names.": "Rekursiya söndürülüb, cavab yalnız öz şəbəkənizə :: Onda çöldə adlarınızı heç kim tapmır.",
  "Recursion on, zone transfer for all :: Two mistakes at once.": "Rekursiya açıqdır, zone transfer hamıya :: Eyni vaxtda iki səhv.",
- "The resolver for your people is a second, separate server.": "Adamlarınız üçün resolver ikinci, ayrıca serverdir."
+ "The resolver for your people is a second, separate server.": "Adamlarınız üçün resolver ikinci, ayrıca serverdir.",
+ "The output of steps 2, 3 and 5.": "2, 3 və 5-ci addımların çıxışı.",
+ "The mail servers with their preference": "Üstünlükləri ilə poçt serverləri",
+ "The SPF entry": "SPF qeydi",
+ "The name that does not exist": "Mövcud olmayan ad",
+ "The log of CoreDNS from the first window, after step 6.": "6-cı addımdan sonra birinci pəncərədən CoreDNS jurnalı.",
+ "A question for the alias scan": "scan alias-ı üçün sorğu",
+ "A question for a name that is not in the zone": "Zonada olmayan ad üçün sorğu",
+ "The changed zone has been loaded": "Dəyişdirilmiş zona yüklənib",
+ "The output of `delv` from steps 6, 7 and 8.": "6, 7 və 8-ci addımlardan `delv` çıxışı.",
+ "The signature is valid": "İmza etibarlıdır",
+ "The false address is noticed": "Saxta ünvan aşkarlanıb",
+ "The expired signature is noticed": "Vaxtı keçmiş imza aşkarlanıb"
 }
