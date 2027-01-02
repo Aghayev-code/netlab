@@ -23,6 +23,20 @@ const v6Commands = (net: Net, d: Device) => (!net.six.active || d.type === 'swit
 const zone = (net: Net, d: Device) => d.ifaces.flatMap((i) => net.six.addrs(d, i).map((a) => ({ i, a, ip: short6(a.ip), ll: (a.ip[0] & 0xffc0) === 0xfe80 })))
 const neighbours = (net: Net, d: Device) => [...net.six.neigh.get(d.id) ?? []]
 
+/** Writes a command out in full, as a network device understands it: “sh ip ro” is “show ip route”. */
+export function fullCommand(net: Net, d: Device, line: string): string {
+  const w = line.trim().toLowerCase().split(/\s+/)
+  if (isHost(d) || (w[0] !== 'show' && w[0] !== 'sh')) return line.trim()
+  const rest = w.slice(1), typed = rest.join(' '), all = [...commandsOf(d), ...v6Commands(net, d)].filter((k) => k.startsWith('show ') && !k.endsWith('fa0/1')).map((k) => k.slice(5))
+  if (all.includes(typed)) return `show ${typed}`
+  const hits = all.filter((k) => { const c = k.split(' '); return rest.length > 0 && rest.length <= c.length && rest.every((x, i) => c[i].startsWith(x)) })
+  if (hits.length === 1) return `show ${hits[0]}`
+  if (hits.length && d.type === 'switch' && rest.length === 1 && hits.every((h) => h.startsWith('interfaces'))) return 'show interfaces status'
+  return hits.length ? (new Set(hits.map((h) => h.split(' ')[rest.length - 1])).size > 1 ? `% Ambiguous command: "${w.join(' ')}"` : '% Incomplete command.') : `show ${typed}`
+}
+/** True if the command line was not understood at all, so nothing was observed. */
+export const refused = (r: TermResult) => /is not recognized as|command not found|^% (Invalid|Ambiguous|Incomplete)|^Usage:|^Supported:/.test(r.out[0] ?? '')
+
 export function exec(net: Net, devId: string, line: string): TermResult {
   const d = net.device(devId)!, argv = line.trim().split(/\s+/), cmd = argv[0]?.toLowerCase() ?? '', a = argv.slice(1), win = d.os === 'windows'
   if (!cmd) return { out: [] }
@@ -30,7 +44,10 @@ export function exec(net: Net, devId: string, line: string): TermResult {
   const unknown = { out: [win ? `'${argv[0]}' is not recognized as an internal or external command.` : isHost(d) ? `${argv[0]}: command not found` : '% Invalid input detected.', 'Type "help" to list the commands this simulator supports.'] }
   if (cmd === 'clear' || cmd === 'cls') return { out: [], clear: true }
   if (cmd === 'help' || cmd === '?') return { out: ['Commands supported by this simulator:', ...known.map((k) => `  ${k}`)] }
-  if (cmd === 'show') return show(net, d, a.join(' ').toLowerCase()) ?? unknown
+  if (cmd === 'show' || (cmd === 'sh' && !isHost(d))) {
+    const full = fullCommand(net, d, line)
+    return full.startsWith('%') ? { out: [full] } : show(net, d, full.replace(/^show /, '')) ?? unknown
+  }
   if (!known.some((k) => k.split(' ')[0] === cmd)) return unknown
   switch (cmd) {
     case 'netsh': return /^interface\s+ipv6\s+show\s+nei/i.test(a.join(' ')) ? { out: ['Internet Address                              Physical Address   Type', ...neighbours(net, d).map(([i, m]) => `${col(i, 46)}${col(m.toLowerCase().replaceAll(':', '-'), 19)}Reachable`)] } : { out: ['Supported: netsh interface ipv6 show neighbors'] }

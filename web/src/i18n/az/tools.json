@@ -4054,5 +4054,17 @@
  "{0}: {1} belongs to no session this firewall has seen, so it is dropped.": "{0}: {1} bu firewall-un gördüyü heç bir sessiyaya aid deyil, ona görə atılır.",
  "{0} is the broadcast address of a subnet, not a device. Most systems do not answer a ping to it.": "{0} cihaz deyil, altşəbəkənin broadcast ünvanıdır. Əksər sistemlər ona göndərilən ping-ə cavab vermir.",
  "ping: Do you want to ping broadcast? Then -b. If not, check your local firewall rules": "ping: Broadcast ünvanına ping göndərmək istəyirsiniz? Onda -b. Yoxsa, yerli firewall qaydalarınızı yoxlayın",
- "^C  (stopped here after 10; a real one runs until you press Ctrl+C)": "^C  (burada 10-dan sonra dayandırıldı; real ping Ctrl+C basılana qədər davam edir)"
+ "^C  (stopped here after 10; a real one runs until you press Ctrl+C)": "^C  (burada 10-dan sonra dayandırıldı; real ping Ctrl+C basılana qədər davam edir)",
+ "{0} does not have the address from the plan, {1}.": "{0} plandakı ünvana ({1}) malik deyil.",
+ "{0} has no DHCP range for the network of {1}.": "{0} üzərində {1} şəbəkəsi üçün DHCP diapazonu yoxdur.",
+ "The DHCP range on {0} is {1} to {2}; the plan says {3} to {4}.": "{0} üzərində DHCP diapazonu {1} – {2}-dir; plan {3} – {4} deyir.",
+ "The DHCP range from {0} does not hand out the gateway {1}.": "{0} ilə başlayan DHCP diapazonu {1} gateway-ini vermir.",
+ "The DHCP range from {0} does not hand out the DNS server {1}.": "{0} ilə başlayan DHCP diapazonu {1} DNS serverini vermir.",
+ "{0} is not cabled to a switch.": "{0} kabellə switch-ə qoşulmayıb.",
+ "Spanning Tree is off on {0}.": "{0} üzərində Spanning Tree söndürülüb.",
+ "If {0} fails, {1} becomes the root, not {2}.": "{0} sıradan çıxsa, root {2} yox, {1} olur.",
+ "Rule {0} of {1} permits more than necessary, for example {2}{3} from {4} to {5}.": "{1} üzərində {0}-ci qayda lazım olandan çoxuna icazə verir, məsələn: {2}{3}, {4} ünvanından {5} ünvanına.",
+ "The command was run on {0}, but it did not reach its target.": "Komanda {0} üzərində icra olunub, amma hədəfinə çatmayıb.",
+ "% Ambiguous command: \"{0}\"": "% Ambiguous command: \"{0}\"",
+ "% Incomplete command.": "% Incomplete command."
 }

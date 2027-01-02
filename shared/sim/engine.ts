@@ -12,7 +12,7 @@ import { fmtIp, networkOf, parseCidr, parseIp, sameSubnet, notAHost } from '../i
 import { isBridge, isHost, isRouter, inVlanList } from './build.ts'
 import { ospfRoutes, stpTree, type StpTree } from './control.ts'
 import { isV6, Six } from './six.ts'
-import type { AppData, Device, Frame, Iface, IpPacket, OpResult, Topology, TraceStep } from './types.ts'
+import type { AclRule, AppData, Device, Frame, Iface, IpPacket, OpResult, Topology, TraceStep } from './types.ts'
 
 export const BROADCAST = 'FF:FF:FF:FF:FF:FF'
 const MAX_EVENTS = 4000
@@ -24,6 +24,11 @@ const NULL0: Iface = { id: 'Null0', mac: '', up: true }
 const vmac = (ip: string) => `00:00:5E:00:01:${(parseIp(ip)! & 255).toString(16).padStart(2, '0').toUpperCase()}`
 export interface NatEntry { dev: string; proto: string; inside: string; global: string; remote: string; port?: number; gport?: number }
 
+/** Index of the first rule that matches; -1 means that only the implicit deny is left. */
+export const firstRule = (acl: AclRule[] | undefined, proto: string, src: number, dst: number, port?: number) => {
+  const within = (ip: number, r: string) => { if (r === 'any') return true; const c = parseCidr(r.includes('/') ? r : `${r}/32`); return !!c && sameSubnet(ip, c.ip, c.prefix) }
+  return (acl ?? []).findIndex((r) => (r.proto === 'any' || r.proto.toUpperCase() === proto.toUpperCase()) && within(src, r.src) && within(dst, r.dst) && (r.port === undefined || r.port === port))
+}
 export class Net {
   readonly topo: Topology
   private byId = new Map<string, Device>()
@@ -320,8 +325,7 @@ export class Net {
     const known = about ? [...this.flows].some((k) => k.startsWith(`${d.id}|${about.proto}|${p.dst}|${about.dst}|`)) : p.icmp?.type !== 'echo-request' && this.flows.has(key(p.dst, p.src, p.dport, p.sport))
     if (!known && p.icmp && p.icmp.type !== 'echo-request') { this.log(t, d, 4, 'drop', `${d.name}: ${describeIp(p)} belongs to no session this firewall has seen, so it is dropped.`); return false }
     if (known) { this.log(t, d, 4, 'info', `${d.name}: packet belongs to an already permitted session.`); return true }
-    const within = (ip: string, r: string) => { if (r === 'any') return true; const c = parseCidr(r.includes('/') ? r : `${r}/32`); return !!c && sameSubnet(parseIp(ip)!, c.ip, c.prefix) }
-    const n = (d.acl ?? []).findIndex((r) => (r.proto === 'any' || r.proto.toUpperCase() === p.proto) && within(p.src, r.src) && within(p.dst, r.dst) && (r.port === undefined || r.port === p.dport))
+    const n = firstRule(d.acl, p.proto, parseIp(p.src)!, parseIp(p.dst)!, p.dport)
     const rule = d.acl?.[n]
     const what = `${p.proto}${p.dport ? ` port ${p.dport}` : ''} from ${p.src} to ${p.dst}`
     if (rule?.action === 'permit') { this.flows.add(key(p.src, p.dst, p.sport, p.dport)); this.log(t, d, 4, 'info', `${d.name}: rule ${n + 1} permits ${what}.`); return true }
