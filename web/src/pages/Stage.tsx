@@ -75,9 +75,9 @@ function Lab({ step, lab, onDone, footer }: { step: StepView; lab: PublicLab; on
   const tasks = (
     <div className="tasks">
       <ol>{lab.tasks.map((t) => { const r = res?.lab?.find((x) => x.id === t.id); return (
-        <li key={t.id} className={r ? (r.ok ? 'ok' : 'bad') : ''}><p><Inline text={tr(t.text) ?? t.text} /></p>
+        <li key={t.id} className={r ? (r.ok ? 'ok' : 'bad') : ''}><p>{t.keep && <span className="keep">Already so, keep it</span>} <Inline text={tr(t.text) ?? t.text} /></p>
           {t.options && <div className="opts">{t.options.map((o) => <label key={o} className={ws.answers[t.id] === o ? 'on' : ''}><input type="radio" name={t.id} checked={ws.answers[t.id] === o} onChange={() => update((w) => ({ ...w, answers: { ...w.answers, [t.id]: o } }))} /><span>{o}</span></label>)}</div>}
-          {r && <p className="task-result">{r.ok ? 'Done. ' : 'Open. '}{r.message}</p>}
+          {r && <p className="task-result">{r.ok ? (t.keep ? 'Still so. ' : 'Done. ') : 'Open. '}{r.message}</p>}
           {t.hint && !r?.ok && <details><summary>Hint</summary><p><Inline text={tr(t.hint) ?? t.hint} /></p></details>}</li>) })}</ol>
       <button className="btn primary" disabled={busy} onClick={check}>{busy ? 'Testing your network …' : 'Check my network'}</button>
       {res && !res.passed && <p className="warn small" role="status">{res.score} of {res.total} tasks complete.</p>}{err && <p className="err" role="alert">{err}</p>}

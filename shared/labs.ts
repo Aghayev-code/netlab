@@ -1,5 +1,6 @@
 /** Practical lab engine: declarative checks evaluated against a learner's topology by the simulator. */
 import { broadcastOf, fmtIp, networkOf, parseCidr, parseIp, sameSubnet } from './ip.ts'
+import { shuffled } from './questions.ts'
 import { inVlanList } from './sim/build.ts'
 import { ospfNeighbors } from './sim/control.ts'
 import { firstRule, Net } from './sim/engine.ts'
@@ -58,11 +59,22 @@ export interface Lab {
   tools: string[]; tasks: LabTask[]; quietFeedback?: boolean // troubleshooting labs do not reveal the cause
   debrief: string
 }
-export type PublicLab = Omit<Lab, 'tasks' | 'debrief'> & { tasks: { id: string; text: string; hint?: string; options?: string[] }[] }
+export type PublicLab = Omit<Lab, 'tasks' | 'debrief'> & { tasks: { id: string; text: string; hint?: string; options?: string[]; keep?: boolean }[] }
 export interface LabSubmission { net: Topology; log: { dev: string; cmd: string }[]; answers: Record<string, string> }
 export interface LabTaskResult { id: string; ok: boolean; message: string }
 
-export const publicLab = ({ tasks, debrief: _d, ...rest }: Lab): PublicLab => ({ ...rest, tasks: tasks.map(({ id, text, hint, options }) => ({ id, text, hint, options })) })
+const atStart = new WeakMap<Lab, Set<string>>()
+/** Tasks that are already fulfilled before the learner begins: something that works, or is closed, and has to stay so. */
+export function keeps(lab: Lab): Set<string> {
+  let k = atStart.get(lab)
+  if (!k) atStart.set(lab, (k = new Set(gradeLab(lab, { net: structuredClone(lab.start), log: [], answers: {} }).results.filter((r) => r.ok).map((r) => r.id))))
+  return k
+}
+/** What the browser may see. The order of the options depends on `seed`, so that their position says nothing. */
+export const publicLab = (lab: Lab, seed = ''): PublicLab => {
+  const { tasks, debrief: _d, ...rest } = lab, keep = keeps(lab)
+  return { ...rest, tasks: tasks.map(({ id, text, hint, options }) => ({ id, text, hint, options: options && shuffled(options, `${seed}|${lab.id}|${id}`), ...(keep.has(id) ? { keep: true } : {}) })) }
+}
 
 const firstAddr = (net: Net, d: Device) => d.ifaces.map((i) => net.addr(d, i)?.ip).find(Boolean)
 

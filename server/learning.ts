@@ -4,9 +4,9 @@ import { LABS } from '../content/labs.ts'
 import { earlierOrders } from '../content/earlier-orders.ts'
 import { EXAM_DRAW } from '../content/policy.ts'
 import type { FieldLink, FieldView, HistoryRow, PathView, StageLink, StageView, StepView, SubmitResult, SubView } from '../shared/api.ts'
-import { gradeLab, publicLab, type LabSubmission } from '../shared/labs.ts'
+import { gradeLab, publicLab, type Lab, type LabSubmission } from '../shared/labs.ts'
 import { deriveProgress, passMark, rollUp, type StageState } from '../shared/progress.ts'
-import { answered, grade, shuffled, toPublic, type Answer, type Question } from '../shared/questions.ts'
+import { answered, grade, hold, shuffled, toPublic, type Answer, type Question } from '../shared/questions.ts'
 import type { Db } from './db.ts'
 
 /** `openAll`: every stage and step is open (administrators). */
@@ -78,7 +78,7 @@ export class Learning {
       if (state === 'locked') return base
       const qs = this.questions(x, s.module, this.seed(user.id, x.id, t?.n ?? 0))
       return { ...base, sections: x.sections, goals: x.goals, terms: x.terms, intro: x.intro, fig: x.fig,
-        ...(qs.length ? { questions: qs.map((q) => toPublic(q, this.seed(user.id, x.id, t?.n ?? 0))), passMark: passMark(qs.length, x.threshold) } : {}), ...(x.lab ? { lab: publicLab(LABS[x.lab]) } : {}) }
+        ...(qs.length ? { questions: qs.map((q) => toPublic(q, this.seed(user.id, x.id, t?.n ?? 0))), passMark: passMark(qs.length, x.threshold) } : {}), ...(x.lab ? { lab: publicLab(LABS[x.lab], user.id) } : {}) }
     })
     const i = this.course.stages.indexOf(s), nx = this.course.stages[i + 1], m = this.course.modules.find((y) => y.id === s.module)!, sub = m.subs.find((y) => y.id === s.sub)
     return { id, title: s.title, kind: s.kind, minutes: s.minutes, state: st.state, steps, module: { id: m.id, num: m.num, title: m.title, english: m.english }, sub: sub && { id: sub.id, title: sub.title }, prev: this.course.stages[i - 1] && { id: this.course.stages[i - 1].id, title: this.course.stages[i - 1].title }, next: nx && { id: nx.id, title: nx.title, state: p.stages.get(nx.id)!.state }, siblings: (sub?.stages ?? [s]).map((y) => this.link(y, p.stages)) }
@@ -128,7 +128,9 @@ export class Learning {
     if (qs.some((q) => !answered(toPublic(q, seed), answers[q.id]))) throw new ApiError(422, 'incomplete', 'Answer every question before submitting.')
     const results = qs.map((q) => grade(q, answers[q.id])), score = results.filter((r) => r.correct).length, need = passMark(qs.length, step.threshold), passed = score >= need
     const review = step.kind === 'exam' ? this.review(results.filter((r) => !r.correct).map((r) => r.id)) : undefined
-    return { passed, score, total: qs.length, passMark: need, results, review, ...(await this.record(user, stage, step, score, qs.length, passed, answers)) }
+    // Short formative steps show the answers from the second try on, challenges and exams only once they are passed. Otherwise the next try would be a copy. A failed exam does not even say which answers were right: whoever knows that only has to vary the rest.
+    const strict = step.kind === 'challenge' || step.kind === 'exam', open = passed || (!strict && n > 0)
+    return { passed, score, total: qs.length, passMark: need, results: open ? results : step.kind === 'exam' ? undefined : results.map((r, i) => hold(qs[i], r)), review, ...(open ? {} : { answersAfter: strict ? 'passed' as const : 'second' as const }), ...(await this.record(user, stage, step, score, qs.length, passed, answers)) }
   }
   /** Lessons behind the questions that went wrong (exam-only questions belong to no single lesson). */
   private review(ids: string[]) {
@@ -137,8 +139,23 @@ export class Learning {
     return [...out].map(([id, title]) => ({ id, title }))
   }
 
+  /** Two wrong diagnoses with the same evidence are guessing: the third counts only after another command. */
+  private async slowGuessing(user: Learner, step: Step, lab: Lab, sub: LabSubmission, r: ReturnType<typeof gradeLab>) {
+    const choices = lab.tasks.flatMap((t) => t.checks.flatMap((c) => (c.is === 'choice' ? [{ id: t.id, answer: c.answer }] : [])))
+    if (!choices.length || r.tampered) return r
+    const typed = (s: LabSubmission) => (s.log ?? []).map((l) => `${l.dev} ${l.cmd}`).join('\n')
+    const before = (await this.db.q<{ submission: LabSubmission }>('SELECT submission FROM attempts WHERE user_id = $1 AND step_id = $2 ORDER BY id DESC LIMIT 12', [user.id, step.id])).map((x) => x.submission)
+    const results = r.results.map((t) => {
+      const c = choices.find((x) => x.id === t.id), wrong = c ? before.filter((b) => b.answers?.[c.id] && b.answers[c.id] !== c.answer) : []
+      if (new Set(wrong.map((b) => b.answers[t.id])).size < 2 || typed(wrong[0]) !== typed(sub)) return t
+      return { id: t.id, ok: false, message: 'Two diagnoses were wrong. Look for more evidence first: run another command, then choose again.' }
+    })
+    const correct = results.filter((x) => x.ok).length
+    return { ...r, results, correct, passed: correct === results.length }
+  }
+
   async submitLab(user: Learner, stepId: string, sub: LabSubmission): Promise<SubmitResult> {
-    const { stage, step } = await this.openStep(user, stepId, ['lab']), lab = LABS[step.lab!], r = gradeLab(lab, sub)
+    const { stage, step } = await this.openStep(user, stepId, ['lab']), lab = LABS[step.lab!], r = await this.slowGuessing(user, step, lab, sub, gradeLab(lab, sub))
     return { passed: r.passed, score: r.correct, total: r.total, passMark: r.total, lab: r.results, debrief: r.passed ? lab.debrief : undefined, ...(await this.record(user, stage, step, r.correct, r.total, r.passed, sub)) }
   }
 

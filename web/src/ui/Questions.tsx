@@ -45,8 +45,8 @@ function Sort({ q, a, set, off }: P<'sort'>) {
 function Input({ q, a, set, off }: P<'input'>) {
   return <input className="mono answer" value={(a as string) ?? ''} disabled={off} maxLength={120} placeholder={q.placeholder} aria-label="Your answer" spellCheck={false} autoCapitalize="off" autoComplete="off" onChange={(e) => set(e.target.value)} />
 }
-function Question({ q, n, a, set, r }: { q: PublicQuestion; n: number; a: Answer | undefined; set: (a: Answer) => void; r?: QuestionResult }) {
-  const off = !!r, id = `q${n}`
+function Question({ q, n, a, set, r, off }: { q: PublicQuestion; n: number; a: Answer | undefined; set: (a: Answer) => void; r?: QuestionResult; off: boolean }) {
+  const id = `q${n}`
   return (
     <section className={`question ${r ? (r.correct ? 'ok' : 'bad') : ''}`} aria-labelledby={id}>
       <h3 id={id}><span>{n}</span><span><Inline text={q.prompt} /></span></h3>
@@ -55,8 +55,9 @@ function Question({ q, n, a, set, r }: { q: PublicQuestion; n: number; a: Answer
       {q.type === 'match' ? <Match {...{ q, a, set, off }} /> : q.type === 'order' ? <Order {...{ q, a, set, off }} /> : q.type === 'sort' ? <Sort {...{ q, a, set, off }} /> : q.type === 'input' ? <Input {...{ q, a, set, off }} /> : <Choice {...{ q, a, set, off }} />}
       {r && <div className="feedback"><p className="verdict">{r.correct ? <><Check /> Correct</> : <><X /> Not correct</>}</p>
         {!r.correct && (q.type === 'single' || q.type === 'multi') && r.notes.map((x) => <p key={x}><Inline text={x} /></p>)}
-        {!r.correct && (r.notes.length && (q.type === 'match' || q.type === 'sort') ? <><p>Correct would have been:</p><ul>{r.notes.map((x) => <li key={x}><Inline text={x} /></li>)}</ul></> : <p><b>Answer:</b> <Inline text={r.solution} /></p>)}
-        <p><Inline text={r.explain} /></p></div>}
+        {r.held && <>{r.held.wrong > 0 && <p>{r.held.wrong} of {r.held.of} are in the wrong place.</p>}<p className="muted">The answer stays hidden, so that the next try is your own.</p></>}
+        {!r.correct && !r.held && (r.notes.length && (q.type === 'match' || q.type === 'sort') ? <><p>Correct would have been:</p><ul>{r.notes.map((x) => <li key={x}><Inline text={x} /></li>)}</ul></> : <p><b>Answer:</b> <Inline text={r.solution} /></p>)}
+        {r.explain && <p><Inline text={r.explain} /></p>}</div>}
     </section>
   )
 }
@@ -79,9 +80,10 @@ export function QuestionSet({ step, onDone, footer }: { step: StepView; onDone: 
   }
   return (
     <div id="questions">
-      {res && <div id="outcome" tabIndex={-1} className={`outcome ${res.passed ? 'ok' : 'bad'}`} role="status"><h2>{res.passed ? 'Passed' : 'Not passed yet'}: {res.score} of {res.total} correct</h2><p>{res.passed ? 'Read the explanations below, also for what you got right.' : `You need ${res.passMark}. The explanations below show what to look at again.`}</p>
+      {res && <div id="outcome" tabIndex={-1} className={`outcome ${res.passed ? 'ok' : 'bad'}`} role="status"><h2>{res.passed ? 'Passed' : 'Not passed yet'}: {res.score} of {res.total} correct</h2><p>{res.passed ? 'Read the explanations below, also for what you got right.' : res.answersAfter ? `${res.passMark} correct answers are needed.` : `You need ${res.passMark}. The explanations below show what to look at again.`}</p>
+        {res.answersAfter && <p>{res.answersAfter === 'second' ? 'Go back to the lesson for the questions marked below, then try again. After the second try you see the right answers.' : res.results ? 'You see the right answers as soon as you have passed.' : 'An exam only tells you the result. You see the right answers as soon as you have passed.'}</p>}
         {!!res.review?.length && <><p>Review these lessons:</p><ul>{res.review.map((l) => <li key={l.id}><a href={`/learn/${l.id}`}>{l.title}</a></li>)}</ul></>}<div className="actions">{footer(res, retry)}</div></div>}
-      {qs.map((q, i) => <Question key={q.id} q={q} n={i + 1} a={ans[q.id]} set={(a) => { setErr(''); setAns((x) => ({ ...x, [q.id]: a })) }} r={res?.results?.find((r) => r.id === q.id)} />)}
+      {qs.map((q, i) => <Question key={q.id} q={q} n={i + 1} a={ans[q.id]} set={(a) => { setErr(''); setAns((x) => ({ ...x, [q.id]: a })) }} off={!!res} r={res?.results?.find((r) => r.id === q.id)} />)}
       {!res ? <div className="submit"><button className="btn primary big" disabled={busy} onClick={submit}>{busy ? 'Checking …' : 'Check answers'}</button><span className="muted">{qs.length - open} of {qs.length} answered. {attempt.passMark} correct to pass.</span>{err && <p className="err" role="alert">{err}</p>}</div>
         : <div className="actions">{footer(res, retry)}</div>}
     </div>

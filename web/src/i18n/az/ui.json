@@ -792,5 +792,16 @@
  "This is the network address of the subnet. It names the network and cannot belong to a device.": "Bu, altşəbəkənin şəbəkə ünvanıdır. O, şəbəkənin adıdır və cihaza verilə bilməz.",
  "This is the broadcast address of the subnet. It means “everyone” and cannot belong to a device.": "Bu, altşəbəkənin broadcast ünvanıdır. “Hamı” deməkdir və cihaza verilə bilməz.",
  "No device may use an address that begins with 0, 127 or 224 and above.": "0, 127 və ya 224 və yuxarı ilə başlayan ünvanı heç bir cihaz istifadə edə bilməz.",
- "from DHCP": "DHCP-dən"
+ "from DHCP": "DHCP-dən",
+ "Already so, keep it": "Artıq belədir, qoruyun",
+ "Still so.": "Yenə belədir.",
+ "{0} of {1} are in the wrong place.": "{1} elementdən {0}-i yanlış yerdədir.",
+ "The answer stays hidden, so that the next try is your own.": "Cavab gizli qalır ki, növbəti cəhd sizin öz cavabınız olsun.",
+ "{0} correct answers are needed.": "Keçmək üçün {0} düzgün cavab lazımdır.",
+ "Go back to the lesson for the questions marked below, then try again. After the second try you see the right answers.": "Aşağıda işarələnmiş suallar üçün dərsə qayıdın, sonra yenidən cəhd edin. İkinci cəhddən sonra düzgün cavabları görəcəksiniz.",
+ "You see the right answers as soon as you have passed.": "Düzgün cavabları keçdikdən dərhal sonra görəcəksiniz.",
+ "Two diagnoses were wrong. Look for more evidence first: run another command, then choose again.": "İki diaqnoz yanlış oldu. Əvvəlcə daha çox dəlil toplayın: başqa bir komanda icra edin, sonra yenidən seçin.",
+ "An exam only tells you the result. You see the right answers as soon as you have passed.": "İmtahan yalnız nəticəni deyir. Düzgün cavabları keçdikdən dərhal sonra görəcəksiniz.",
+ "Questions answered.": "Suallar cavablandırılıb.",
+ "NETLAB cannot see your computer. It checks these answers, not the work itself: only you know whether you have done the steps.": "NETLAB kompüterinizi görmür. O, işin özünü yox, bu cavabları yoxlayır: addımları yerinə yetirib-yetirmədiyinizi yalnız siz bilirsiniz."
 }

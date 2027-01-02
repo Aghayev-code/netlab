@@ -1,5 +1,6 @@
 /** Question model shared by every assessment. Answers stay on the server; the browser receives PublicQuestion only. */
 import { parseIp } from './ip.ts'
+import { parse6, short6 } from './ip6.ts'
 
 export type Question = { id: string; prompt: string; code?: string; explain: string } & (
   | { type: 'single' | 'multi'; options: { text: string; correct: boolean; why?: string }[] }
@@ -17,7 +18,7 @@ export type PublicQuestion = { id: string; prompt: string; code?: string } & (
   | { type: 'input'; unit?: string; placeholder?: string }
 )
 export type Answer = string | string[] | Record<string, string>
-export interface QuestionResult { id: string; correct: boolean; explain: string; notes: string[]; solution: string }
+export interface QuestionResult { id: string; correct: boolean; explain: string; notes: string[]; solution: string; held?: { wrong: number; of: number } }
 
 export function hash(s: string): string {
   let h = 0x811c9dc5
@@ -46,12 +47,25 @@ export function toPublic(q: Question, seed: string): PublicQuestion {
 }
 
 const norm = (s: string) => {
-  const t = s.trim().toLowerCase().replace(/\s+/g, ' ').replace(/[.]$/, '')
+  const t = s.trim().toLowerCase().replace(/\s+/g, ' ').replace(/[.]$/, '').replace(/ ?(\/|[=!<>]=|=|\|\||&&|,|→) ?/g, '$1') // a space beside a sign carries no meaning
+  const [six, len] = t.split('/'), v6 = six.includes(':') && !/^([0-9a-f]{2}:){5}[0-9a-f]{2}$/.test(six) ? parse6(six) : null
+  if (v6) return short6(v6) + (len === undefined ? '' : `/${len}`)
   if (parseIp(t) !== null) return t
   const bin = t.replace(/[ .]/g, '')
   if (/^[01]{4,}$/.test(bin)) return bin
   if (/^([0-9a-f]{2}[:-]){5}[0-9a-f]{2}$/.test(t)) return t.replaceAll('-', ':')
   return t.replace(/^0x/, '').replace(/(\d),(?=\d{3}\b)/g, '$1').replace(/(\d),(\d{1,2})$/, '$1.$2').replace(/^\/(\d+)$/, '$1')
+}
+
+const NOUNS = /^(hosts?|address(es)?|packets?|ports?|subnets?|networks?|vlans?|hops?|devices?|ünvan|paket|altşəbəkə|şəbəkə|cihaz)$/
+/** Typed answers: what counts is the meaning, not the spelling. */
+function same(q: Question & { type: 'input' }, want: string, got: string): boolean {
+  const w = want.trim().toLowerCase(), g = got.trim().toLowerCase()
+  const hex = /^0/.test(w) || /[a-f]/.test(w) || /hex|0x|onaltılıq/i.test(`${q.prompt} ${q.placeholder ?? ''} ${q.unit ?? ''}`)
+  if (/^0x/.test(g) && !hex) return false // 0x10 is 16, not 10
+  if (norm(want) === norm(got)) return true
+  const [, num, word] = /^([\d.,]+) ?([^\d\s]+)$/.exec(g) ?? []
+  return !!num && (NOUNS.test(word) || word === q.unit?.toLowerCase()) && norm(want) === norm(num)
 }
 
 export function grade(q: Question, answer: Answer | undefined): QuestionResult {
@@ -80,12 +94,18 @@ export function grade(q: Question, answer: Answer | undefined): QuestionResult {
       break
     }
     case 'input': {
-      correct = typeof answer === 'string' && q.accept.some((x) => norm(x) === norm(answer))
+      correct = typeof answer === 'string' && q.accept.some((x) => same(q, x, answer))
       solution = q.accept[0]
       break
     }
   }
   return { id: q.id, correct, explain: q.explain, notes, solution }
+}
+/** A result without anything that gives the answer away: what was wrong stays visible, the right answer does not. */
+export function hold(q: Question, r: QuestionResult): QuestionResult {
+  if (r.correct) return r
+  const pairs = q.type === 'match' ? q.pairs.length : q.type === 'sort' ? q.groups.reduce((n, g) => n + g.items.length, 0) : 0
+  return { id: r.id, correct: false, explain: '', solution: '', notes: pairs ? [] : r.notes, held: { wrong: pairs ? r.notes.length : 0, of: pairs } }
 }
 export const answered = (q: PublicQuestion, a: Answer | undefined): boolean => {
   if (a === undefined) return false

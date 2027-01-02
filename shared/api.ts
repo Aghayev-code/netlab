@@ -21,7 +21,7 @@ export type StepView = { id: string; kind: StepKind; title: string; state: State
   intro?: string; fig?: Fig; questions?: PublicQuestion[]; passMark?: number; lab?: PublicLab
 }
 export interface StageView { id: string; title: string; kind: 'lesson' | 'challenge' | 'exam'; minutes: number; module: { id: string; num: number; title: string; english?: boolean }; sub?: { id: string; title: string }; state: State; steps: StepView[]; prev?: { id: string; title: string }; next?: { id: string; title: string; state: State }; siblings: StageLink[] }
-export interface SubmitResult { passed: boolean; score: number; total: number; passMark: number; results?: QuestionResult[]; lab?: LabTaskResult[]; debrief?: string; review?: { id: string; title: string }[]; stageDone: boolean; next?: { id: string; title: string } }
+export interface SubmitResult { passed: boolean; score: number; total: number; passMark: number; results?: QuestionResult[]; lab?: LabTaskResult[]; debrief?: string; review?: { id: string; title: string }[]; answersAfter?: 'second' | 'passed'; stageDone: boolean; next?: { id: string; title: string } }
 export interface HistoryRow { id: string; stage: string; title: string; module: string; kind: StepKind; step?: string; score: number; total: number; passed: boolean; at: string }
 export interface AdminUser { id: string; name: string; email: string; createdAt: string; lastActive: string; completed: number; field: number; attempts: number; exams: number; admin: boolean }
 export interface AdminUsers { total: number; active: number; fresh: number; matches: number; stages: number; modules: number; users: AdminUser[] }

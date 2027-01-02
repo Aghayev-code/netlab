@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { join } from 'node:path'
+import { LABS } from '../content/labs.ts'
 import { loadCourse } from '../content/load.ts'
 import { earlierOrders } from '../content/earlier-orders.ts'
 import { buildApp } from '../server/app.ts'
@@ -125,12 +126,33 @@ describe('learning', () => {
     const raw = JSON.stringify(s); expect(raw).not.toContain('"correct"'); expect(raw).not.toContain('"explain"'); expect(raw).not.toContain('"why"')
     expect((await c.post(`/api/step/answers?id=${encodeURIComponent(check.id)}`, { attempt: 0, answers: {} })).status).toBe(422)
     const bad = (await c.submit(check, wrong)).body
-    expect(bad.passed).toBe(false); expect(bad.results!.every((r) => !r.correct && r.explain.length > 10 && r.solution)).toBe(true)
+    expect(bad.passed).toBe(false); expect(bad.answersAfter).toBe('second'); expect(bad.results!.every((r) => !r.correct && r.held && !r.explain && !r.solution)).toBe(true) // the first try gives nothing away
+    const more = (await c.submit((await c.stage(first.id)).steps[1], wrong)).body; expect(more.passed).toBe(false); expect(more.results!.every((r) => r.explain.length > 10 && r.solution)).toBe(true)
     expect((await c.submit(check, right)).status).toBe(409) // same attempt number twice
     await complete(c, first.id)
     const p = (await c.get<PathView>('/api/path')).body; expect(p.current?.id).toBe(second.id); expect(p.completed).toBe(1)
-    const h = (await c.get('/api/history')).body; expect(h.filter((x: any) => !x.passed)).toHaveLength(1); expect(h.length).toBeGreaterThanOrEqual(2)
+    const h = (await c.get('/api/history')).body; expect(h.filter((x: any) => !x.passed)).toHaveLength(2); expect(h.length).toBeGreaterThanOrEqual(2)
     expect((await c.stage(first.id)).state).toBe('done') // still open for review
+  })
+  it('challenges and exams never show an answer before they are passed', async () => {
+    const { c } = await join_(), [u] = await db.q<{ id: string }>("SELECT id FROM users ORDER BY created_at DESC LIMIT 1")
+    for (const kind of ['challenge', 'exam']) {
+      const at = course.stages.find((s) => s.steps.some((x) => x.kind === kind))!
+      for (const s of course.stages) { for (const x of s.steps) if (s !== at || x.kind !== kind) await db.q('INSERT INTO step_passes(user_id, step_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [u.id, x.id]); if (s === at) break }
+      for (let i = 0; i < 3; i++) { const r = (await c.submit((await c.stage(at.id)).steps.find((x) => x.kind === kind)!, wrong)).body; expect(r.passed).toBe(false); expect(r.answersAfter).toBe('passed'); if (kind === 'exam') expect(r.results).toBeUndefined(); else for (const x of r.results!.filter((y) => !y.correct)) expect([x.solution, x.explain]).toEqual(['', '']) }
+      const ok = (await c.submit((await c.stage(at.id)).steps.find((x) => x.kind === kind)!, right)).body; expect(ok.passed).toBe(true); expect(ok.results!.every((r) => r.explain)).toBe(true)
+    }
+  })
+  it('labs: options in an order of their own, tasks to keep are marked, and a third diagnosis needs new evidence', async () => {
+    const { c } = await join_(), [u] = await db.q<{ id: string }>("SELECT id FROM users ORDER BY created_at DESC LIMIT 1"), at = course.stages.find((s) => s.steps.some((x) => x.lab === 'rule-never-hit'))!
+    for (const s of course.stages) { for (const x of s.steps) if (x.kind !== 'lab' || s !== at) await db.q('INSERT INTO step_passes(user_id, step_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [u.id, x.id]); if (s === at) break }
+    const step = (await c.stage(at.id)).steps.find((x) => x.kind === 'lab')!, sol = solve('rule-never-hit'), t2 = step.lab!.tasks.find((t) => t.id === 't2')!
+    expect(step.lab!.tasks.filter((t) => t.keep).map((t) => t.id)).toEqual(['t4']); expect([...t2.options!].sort()).toEqual([...LABS['rule-never-hit'].tasks[1].options!].sort())
+    const send = async (answer: string, log = sol.log) => (await c.post(`/api/step/lab?id=${encodeURIComponent(step.id)}`, { ...sol, log, answers: { ...sol.answers, t2: answer } })).body as SubmitResult
+    const [w1, w2] = t2.options!.filter((o) => o !== sol.answers.t2)
+    expect((await send(w1)).passed).toBe(false); expect((await send(w2)).passed).toBe(false)
+    for (let i = 0; i < 2; i++) { const r = await send(sol.answers.t2); expect(r.passed).toBe(false); expect(r.lab!.find((x) => x.id === 't2')!.message).toMatch(/^Two diagnoses were wrong/) }
+    expect((await send(sol.answers.t2, [...sol.log, { dev: 'TRAIN1', cmd: 'curl http://10.71.20.5' }])).passed).toBe(true)
   })
   it('a full run through every published module works through the API, one user does not affect another, and progress survives a restart', { timeout: 60_000 }, async () => {
     const { c } = await join_(), { c: idle } = await join_()

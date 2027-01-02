@@ -88,7 +88,7 @@ function parseStage(moduleId: string, sub: string, head: string, body: string[])
     const over = /pass=([\d.]+)/.exec(arg), at = lines.findIndex((l) => l.startsWith('?')), questions = at < 0 ? [] : parseQuestions(lines.slice(at), sid)
     const intro = lines.slice(0, at < 0 ? undefined : at).join('\n').trim()
     if (!questions.length) throw new Error(`${id}: @${kind} has no questions`)
-    return { id: sid, kind, title: heading || STEP_TITLE[kind], threshold: over ? +over[1] : PASS[kind], questions, intro: intro || undefined }
+    return { id: sid, kind, title: heading || STEP_TITLE[kind], threshold: over ? +over[1] : kind === 'check' && questions.length <= 3 ? 1 : PASS[kind], questions, intro: intro || undefined }
   }
   const lab = (arg: string): Step => { const l = LABS[arg.trim()]; if (!l) throw new Error(`${id}: unknown lab ${arg}`); return { id: `${id}#lab`, kind: 'lab', title: l.title, threshold: 1, lab: l.id } }
   let tool: Fig | undefined, text = ''

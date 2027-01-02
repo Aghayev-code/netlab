@@ -326,3 +326,4 @@ td:has(> .meter) { white-space: nowrap; } td > .meter { display: inline-block; w
 .natboxes fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 12px; display: grid; gap: 10px; min-width: 0; }
 .natboxes label { display: grid; gap: 4px; font-size: .85rem; } .natboxes select { width: 100%; min-width: 0; }
 .natfacts dd { font-size: .85rem; overflow-wrap: anywhere; } @media (max-width: 520px) { .natfacts { grid-template-columns: 1fr; } }
+.tasks .keep { display: inline-block; margin-right: .3rem; padding: 0 .45em; border: 1px solid var(--line-2); border-radius: 4px; font-size: .78em; color: var(--muted); }

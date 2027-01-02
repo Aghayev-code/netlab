@@ -17,7 +17,7 @@ export function Field() {
   return (
     <div className="page lesson">
       <Back to={`/path/${d.module.id}`}>Module {d.module.num}: {d.module.title}</Back>
-      <header className="page-head"><h1>{d.title}</h1><p className="muted">{d.done ? 'Completed. ' : ''}Real-tool lab, about {d.minutes} minutes</p></header>
+      <header className="page-head"><h1>{d.title}</h1><p className="muted">{d.done ? 'Questions answered. ' : ''}Real-tool lab, about {d.minutes} minutes</p></header>
       <div className="lesson-body"><div className="lesson-main" key={d.id}>
         {d.module.english && <InEnglish />}<Markdown src={d.intro} />
         <section><h2>What you need</h2><ToolList ids={d.tools} />
@@ -26,6 +26,7 @@ export function Field() {
         <section className="steps-text"><h2>Do it</h2><Markdown src={d.how} /></section>
         <PlainNote p={d.plain} />
         <h2>What did you find?</h2>
+        <p className="muted small">NETLAB cannot see your computer. It checks these answers, not the work itself: only you know whether you have done the steps.</p>
         <QuestionSet key={d.id} step={d.step} onDone={() => void s.reload()} footer={(r, retry) => (r.passed ? <Link className="btn primary" to={next ? `/${next.id}` : `/path/${d.module.id}`}>{next ? `Next: ${next.title}` : 'Back to the module'}</Link> : <button className="btn primary" onClick={retry}>Try again</button>)} />
       </div>
       <aside className="rail"><h2>Real-tool labs in this module</h2><ul>{d.others.map((f) => <li key={f.id} className={f.id === d.id ? 'here' : ''}><Link to={`/${f.id}`} aria-current={f.id === d.id ? 'page' : undefined}>{f.done ? <Check className="si done" aria-label="Completed" /> : <CircleDot className="si open" aria-label="Open" />}<Inline text={f.title} /></Link></li>)}</ul><Link className="btn small" to="/labs">All labs</Link></aside></div>
