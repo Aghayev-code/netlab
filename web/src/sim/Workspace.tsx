@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import type { LabSubmission } from '../../../shared/labs.ts'
 import { connect, DEVICE_LABEL, makeDevice } from '../../../shared/sim/build.ts'
 import { Net } from '../../../shared/sim/engine.ts'
+import { hasCli } from '../../../shared/sim/ios.ts'
 import type { Device, DeviceType, OpResult, Topology } from '../../../shared/sim/types.ts'
 import { api } from '../api.ts'
 import { Settings } from './Settings.tsx'
@@ -35,7 +36,7 @@ export function useWorkspace(key: string, start: () => Topology) {
 
 type Tab = 'tasks' | 'settings' | 'terminal' | 'packets'
 const TABS: [Tab, string][] = [['tasks', 'Tasks'], ['settings', 'Settings'], ['terminal', 'Terminal'], ['packets', 'Packet view']]
-export function Workspace({ ws, update, save, palette, locked = [], fixed = [], onReset, title, tasks }: { ws: LabSubmission; update: (f: (w: LabSubmission) => LabSubmission) => void; save: SaveState; palette: DeviceType[]; locked?: string[]; fixed?: string[]; onReset: () => void; title: string; tasks?: ReactNode }) {
+export function Workspace({ ws, update, save, palette, locked = [], fixed = [], onReset, title, tasks, cli }: { cli?: boolean; ws: LabSubmission; update: (f: (w: LabSubmission) => LabSubmission) => void; save: SaveState; palette: DeviceType[]; locked?: string[]; fixed?: string[]; onReset: () => void; title: string; tasks?: ReactNode }) {
   const topo = ws.net, [tool, setTool] = useState<'select' | 'cable'>('select'), [sel, setSel] = useState<string>(), [link, setLink] = useState<string>(), [from, setFrom] = useState<string>(), [msg, setMsg] = useState(''), [tab, setTab] = useState<Tab>(tasks ? 'tasks' : 'settings'), [op, setOp] = useState<OpResult | null>(null), [confirm, setConfirm] = useState(false)
   // Positions do not influence the simulation, so moving a device must not wipe learned tables.
   const config = JSON.stringify({ d: topo.devices.map(({ x: _x, y: _y, ...d }) => d), l: topo.links })
@@ -92,8 +93,8 @@ export function Workspace({ ws, update, save, palette, locked = [], fixed = [], 
           <div className="ws-panel" role="tabpanel">
             {tasks && <div hidden={tab !== 'tasks'}>{tasks}</div>}
             {(tab === 'settings' || tab === 'terminal') && !dev && <p className="muted">Select a device in the diagram.</p>}
-            {tab === 'settings' && dev && <Settings key={dev.id} d={dev} net={net} locked={locked.includes(dev.id)} names={topo.devices.filter((x) => x.id !== dev.id).map((x) => x.name)} onChange={(d: Device) => edit((t) => ({ ...t, devices: t.devices.map((x) => (x.id === d.id ? { ...d, x: x.x, y: x.y } : x)) }))} onRemove={fixed.includes(dev.id) ? undefined : () => remove(dev.id)} />}
-            <div hidden={tab !== 'terminal'}>{dev && <Terminal net={net} dev={dev.id} onRun={(cmd) => update((w) => ({ ...w, log: [...w.log, { dev: dev.id, cmd }].slice(-400) }))} onOp={(r) => { if (r.trace.length) setOp(r) }} />}{dev && op && <p className="muted small">The diagram is replaying this command. Details are under “Packet view”.</p>}</div>
+            {tab === 'settings' && dev && cli && hasCli(dev) ? <div className="settings"><header><h3>{dev.name}</h3><span className="muted">{DEVICE_LABEL[dev.type]}</span></header><p className="note">In this lab you configure routers and switches as you would on site: in the terminal.</p><button type="button" className="btn" onClick={() => setTab('terminal')}>Open the terminal</button></div> : tab === 'settings' && dev && <Settings key={dev.id} d={dev} net={net} locked={locked.includes(dev.id)} names={topo.devices.filter((x) => x.id !== dev.id).map((x) => x.name)} onChange={(d: Device) => edit((t) => ({ ...t, devices: t.devices.map((x) => (x.id === d.id ? { ...d, x: x.x, y: x.y } : x)) }))} onRemove={fixed.includes(dev.id) ? undefined : () => remove(dev.id)} />}
+            <div hidden={tab !== 'terminal'}>{dev && <Terminal net={net} dev={dev.id} locked={locked.includes(dev.id)} onDevice={(d) => edit((t) => ({ ...t, devices: t.devices.map((x) => (x.id === d.id ? { ...d, x: x.x, y: x.y } : x)) }))} onRun={(cmd) => update((w) => ({ ...w, log: [...w.log, { dev: dev.id, cmd }].slice(-400) }))} onOp={(r) => { if (r.trace.length) setOp(r) }} />}{dev && op && <p className="muted small">The diagram is replaying this command. Details are under “Packet view”.</p>}</div>
             {tab === 'packets' && (op ? <TraceLog p={player} /> : <p className="muted">Run a command such as ping or curl in a terminal. Every frame it causes appears here and in the diagram.</p>)}
           </div>
         </div>

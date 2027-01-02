@@ -11,7 +11,8 @@ import { speedsDiffer } from './phy.ts'
 import { fmtIp, networkOf, parseCidr, parseIp, sameSubnet, notAHost } from '../ip.ts'
 import { isBridge, isHost, isRouter, inVlanList } from './build.ts'
 import { ospfRoutes, stpTree, type StpTree } from './control.ts'
-import { isV6, Six } from './six.ts'
+import { cidr6, isV6, sameNet6, Six } from './six.ts'
+import { parse6 } from '../ip6.ts'
 import type { AclRule, AppData, Device, Frame, Iface, IpPacket, OpResult, Topology, TraceStep } from './types.ts'
 
 export const BROADCAST = 'FF:FF:FF:FF:FF:FF'
@@ -333,7 +334,17 @@ export class Net {
     return false
   }
 
+  /** Host firewall: new connections to this computer only. Answers to its own questions and pings pass, as with ufw. */
+  private hostAdmits(d: Device, p: IpPacket, t: number): boolean {
+    const proto = p.proto.toLowerCase(), fresh = p.flags === 'SYN' || (p.proto === 'UDP' && this.listening(d).some((x) => x.proto === 'udp' && x.port === p.dport))
+    if (!d.hostfw?.on || !fresh) return true
+    const from = (s: string) => { if (s === 'any') return true; if (s.includes(':') !== p.src.includes(':')) return false; if (s.includes(':')) { const n = cidr6(s.includes('/') ? s : `${s}/128`); return !!n && sameNet6(n.ip, parse6(p.src)!, n.prefix) } const n = parseCidr(s.includes('/') ? s : `${s}/32`); return !!n && sameSubnet(n.ip, parseIp(p.src)!, n.prefix) }
+    const n = d.hostfw.rules.findIndex((r) => r.port === p.dport && (!r.proto || r.proto === proto) && from(r.src)), ok = d.hostfw.rules[n]?.action === 'allow'
+    this.log(t, d, 4, ok ? 'info' : 'drop', n < 0 ? `The firewall on ${d.name} itself drops ${p.proto} port ${p.dport} from ${p.src}: no rule fits.` : ok ? `The firewall on ${d.name} itself allows ${p.proto} port ${p.dport} from ${p.src} (rule ${n + 1}).` : `The firewall on ${d.name} itself drops ${p.proto} port ${p.dport} from ${p.src} (rule ${n + 1}).`)
+    return ok
+  }
   deliver(d: Device, i: Iface, p: IpPacket, t: number) {
+    if (!this.hostAdmits(d, p, t)) return
     this.log(t, d, p.proto === 'ICMP' ? 3 : 4, 'deliver', `${d.name} accepts the packet: ${describeIp(p)}.`)
     if (p.icmp) {
       if (p.icmp.type === 'echo-request') { this.sendIp(d, { src: p.dst.startsWith('ff') ? this.six.source(d, p.src) : p.dst, dst: p.src.startsWith('fe80') ? `${p.src}%${i.id}` : p.src, ttl: d.os === 'windows' ? 128 : 64, proto: 'ICMP', size: p.size, df: p.df, icmp: { type: 'echo-reply', seq: p.icmp.seq } }, t); return }
@@ -363,6 +374,12 @@ export class Net {
     const s = d.services ?? {}, out: { proto: 'tcp' | 'udp'; port: number; name: string }[] = []
     if (s.ssh) out.push({ proto: 'tcp', port: 22, name: 'sshd' })
     if (s.http) out.push({ proto: 'tcp', port: 80, name: 'httpd' })
+    if (s.https) out.push({ proto: 'tcp', port: 443, name: 'httpd' })
+    const a = d.admin, v = a?.vty, entry = v?.login === 'local' ? !!a!.users?.length : v ? !v.login || !!v.password : false // without a password or a user nobody is let in
+    if (entry && v!.input !== 'none') {
+      if (v!.input !== 'telnet' && a!.rsa && v!.login === 'local') out.push({ proto: 'tcp', port: 22, name: 'ssh' })
+      if (v!.input !== 'ssh') out.push({ proto: 'tcp', port: 23, name: 'telnet' })
+    }
     if (s.dns) out.push({ proto: 'udp', port: 53, name: 'named' })
     if (s.dhcp) out.push({ proto: 'udp', port: 67, name: 'dhcpd' })
     return out

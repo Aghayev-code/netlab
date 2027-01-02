@@ -181,7 +181,12 @@ say why they are wrong. Azerbaijani uses one word for one thing; the same file h
 
 ## Labs
 
-Add the lab to `content/labs2.ts` and a reference solution to `tests/solutions.ts`. The tests insist that every lab is unsolved at the start and solved by its reference solution.
+Add the lab to one of the `content/labs*.ts` files, a reference solution to `tests/solutions.ts` and at least one plausible wrong solution to `tests/lab-negative.test.ts`. The tests insist that every lab is unsolved at the start, solved by its reference solution, and that no step of that solution is superfluous. `@lab <id>` puts the lab into a lesson; a lesson or challenge holds one.
+
+- `cli: true` hides the settings of routers and switches, so they are configured in the terminal. Write the reference with `type('R1', 'conf t', …)`.
+- A task may have `options` (check `choice`) or `input`, the label of a field for a typed answer (check `answer`, compared like typed questions).
+- `config` looks for a line in the running configuration, `saved` asks whether it would survive a restart, `https` opens a page and checks the certificate.
+- `typed(topology, device, …lines)` in `content/labs4.ts` prepares a device whose running configuration differs from the saved one.
 
 ## Plain words
 

@@ -1485,7 +1485,7 @@ Configuration of an access switch and its gateway, slightly abbreviated:
 = From the guest network, try internal addresses. Test what should not work.
 
 %% vlan-build | VLAN Build | From the plan to a tested office.
-== build-in-steps | Build in steps, check every step | 13
+== build-in-steps | Build in steps, check every step | 41
 @goals
 - Put the steps of a VLAN build into the right order
 - Name the check that proves each step
@@ -1557,6 +1557,8 @@ Two technicians each set up one floor. The first enters everything in an hour, p
 - To fill the log with an entry for the auditor :: This is not its purpose.
 + Only this proves the prohibition
 = Without rules, everything that is permitted works just as well.
+
+@lab cli-vlan-office
 
 == vlan-on-linux | VLANs on a server, and the handover | 12
 @goals

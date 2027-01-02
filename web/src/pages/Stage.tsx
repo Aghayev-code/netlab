@@ -77,6 +77,7 @@ function Lab({ step, lab, onDone, footer }: { step: StepView; lab: PublicLab; on
       <ol>{lab.tasks.map((t) => { const r = res?.lab?.find((x) => x.id === t.id); return (
         <li key={t.id} className={r ? (r.ok ? 'ok' : 'bad') : ''}><p>{t.keep && <span className="keep">Already so, keep it</span>} <Inline text={tr(t.text) ?? t.text} /></p>
           {t.options && <div className="opts">{t.options.map((o) => <label key={o} className={ws.answers[t.id] === o ? 'on' : ''}><input type="radio" name={t.id} checked={ws.answers[t.id] === o} onChange={() => update((w) => ({ ...w, answers: { ...w.answers, [t.id]: o } }))} /><span>{o}</span></label>)}</div>}
+          {t.input && <label className="field lab-answer">{t.input}<input className="mono" value={ws.answers[t.id] ?? ''} maxLength={100} spellCheck={false} autoCapitalize="off" autoComplete="off" onChange={(e) => { const v = e.target.value; update((w) => ({ ...w, answers: { ...w.answers, [t.id]: v } })) }} /></label>}
           {r && <p className="task-result">{r.ok ? (t.keep ? 'Still so. ' : 'Done. ') : 'Open. '}{r.message}</p>}
           {t.hint && !r?.ok && <details><summary>Hint</summary><p><Inline text={tr(t.hint) ?? t.hint} /></p></details>}</li>) })}</ol>
       <button className="btn primary" disabled={busy} onClick={check}>{busy ? 'Testing your network …' : 'Check my network'}</button>
@@ -87,7 +88,7 @@ function Lab({ step, lab, onDone, footer }: { step: StepView; lab: PublicLab; on
     <div className="lab">
       {res?.passed && <div id="outcome" className="outcome ok" role="status" tabIndex={-1}><h2>Lab completed</h2><p>{res.debrief}</p><div className="actions">{footer(res)}</div></div>}
       <div className="lab-brief"><div><h2>Scenario</h2><p>{lab.scenario}</p></div><div><h2>Objectives</h2><ul>{lab.objectives.map((o) => <li key={o}>{o}</li>)}</ul></div></div>
-      <Workspace ws={ws} update={update} save={save} palette={lab.palette} locked={lab.locked} fixed={lab.start.devices.map((x) => x.id)} title={lab.title} tasks={tasks} onReset={() => { setRes(null); update(() => ({ net: structuredClone(lab.start), log: [], answers: {} })) }} />
+      <Workspace ws={ws} update={update} save={save} palette={lab.palette} locked={lab.locked} fixed={lab.start.devices.map((x) => x.id)} title={lab.title} cli={lab.cli} tasks={tasks} onReset={() => { setRes(null); update(() => ({ net: structuredClone(lab.start), log: [], answers: {} })) }} />
       <p className="muted small">Your network is checked on the server by running the tests again in the same simulator.</p><SimNote />
     </div>
   )

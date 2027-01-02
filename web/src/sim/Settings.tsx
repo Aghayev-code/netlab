@@ -101,6 +101,7 @@ export function Settings({ d, net, locked, names, onChange, onRemove }: { d: Dev
           </tbody></table></div><Check label="DHCP snooping: server answers only from trusted ports" on={!!d.snooping} set={(on) => set({ snooping: on || undefined })} />{d.v6 && <Check label="RA Guard: router advertisements only from trusted ports" on={!!d.v6.raGuard} set={(on) => set({ v6: { ...d.v6, raGuard: on || undefined } })} />}
         </Group>}
         {d.type === 'hub' && <p className="muted">A hub has no settings. It repeats every signal on all other ports.</p>}
+        {d.hostfw && <p className="muted small">Firewall on this computer: {d.hostfw.on ? 'active' : 'inactive'}. Use ufw in the terminal to read and change it.</p>}
         {d.type === 'server' && <Services d={d} svc={svc} />}
         {onRemove && <button type="button" className="btn danger small" onClick={onRemove}><Trash2 /> Remove {d.name}</button>}
       </fieldset>
@@ -157,6 +158,10 @@ function Services({ d, svc }: { d: Device; svc: (p: Partial<NonNullable<Device['
   return (
     <Group title="Services">
       <Check label="Web server (TCP 80)" on={!!s.http} set={(http) => svc({ http })} />
+      <Check label="Web server with TLS (TCP 443)" on={!!s.https} set={(on) => svc({ https: on ? { name: 'www.example.test', issuer: 'self' } : undefined })} />
+      {s.https && <div className="sub"><Field label="Name in the certificate" value={s.https.name} max={100} valid={(v) => /^(\*\.)?[a-z0-9-]+(\.[a-z0-9-]+)*$/i.test(v)} error="A host name, or *.domain" onCommit={(v) => v && svc({ https: { ...s.https!, name: v.toLowerCase() } })} />
+        <label className="field">Issued by<select value={s.https.issuer} onChange={(e) => svc({ https: { ...s.https!, issuer: e.target.value as 'public' | 'self' } })}><option value="public">A public authority</option><option value="self">The server itself (self-signed)</option></select></label>
+        {s.https.expired ? <p className="err small">This certificate has expired. <button type="button" className="link-btn small" onClick={() => svc({ https: { name: s.https!.name, issuer: s.https!.issuer } })}>Renew it</button></p> : <p className="muted small">The certificate is in date.</p>}</div>}
       <Check label="SSH (TCP 22)" on={!!s.ssh} set={(ssh) => svc({ ssh })} />
       <Check label="DNS server (UDP 53)" on={!!s.dns} set={(on) => svc({ dns: on ? {} : undefined })} />
       {s.dns && <div className="sub">

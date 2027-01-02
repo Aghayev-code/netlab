@@ -839,7 +839,7 @@ Start with the planned matrix.
 - The backup should also be allowed to reach the administrators :: This would open a further path.
 = It reaches everything. So use it for nothing else: no mail, no browsing.
 
-== micro-and-ot | Microsegmentation, OT and IoT | 12
+== micro-and-ot | Microsegmentation, OT and IoT | 30
 @goals
 - Assess the benefit and effort of microsegmentation
 - Protect devices that cannot be patched
@@ -900,6 +900,8 @@ A casino had an aquarium with a networked thermometer. Attackers came in through
 - Connect it to the Internet so that it finds updates by itself :: There are none, but attackers find it.
 - Not at all, since nobody knows such old devices any more :: Attack programs for old devices are public.
 = Protection around the device.
+
+@lab host-firewall
 
 == challenge | Challenge: one infected PC and the backup | 28
 @lab flat-network
@@ -2617,7 +2619,7 @@ One day’s alerts of a company with 200 PCs, a Linux web server, Windows file s
 = Typing errors are normal.
 
 %% device-hardening | Hardening Network Devices | Protect the protectors.
-== secure-management | Secure management | 12
+== secure-management | Secure management | 36
 @goals
 - Set up management access securely
 - Explain why management belongs in its own network
@@ -2676,6 +2678,8 @@ In a scan of a company network, 34 switches answer by HTTP with the login `admin
 - Opening web pages faster :: Users do not use it.
 - Creating more than 4,094 VLANs :: This does not change the limit.
 = An independent path.
+
+@lab cli-harden-router
 
 == control-plane-baseline | Control plane and baseline | 12
 @goals

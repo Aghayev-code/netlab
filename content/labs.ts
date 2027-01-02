@@ -1,6 +1,7 @@
 import type { Lab } from '../shared/labs.ts'
 import { MORE_LABS } from './labs2.ts'
 import { REVISED_LABS } from './labs3.ts'
+import { CLI_LABS } from './labs4.ts'
 import { net } from '../shared/sim/build.ts'
 import type { Topology } from '../shared/sim/types.ts'
 
@@ -203,4 +204,4 @@ const ALL: Lab[] = [
     debrief: 'You have just configured the link, internet, transport-dependent and application pieces of one page view: ARP and frames on each LAN, addressing and routes between them, DHCP and DNS on top. Every later module goes deeper into one of these parts.',
   }),
 ]
-export const LABS: Record<string, Lab> = Object.fromEntries([...ALL, ...MORE_LABS, ...REVISED_LABS].map((l) => [l.id, l]))
+export const LABS: Record<string, Lab> = Object.fromEntries([...ALL, ...MORE_LABS, ...REVISED_LABS, ...CLI_LABS].map((l) => [l.id, l]))

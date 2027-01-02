@@ -1247,7 +1247,7 @@ A provider lets its keys change automatically on 1 January at 00:00. One router 
 - The election of the DR
 = A wrong clock uses the wrong key.
 
-== challenge | Challenge: review a configuration | 12
+== challenge | Challenge: review a configuration | 38
 @text
 A colleague asks you to check the configuration of the new branch router F7 before it goes live. The plan says: router ID = loopback 10.255.0.7, area 0, reference bandwidth 100000, g0/1 leads to the core router K1 over its own fibre, g0/2 leads to the provider, VLAN 30 (10.70.30.0/24) holds the users.
 
@@ -1291,6 +1291,8 @@ On K1, router 10.255.0.3 is already listed as a neighbour: branch F3.
 - F7 and K1 do not become neighbours :: The reference is not compared in the hello.
 - F7 uses only 100 Mbit/s of its lines :: The cost never limits the speed.
 = Its links look far too cheap, and there and back may differ.
+
+@lab cli-ospf-area
 
 %% ospf-areas | OSPF Areas and LSAs | Large networks in digestible parts.
 == areas-and-abrs | Areas and border routers | 12

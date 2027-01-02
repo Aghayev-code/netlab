@@ -158,7 +158,7 @@ Protocol of a telephone call. You are in the middle of it:
 = The most important information was in the subordinate clause.
 
 %% documentation-baseline | Before the Fault | Know what is normal.
-== know-before | What you must know beforehand | 13
+== know-before | What you must know beforehand | 33
 @goals
 - Name the three documents that save the most time during a fault
 - Keep a change log that really helps the search
@@ -225,6 +225,8 @@ In a practice, the telephones are dead. The technician does not know the buildin
 - `show ip route` on the router :: It knows networks, not plugs.
 + `show lldp neighbors`
 = Both devices introduce themselves with name and port.
+
+@lab draw-the-plan
 
 == baseline-values | Normal values, recorded | 14
 @goals
@@ -2131,7 +2133,7 @@ After four hours, the error rate rises sharply. Organise changeovers; let nobody
 - Reverse the repair, as it did not help :: It did help, one step further.
 = Faults hide each other.
 
-== multiple-faults | Several independent faults | 12
+== multiple-faults | Several independent faults | 42
 @goals
 - Recognise that there is more than one fault
 - Verify each repair on its own
@@ -2192,6 +2194,8 @@ After moving to a new building, nothing works. The team looks for *the* cause fo
 + What is supposed to be blocked
 - Only the last thing that was repaired :: A repair can break something else.
 = Look for regressions, too.
+
+@lab monday-mixed
 
 == graded-cases | Ten case files | 20
 @goals

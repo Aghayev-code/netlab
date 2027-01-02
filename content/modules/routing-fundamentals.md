@@ -452,7 +452,7 @@ On the other side: HQ router with 10.255.1.2 on line A and 10.255.2.2 on line B,
 = The more specific route disappears together with its next hop.
 
 %% static-routing | Static Routing in Depth | Simple, predictable, unforgiving.
-== next-hop-forms | Next hop, exit interface or both | 11
+== next-hop-forms | Next hop, exit interface or both | 31
 @goals
 - Choose the right form per link type
 - Explain what goes wrong with an exit interface on Ethernet
@@ -523,6 +523,8 @@ A router’s memory is full. `show arp` displays 4,000 entries on g0/1, all with
 - It disappears after 180 seconds :: That is how RIP behaves.
 - It reports the failure to all users :: Routes do not send any messages.
 = It only notices whether its own link is up.
+
+@lab cli-static-chain
 
 == floating-and-null | Floating routes and null routes | 12
 @goals

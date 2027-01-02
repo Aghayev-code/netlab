@@ -1368,7 +1368,7 @@ A technician sets up a VLAN for a new department in March. Everything works. In 
 @lab small-office
 
 %% device-access | Device Access | Getting into a device, finding your way, and bringing it back after a failure.
-== console-and-cli | The first way in | 15
+== console-and-cli | The first way in | 29
 @goals
 - Connect to a new device by console
 - Recognise from the prompt which mode you are in
@@ -1453,7 +1453,9 @@ Carry out the task in the tool until it says that nothing would be lost.
 + Changes take effect immediately
 = There is no “Apply” button. That is why you think before pressing Enter.
 
-== backup-and-replace | Backing up and replacing a device | 15
+@lab cli-first-steps
+
+== backup-and-replace | Backing up and replacing a device | 33
 @goals
 - Create a backup that is useful in an emergency
 - Replace a failed switch in a fixed order
@@ -1516,6 +1518,8 @@ After a thunderstorm two identical switches are dead, in two branches. Branch A 
 + Move the cables
 + Test one device from each VLAN
 = Preparing at the desk shortens the outage to the time for moving the cables.
+
+@lab saved-or-not
 
 == challenge | Challenge: replace the failed switch | 20
 @lab replace-switch

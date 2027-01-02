@@ -1728,7 +1728,7 @@ A technician configures a switch in the server room, tests SSH with the laptop b
 - To be able to compare the two clocks :: The switch has one clock.
 = An open session says nothing about the next one.
 
-== port-documentation | Ports that explain themselves | 12
+== port-documentation | Ports that explain themselves | 32
 @goals
 - Write descriptions that help at 3 a.m.
 - Use one template for all ports of the same kind
@@ -1804,6 +1804,8 @@ An uplink module has failed. The person on call has never been in this building.
 - Change the plan at once, since the switch is always right :: It may be an intruder.
 - Wait for the next month and then compare it once again :: Then you have the same question again.
 = A difference is a question, not an answer.
+
+@lab cli-port-health
 
 == challenge | Challenge: accept a switch or send it back | 12
 @text

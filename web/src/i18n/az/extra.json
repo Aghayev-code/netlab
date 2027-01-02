@@ -72,5 +72,22 @@
  "Link to branch": "Filiala xətt",
  "a /24": "bir /24",
  "a /27": "bir /27",
- "A hub": "Hub"
+ "A hub": "Hub",
+ "% Invalid input detected: this needs the privileged mode. Type “enable” first.": "% Invalid input detected: bunun üçün imtiyazlı rejim lazımdır. Əvvəl “enable” yazın.",
+ "% Invalid input detected: this belongs to the configuration mode. Type “configure terminal” first.": "% Invalid input detected: bu, konfiqurasiya rejiminə aiddir. Əvvəl “configure terminal” yazın.",
+ "% Invalid input detected: this belongs to the configuration of an interface. Type “configure terminal” and “interface …” first.": "% Invalid input detected: bu, interfeysin konfiqurasiyasına aiddir. Əvvəl “configure terminal” və “interface …” yazın.",
+ "% Invalid input detected: this belongs to the configuration of a routing protocol, a VLAN or a line. Go there first.": "% Invalid input detected: bu, marşrutlaşdırma protokolunun, VLAN-ın və ya line-ın konfiqurasiyasına aiddir. Əvvəl ora keçin.",
+ "  This belongs to the privileged mode: type “end” first, or put “do” in front.": "  Bu, imtiyazlı rejimə aiddir: əvvəl “end” yazın və ya qarşısına “do” qoyun.",
+ "This belongs to the privileged mode: type “end” first, or put “do” in front.": "Bu, imtiyazlı rejimə aiddir: əvvəl “end” yazın və ya qarşısına “do” qoyun.",
+ "% This device is managed by someone else in this scenario: you can look, but not change it.": "% Bu ssenaridə həmin cihazı başqası idarə edir: baxa bilərsiniz, dəyişə bilməzsiniz.",
+ "% Not supported in this simulator: {0}": "% Bu simulyatorda dəstəklənmir: {0}",
+ "% In this simulator the name belongs to the diagram: change it in the settings.": "% Bu simulyatorda ad sxemə aiddir: onu ayarlarda dəyişin.",
+ "% In this simulator a route needs the address of the next hop, not only an interface.": "% Bu simulyatorda marşruta yalnız interfeys yox, next hop ünvanı lazımdır.",
+ "% Configure the VLAN of this sub-interface first: encapsulation dot1Q <number>": "% Əvvəl bu alt interfeysin VLAN-ını yazın: encapsulation dot1Q <number>",
+ "% This looks like a subnet mask. OSPF expects a wildcard mask, for example 0.0.0.255.": "% Bu, alt şəbəkə maskasına oxşayır. OSPF wildcard maska gözləyir, məsələn 0.0.0.255.",
+ "% Warning: this password stays readable in the configuration. “enable secret” does not.": "% Diqqət: bu parol konfiqurasiyada oxunan qalır. “enable secret” isə oxunmur.",
+ "{0} is ready. Only what was saved is still there.": "{0} hazırdır. Yalnız saxlanmış olanlar yerindədir.",
+ "(as delivered: nothing has been changed by command yet)": "(təhvil verildiyi kimi: hələ heç nə əmrlə dəyişdirilməyib)",
+ "(This simulator ends here: it tests the connection, without logging in.)": "(Simulyator burada dayanır: bağlantını yoxlayır, daxil olmur.)",
+ "(This simulator keeps no such cache: every name is asked anew.)": "(Bu simulyatorda belə yaddaş yoxdur: hər ad yenidən soruşulur.)"
 }

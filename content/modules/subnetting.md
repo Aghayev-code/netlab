@@ -390,7 +390,7 @@ Warm up first with the drill: ten mixed tasks, goal under 20 seconds each. Then 
 ?input Network address of 10.130.0.1/10?
 + 10.128.0.0
 = Block size 64 in the second octet: 128, 192.
-?input Smallest prefix in which 192.168.4.1 and 192.168.7.1 are in the same subnet?
+?input Smallest subnet that contains both 192.168.4.1 and 192.168.7.1, as a prefix?
 + /22
 = 192.168.4.0–192.168.7.255, block size 4.
 
@@ -430,10 +430,10 @@ In a corporate network a uniform /24 for everything up to 150 hosts is often mor
 @example Thirty places
 A training room with 30 PCs is planned as /27, “30 usable addresses, a perfect fit”. On the first day of training one PC receives no address: the gateway occupies the thirtieth. The trainer lets two participants share a computer. The following week the subnet is enlarged to /26.
 @check
-?input Smallest prefix for 100 hosts?
+?input Smallest subnet for 100 hosts, as a prefix?
 + /25
 = 2⁷ − 2 = 126.
-?input 62 PCs plus one gateway. Smallest prefix?
+?input 62 PCs plus one gateway. Smallest subnet, as a prefix?
 + /25
 = 63 addresses do not fit in 62.
 ? Why is a /27 too small for 30 PCs?
@@ -507,7 +507,7 @@ A customer wants six departments with 50 workplaces each in “his” /24. The t
 @text
 An authority receives 10.44.8.0/22. Requirement: 6 departments of the same size with up to 90 devices each (including gateway), plus 3 server networks with up to 25 devices.
 @quiz
-?input Smallest prefix for a department?
+?input Smallest subnet for a department, as a prefix?
 + /25
 = 126 usable addresses.
 ?input How many /25 networks are in the /22?
@@ -648,7 +648,7 @@ The block 192.168.64.0/24 is to be divided for eight classrooms (index 0 to 7) o
 = 6 × 32 = 192, up to 223.
 
 %% vlsm | Variable-Length Subnet Masks | The right size for each network.
-== largest-first | Largest first | 13
+== largest-first | Largest first | 39
 @goals
 - Allocate subnets of different sizes without gaps
 - Explain why you begin with the largest
@@ -713,6 +713,8 @@ Read the plan off the table and change it as required.
 - 10.9.0.0/30 :: The Wi-Fi is there.
 - 10.9.1.252/30 :: The tool fills up from the front.
 = Servers occupy .160 to .191.
+
+@lab cli-cut-to-size
 
 == links-and-overlap | Transit links and overlap checks | 12
 @goals
@@ -1336,7 +1338,7 @@ Solve tasks on level 2 until nine of ten are right at the first attempt. Then an
 First do the drill with 20 generated tasks. Your target: at least 18 correct, under 20 seconds on average. Then solve these exam questions.
 @tool drill kind=mixed min=17 max=30 n=20
 @quiz
-?input Smallest prefix for 500 hosts?
+?input Smallest subnet for 500 hosts, as a prefix?
 + /23
 = 510 usable addresses.
 ?input Which network contains 192.168.111.88/29? Give the network address.
@@ -1368,7 +1370,7 @@ First do the drill with 20 generated tasks. Your target: at least 18 correct, un
 ?input Usable hosts in a /22?
 + 1022
 = 2¹⁰ − 2.
-?input Smallest prefix for 254 PCs plus a gateway?
+?input Smallest subnet for 254 PCs plus a gateway, as a prefix?
 + /23
 = 255 addresses exceed the 254 of a /24.
 ?input How many /28 networks fit into a /22?

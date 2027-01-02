@@ -1,21 +1,49 @@
 import type { LabSubmission } from '../shared/labs.ts'
 import { LABS } from '../content/labs.ts'
 import { connect, makeDevice, subIface } from '../shared/sim/build.ts'
+import { Net } from '../shared/sim/engine.ts'
+import { cli, type Session } from '../shared/sim/ios.ts'
 import type { Device, DeviceType, Iface, Topology } from '../shared/sim/types.ts'
 
+const LABS_LOCKED = (id: string, dev: string) => LABS[id].locked.includes(dev)
 /** Reference solutions, using only operations the workspace offers. Test-only: never shipped to the browser. */
 class Fix {
   t: Topology; log: { dev: string; cmd: string }[] = []; answers: Record<string, string> = {}
-  constructor(id: string) { this.t = structuredClone(LABS[id].start) }
+  constructor(private id: string) { this.t = structuredClone(LABS[id].start) }
   d(id: string) { return this.t.devices.find((d) => d.id === id)! }
   add(type: DeviceType, id: string) { this.t.devices.push(makeDevice(type, id, 40 + this.t.devices.length, 400, 200)); return this }
   wire(a: string, b: string) { const r = connect(this.t, a, b); if (!r.link) throw new Error(r.error); this.t.links.push(r.link); return this }
   set(id: string, p: Partial<Device>) { Object.assign(this.d(id), p); return this }
   port(id: string, i: string, p: Partial<Iface>) { Object.assign(this.d(id).ifaces.find((x) => x.id === i)!, p); return this }
   run(dev: string, ...cmds: string[]) { for (const cmd of cmds) this.log.push({ dev, cmd }); return this }
+  /** Types lines into the terminal of a device, beginning at the privileged prompt, and insists that every one is accepted. */
+  type(dev: string, ...lines: string[]) {
+    let s: Session = { mode: 'exec' }
+    for (const l of lines) { const n = new Net(structuredClone(this.t)), r = cli(n, dev, l, s, LABS_LOCKED(this.id, dev)); if (r.out.some((x) => /^(%(?!LINK| Access| Gen)|ERROR|Usage|Bad)/.test(x))) throw new Error(`${dev}: ${l}: ${r.out.join(' ')}`); s = r.session; if (r.log) this.log.push({ dev, cmd: r.log }); if (r.device) this.t.devices[this.t.devices.findIndex((d) => d.id === dev)] = r.device }
+    return this
+  }
   say(task: string, a: string) { this.answers[task] = a; return this }
 }
+const SAVE = ['end', 'copy running-config startup-config']
 const steps: Record<string, (f: Fix) => unknown> = {
+  'cli-first-steps': (f) => f.type('R1', 'show ip interface brief', 'conf t', 'int g0/1', 'no shut', 'description Warehouse', ...SAVE).say('t2', 'Somebody switched the port off by command').say('t5', 'end'),
+  'saved-or-not': (f) => f.type('R1', 'show running-config', 'show startup-config', 'reload', 'no', 'y', 'enable', 'conf t', 'ip route 10.92.3.0 255.255.255.0 10.255.92.2', ...SAVE).say('t2', 'R1 would start with last week’s configuration, and FILES would be reachable'),
+  'cli-from-plan': (f) => f.say('t1', '255.255.255.192').type('R1', 'conf t', 'int g0/0', 'ip address 10.93.1.1 255.255.255.192', 'no shut', 'int g0/1', 'ip address 10.93.1.129 255.255.255.252', 'no shut', 'ip route 10.93.1.64 255.255.255.192 10.93.1.130', ...SAVE).type('R2', 'conf t', 'int g0/0', 'ip address 10.93.1.65 255.255.255.192', 'no shut', 'int g0/1', 'ip address 10.93.1.130 255.255.255.252', 'no shut', 'ip route 10.93.1.0 255.255.255.192 10.93.1.129', ...SAVE),
+  'cli-cut-to-size': (f) => f.say('t1', '192.168.50.128/26').say('t2', '192.168.50.192 /27').type('R1', 'conf t', 'int g0/0', 'ip address 192.168.50.1 255.255.255.128', 'no shut', 'int g0/1', 'ip address 192.168.50.129 255.255.255.192', 'no shut', 'int g0/2', 'ip address 192.168.50.225 255.255.255.252', 'no shut', 'ip route 192.168.50.192 255.255.255.224 192.168.50.226')
+    .type('R2', 'conf t', 'int g0/0', 'ip address 192.168.50.193 255.255.255.224', 'no shut', 'int g0/2', 'ip address 192.168.50.226 255.255.255.252', 'no shut', 'ip route 0.0.0.0 0.0.0.0 192.168.50.225')
+    .port('TABLET', 'eth0', { ip: '192.168.50.126', prefix: 25 }).set('TABLET', { gateway: '192.168.50.1' }).port('ROOM12', 'eth0', { ip: '192.168.50.190', prefix: 26 }).set('ROOM12', { gateway: '192.168.50.129' }).port('PHONE', 'eth0', { ip: '192.168.50.222', prefix: 27 }).set('PHONE', { gateway: '192.168.50.193' }),
+  'cli-v6-plan': (f) => f.say('t1', '2001:0db8:77:10::1/64').type('R1', 'conf t', 'ipv6 unicast-routing', 'int g0/0', 'ipv6 address 2001:db8:77:10::1/64', 'no shut', 'int g0/1', 'ipv6 address 2001:db8:77:ff::1/64', 'no shut', 'ipv6 route 2001:db8:77:20::/64 2001:db8:77:ff::2', ...SAVE).type('R2', 'conf t', 'int g0/0', 'ipv6 address 2001:db8:77:20::1/64', 'no shut', 'int g0/1', 'ipv6 address 2001:db8:77:ff::2/64', 'no shut', 'ipv6 unicast-routing', 'ipv6 route 2001:db8:77:10::/64 2001:db8:77:ff::1', ...SAVE),
+  'v6-half-broken': (f) => f.run('PC1', 'ping 10.94.2.10', 'ping 2001:db8:94:2::10').say('t2', 'R2 has no route back to the network of PC1').type('R2', 'show ipv6 route', 'conf t', 'no ipv6 route 2001:db8:94:10::/64', 'ipv6 route 2001:db8:94:1::/64 2001:db8:94:ff::1', ...SAVE),
+  'cli-port-health': (f) => f.say('t2', 'The port is fixed to full duplex, and TOM’s computer therefore fell back to half duplex').type('SW1', 'sh int status', 'sh int fa0/2', 'conf t', 'int fa0/1', 'no shut', 'description LEA', 'int fa0/2', 'speed auto', 'duplex auto', 'description TOM', 'int fa0/3', 'switchport access vlan 1', 'description IDA', ...SAVE),
+  'cli-vlan-office': (f) => f.type('SW1', 'conf t', 'vlan 10', 'name OFFICE', 'vlan 20', 'name GUESTS', 'int fa0/1', 'sw mode acc', 'sw acc vlan 10', 'int fa0/2', 'sw mode acc', 'sw acc vlan 20', 'int fa0/8', 'sw mode trunk', 'sw trunk allowed vlan 10', 'int fa0/7', 'sw mode trunk', 'sw trunk allowed vlan 10,20', ...SAVE).type('SW2', 'conf t', 'int fa0/1', 'sw acc vlan 10', 'int fa0/8', 'sw mode trunk', 'sw trunk allowed vlan 10', ...SAVE)
+    .type('R1', 'conf t', 'int g0/0', 'no shut', 'int g0/0.10', 'encapsulation dot1q 10', 'ip address 10.96.10.1 255.255.255.0', 'int g0/0.20', 'encapsulation dot1q 20', 'ip address 10.96.20.1 255.255.255.0', ...SAVE),
+  'cli-static-chain': (f) => f.say('t1', '10.255.97.2').type('R1', 'conf t', 'ip route 0.0.0.0 0.0.0.0 10.255.97.2', ...SAVE).type('R2', 'conf t', 'no ip route 10.97.3.0 255.255.255.0 10.255.97.1', 'ip route 10.97.3.0 255.255.255.0 10.255.97.6', 'ip route 10.97.1.0 255.255.255.0 10.255.97.1', ...SAVE).type('R3', 'conf t', 'ip route 0.0.0.0 0.0.0.0 10.255.97.5', ...SAVE),
+  'cli-ospf-area': (f) => f.say('t1', '0.0.0.3').type('R1', 'conf t', 'router ospf 1', 'network 10.98.1.0 0.0.0.255 area 0', 'network 10.255.98.0 0.0.0.3 area 0', 'passive-interface g0/0', ...SAVE).type('R2', 'conf t', 'router ospf 1', 'network 10.255.98.0 0.0.0.7 area 0', ...SAVE).type('R3', 'conf t', 'router ospf 1', 'network 10.98.3.0 0.0.0.255 area 0', 'network 10.255.98.4 0.0.0.3 area 0', 'passive-interface g0/0', 'default-information originate', ...SAVE),
+  'https-three-warnings': (f) => { f.run('PC1', 'curl -v https://shop.office.test', 'curl https://intranet.office.test', 'curl https://wiki.office.test').say('t2', 'Its certificate has expired').say('t3', 'portal.office.test').say('t7', 'The warning would be gone, and with it the proof of who answers'); delete f.d('SHOP').services!.https!.expired; f.d('INTRANET').services!.https!.name = 'intranet.office.test'; f.d('WIKI').services!.https!.issuer = 'public' },
+  'cli-harden-router': (f) => f.say('t1', 'printer7').type('R1', 'sh run', 'conf t', 'enable secret Blue-Kettle-9', 'no enable password', 'username sam secret Green-Lamp-4', 'ip domain-name office.test', 'crypto key generate rsa modulus 2048', 'line vty 0 4', 'login local', 'transport input ssh', 'no password', ...SAVE),
+  'host-firewall': (f) => f.say('t2', 'New SSH connections are dropped, and you can no longer get in').run('APP', 'ss -tuln').type('APP', 'sudo ufw status', 'sudo ufw allow from 10.86.10.0/24 to any port 22 proto tcp', 'sudo ufw allow 443/tcp', 'sudo ufw enable'),
+  'draw-the-plan': (f) => f.say('t1', 'Fa0/3').say('t2', '27').say('t3', '10.87.14.32/28').say('t4', '172.20.5.10').say('t5', '10.87.200.0/22').say('t6', '22, 80').run('FRONT', 'tracert 10.87.201.5'),
+  'monday-mixed': (f) => { f.type('SW1', 'conf t', 'int fa0/8', 'sw trunk allowed vlan add 20', ...SAVE).type('R2', 'conf t', 'ip route 10.89.20.0 255.255.255.0 10.255.89.1', ...SAVE).type('R1', 'conf t', 'int g0/1', 'description to R2', ...SAVE); f.d('NS1').services!.dns!['plan.office.test'] = '10.89.50.20'; delete f.d('PLAN').services!.https!.expired },
   'first-lan': (f) => f.add('switch', 'SW1').wire('PC1', 'SW1').wire('PC2', 'SW1').port('PC1', 'eth0', { ip: '192.168.10.1', prefix: 24 }).port('PC2', 'eth0', { ip: '192.168.10.2', prefix: 24 }).run('PC1', 'ping 192.168.10.2'),
   'ip-conflict': (f) => f.run('ADA', 'ipconfig').run('BEN', 'ipconfig').say('t2', 'Both use the same IP address').port('BEN', 'eth0', { ip: '10.0.5.22' }).port('CARL', 'eth0', { ip: '10.0.5.23' }),
   'connect-subnets': (f) => f.port('R1', 'g0/0', { ip: '192.168.10.1', prefix: 24 }).port('R1', 'g0/1', { ip: '192.168.20.1', prefix: 24 }).set('SALES1', { gateway: '192.168.10.1' }).set('SHOP1', { gateway: '192.168.20.1' }).run('SALES1', 'tracert 192.168.20.11'),

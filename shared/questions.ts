@@ -59,7 +59,7 @@ const norm = (s: string) => {
 
 const NOUNS = /^(hosts?|address(es)?|packets?|ports?|subnets?|networks?|vlans?|hops?|devices?|ünvan|paket|altşəbəkə|şəbəkə|cihaz)$/
 /** Typed answers: what counts is the meaning, not the spelling. */
-function same(q: Question & { type: 'input' }, want: string, got: string): boolean {
+export function same(q: { prompt: string; placeholder?: string; unit?: string }, want: string, got: string): boolean {
   const w = want.trim().toLowerCase(), g = got.trim().toLowerCase()
   const hex = /^0/.test(w) || /[a-f]/.test(w) || /hex|0x|onaltılıq/i.test(`${q.prompt} ${q.placeholder ?? ''} ${q.unit ?? ''}`)
   if (/^0x/.test(g) && !hex) return false // 0x10 is 16, not 10

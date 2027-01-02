@@ -15,6 +15,7 @@ export interface Iface {
   vrrp?: { ip: string; priority: number; track?: string } // shared gateway address; `track`: priority falls by 30 while that interface is down
   ip6?: string // IPv6 address with prefix, e.g. 2001:db8:1::1/64; fe80::1/64 sets the link-local address alone
   ra?: 'on' | 'high' // router: send router advertisements, with normal or high preference
+  desc?: string // description, for people only
   cost?: number; area?: number; passive?: boolean // OSPF; `cost` is also the Spanning Tree path cost of a switch port
 }
 export interface Route { dest: string; nextHop: string; distance?: number } // dest in CIDR; nextHop may be "null0"; distance default 1
@@ -22,17 +23,26 @@ export interface AclRule { action: 'permit' | 'deny'; proto: 'any' | 'icmp' | 't
 export interface DhcpPool { start: string; end: string; prefix: number; gateway?: string; dns?: string }
 export interface NatStatic { ext: string; extPort?: number; int: string; intPort?: number }
 export interface Nat { outside: string; overload: boolean; statics: NatStatic[] }
+/** Certificate of a web server. `public`: issued by an authority that every client knows. */
+export interface Cert { name: string; issuer: 'public' | 'self'; expired?: boolean }
+export interface HostRule { action: 'allow' | 'deny'; proto?: 'tcp' | 'udp'; port: number; src: string } // src: "any", or an IPv4 or IPv6 address or network
+/** Access to the device itself. Secrets are kept as a checksum, passwords as they were typed: the difference is part of the lesson. */
+export interface Admin { enable?: { kind: 'password' | 'secret'; value: string }; users?: { name: string; kind: 'password' | 'secret'; value: string }[]; domain?: string; rsa?: number; vty?: { login?: 'line' | 'local'; input?: 'ssh' | 'telnet' | 'all' | 'none'; password?: string } }
 export interface Device {
   id: string; type: DeviceType; name: string; x: number; y: number; ifaces: Iface[]
   os?: 'windows' | 'linux'
   gateway?: string; dns?: string; dhcp?: boolean
   snooping?: boolean // switch: DHCP server messages only from trusted ports
   routes?: Route[]; acl?: AclRule[]
-  services?: { http?: boolean; ssh?: boolean; dns?: Record<string, string>; dhcp?: DhcpPool; pools?: DhcpPool[]; reserved?: Record<string, string> } // pools: further subnets served through a relay; reserved: MAC → address
+  services?: { http?: boolean; ssh?: boolean; dns?: Record<string, string>; dhcp?: DhcpPool; pools?: DhcpPool[]; reserved?: Record<string, string>; https?: Cert } // pools: further subnets served through a relay; reserved: MAC → address
   wifi?: { ssid: string; key: string }
   nat?: Nat
-  v6?: { auto?: boolean; gateway?: string; routes?: { dest: string; nextHop: string }[]; raGuard?: boolean } // present = the device uses IPv6; auto: configure from router advertisements; raGuard: switch, advertisements only from trusted ports
-  ospf?: { originate?: boolean }
+  v6?: { auto?: boolean; gateway?: string; routes?: { dest: string; nextHop: string }[]; raGuard?: boolean; routing?: boolean } // present = the device uses IPv6; auto: configure from router advertisements; raGuard: switch, advertisements only from trusted ports
+  ospf?: { originate?: boolean; rid?: string; networks?: { net: string; wild: string; area: number }[] } // networks: only matching interfaces take part; undefined = all
+  vlans?: Record<string, string> // switch: names of the VLANs that were created
+  admin?: Admin
+  startup?: string // saved configuration, see ios.ts; undefined = as delivered
+  hostfw?: { on: boolean; rules: HostRule[] } // Linux host: firewall for incoming connections, first match wins, the rest is dropped
   stp?: number // bridge priority; undefined = Spanning Tree switched off
 }
 export interface Link { id: string; a: [string, string]; b: [string, string]; noise?: 'a' | 'b' } // noise: a damaged cable, frames towards this end arrive broken

@@ -10,7 +10,7 @@ A networking course with a simulator in every lesson. Learn a concept, prove you
 | Network visualiser | OSI, TCP/IP, DNS, DHCP and TCP as step-by-step animations with 13 outcomes, among them a damaged frame, a lost packet and a missing server |
 | Exercises inside the lessons | 609 short exercises under single theory sections: 196 with Wireshark, 413 with PowerShell, at least one in every submodule |
 | Plain words | A simple explanation and an everyday example under each of the 1,904 theory sections |
-| Practice | 80 graded labs in the network simulator, 128 tools, ten packet captures and an analyser for your own `.pcap` files |
+| Practice | 95 graded labs in the network simulator, some of them on the command line of routers and switches, 128 tools, ten packet captures and an analyser for your own `.pcap` files |
 
 ## Run it
 
@@ -47,7 +47,7 @@ English and Azerbaijani, with a switch on every page. The interface, all tools a
 
 ## Known limits
 
-- The simulator is a teaching model. It computes the settled state of a network and does not run device software. Timing, convergence, DHCPv6, link aggregation, layer 3 switches, BGP and VPN tunnels are not simulated; the lessons cover them with other tools and with step-by-step sequences.
+- The simulator is a teaching model. It computes the settled state of a network and does not run device software. Routers and switches have a command line in the style of Cisco IOS with the commands of the course (`shared/sim/ios.ts`); access lists, NAT and DHCP pools are set in the form instead. Timing, convergence, DHCPv6, link aggregation, layer 3 switches, BGP and VPN tunnels are not simulated; the lessons cover them with other tools and with step-by-step sequences.
 - PowerShell exercises that calculate are run by the tests and their output is compared. Commands that exist only on Windows (Get-NetAdapter and others) are only checked for syntax and name.
 - The capture analyser reads up to 5,000 packets and 30 MB, supports the common protocols and a documented subset of Wireshark’s display filters.
 - The texts were checked by automated tests and by calculation, not yet by an independent networking expert. Plan such a review before selling the course.

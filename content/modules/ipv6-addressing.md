@@ -1347,7 +1347,7 @@ NextHop  fe80::1        InterfaceAlias  Ethernet
 = Then only the assigned address remains, besides link-local. Phones with Android need another network.
 
 %% ipv6-subnetting | Subnetting IPv6 | Planning without scarcity.
-== why-64-and-48 | /64 for every LAN, /48 for every site | 13
+== why-64-and-48 | /64 for every LAN, /48 for every site | 35
 @goals
 - Justify the standard size of a LAN prefix
 - Encode site and function in the subnet ID
@@ -1402,6 +1402,8 @@ At 2 a.m. the monitoring reports trouble with `2001:db8:42:3210::25`. The person
 ?input Site 3 uses all subnets 3000 to 3fff of 2001:db8:42::/48. Which prefix length summarises them?
 + /52
 = One digit = 4 bits after /48.
+
+@lab cli-v6-plan
 
 == prefix-delegation | Prefix delegation | 11
 @goals
@@ -1635,7 +1637,7 @@ All routers have IPv6 forwarding switched on.
 = Small packets pass, large ones do not: path MTU.
 
 %% transition | Coexistence and Transition | Two protocols side by side.
-== dual-stack | Dual stack and Happy Eyeballs | 12
+== dual-stack | Dual stack and Happy Eyeballs | 28
 @goals
 - Predict which protocol a client will choose
 - Explain how Happy Eyeballs conceals faults
@@ -1684,6 +1686,8 @@ Staff call the intranet “somehow sluggish”. Every page consists of files fro
 + With one check per protocol
 - By a ping to the gateway of the server :: This says nothing about the service.
 = Otherwise the failure of one protocol stays hidden.
+
+@lab v6-half-broken
 
 == nat64-and-tunnels | NAT64, DNS64 and tunnels | 13
 @goals

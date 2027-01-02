@@ -1,12 +1,14 @@
 /** Practical lab engine: declarative checks evaluated against a learner's topology by the simulator. */
 import { broadcastOf, fmtIp, networkOf, parseCidr, parseIp, sameSubnet } from './ip.ts'
-import { shuffled } from './questions.ts'
+import { same, shuffled } from './questions.ts'
 import { inVlanList } from './sim/build.ts'
 import { ospfNeighbors } from './sim/control.ts'
 import { firstRule, Net } from './sim/engine.ts'
+import { cli, hasCli, isSaved, runningConfig } from './sim/ios.ts'
 import { phyOf } from './sim/phy.ts'
 import { cidr6, isV6, sameNet6 } from './sim/six.ts'
 import { exec, fullCommand, refused } from './sim/terminal.ts'
+import { https } from './sim/tls.ts'
 import type { Device, DeviceType, Topology } from './sim/types.ts'
 
 export type Check =
@@ -49,17 +51,22 @@ export type Check =
   | { is: 'uniqueMacs' }                                            // and every address of a host is an individual one
   | { is: 'inTurn'; from: string; to: string[] }                    // pings one after the other in the same network, so learned addresses matter
   | { is: 'ran'; dev: string; cmd: string; works?: boolean }        // a command matching this pattern was run on the device; with `works` it also succeeds now
+  | { is: 'config'; dev: string; line: string; not?: boolean; say: string } // the running configuration has (or has not) a line matching this pattern; `say` is the message otherwise
+  | { is: 'saved'; dev: string }                                    // the running configuration would survive a restart
+  | { is: 'https'; from: string; host: string; ok?: boolean }       // connection on port 443 with a certificate the client accepts
+  | { is: 'answer'; accept: string[] }                              // typed answer, see LabTask.input
   | { is: 'choice'; answer: string }                                // written diagnosis, see LabTask.options
 
-export interface LabTask { id: string; text: string; hint?: string; checks: Check[]; options?: string[]; explain?: string }
+export interface LabTask { id: string; text: string; hint?: string; checks: Check[]; options?: string[]; input?: string; explain?: string } // input: what the field for a typed answer expects
 export interface Lab {
   id: string; title: string; minutes: number; scenario: string; objectives: string[]; start: Topology
   palette: DeviceType[]                // device types the learner may add; empty = the inventory is fixed
   locked: string[]                     // devices whose configuration must stay as delivered
+  cli?: boolean                        // routers and switches are configured in the terminal only
   tools: string[]; tasks: LabTask[]; quietFeedback?: boolean // troubleshooting labs do not reveal the cause
   debrief: string
 }
-export type PublicLab = Omit<Lab, 'tasks' | 'debrief'> & { tasks: { id: string; text: string; hint?: string; options?: string[]; keep?: boolean }[] }
+export type PublicLab = Omit<Lab, 'tasks' | 'debrief'> & { tasks: { id: string; text: string; hint?: string; options?: string[]; input?: string; keep?: boolean }[] }
 export interface LabSubmission { net: Topology; log: { dev: string; cmd: string }[]; answers: Record<string, string> }
 export interface LabTaskResult { id: string; ok: boolean; message: string }
 
@@ -73,12 +80,12 @@ export function keeps(lab: Lab): Set<string> {
 /** What the browser may see. The order of the options depends on `seed`, so that their position says nothing. */
 export const publicLab = (lab: Lab, seed = ''): PublicLab => {
   const { tasks, debrief: _d, ...rest } = lab, keep = keeps(lab)
-  return { ...rest, tasks: tasks.map(({ id, text, hint, options }) => ({ id, text, hint, options: options && shuffled(options, `${seed}|${lab.id}|${id}`), ...(keep.has(id) ? { keep: true } : {}) })) }
+  return { ...rest, tasks: tasks.map(({ id, text, hint, options, input }) => ({ id, text, hint, ...(input ? { input } : {}), options: options && shuffled(options, `${seed}|${lab.id}|${id}`), ...(keep.has(id) ? { keep: true } : {}) })) }
 }
 
 const firstAddr = (net: Net, d: Device) => d.ifaces.map((i) => net.addr(d, i)?.ip).find(Boolean)
 
-function run(c: Check, topo: Topology, sub: LabSubmission, taskId: string): string | null {
+function run(c: Check, topo: Topology, sub: LabSubmission, taskId: string, lab: Lab): string | null {
   const net = new Net(structuredClone(topo)) // a fresh network per check: no learned state leaks between tasks
   const dev = (n: string) => net.find(n)
   const missing = (n: string) => `${n} is not in the topology.`
@@ -188,9 +195,13 @@ function run(c: Check, topo: Topology, sub: LabSubmission, taskId: string): stri
     case 'ran': {
       const d = dev(c.dev), re = new RegExp(c.cmd, 'i'); if (!d) return missing(c.dev)
       // The browser reports what was typed. Here it is typed once more, so a command that the device does not understand earns nothing.
-      const typed = sub.log.filter((l) => l.dev === d.id && (re.test(l.cmd) || re.test(fullCommand(net, d, l.cmd)))).slice(-20).map((l) => exec(new Net(structuredClone(topo)), d.id, l.cmd))
+      const typed = sub.log.filter((l) => l.dev === d.id && (re.test(l.cmd) || re.test(fullCommand(net, d, l.cmd)))).slice(-20).map((l) => (hasCli(d) ? cli(new Net(structuredClone(topo)), d.id, l.cmd, { mode: 'exec' }, lab.locked.includes(d.id)) : exec(new Net(structuredClone(topo)), d.id, l.cmd)))
       return !typed.some((r) => !refused(r)) ? `Run the command from ${c.dev}'s terminal first.` : c.works && !typed.some((r) => r.op?.ok) ? `The command was run on ${c.dev}, but it did not reach its target.` : null
     }
+    case 'config': { const d = dev(c.dev); if (!d) return missing(c.dev); return runningConfig(d).some((l) => new RegExp(c.line, 'i').test(l)) === !c.not ? null : c.say }
+    case 'saved': { const d = dev(c.dev); return !d ? missing(c.dev) : isSaved(d) ? null : `The configuration of ${c.dev} is not saved: a restart would undo it.` }
+    case 'https': { const f = dev(c.from); if (!f) return missing(c.from); const r = https(net, f.id, c.host); return (c.ok ?? true) === r.ok ? null : r.ok ? `${c.from} can still open ${c.host} over HTTPS, but it should not.` : `${c.from} cannot open https://${c.host}. ${r.reason}` }
+    case 'answer': { const a = sub.answers[taskId]?.trim(); return !a ? 'Type your answer.' : c.accept.some((x) => same({ prompt: '' }, x, a)) ? null : 'That is not right. Look again and compare.' }
     case 'choice': { const a = sub.answers[taskId]; return !a ? 'Choose your diagnosis.' : a === c.answer ? null : 'That does not match the evidence. Collect more facts and compare them.' }
   }
 }
@@ -200,7 +211,7 @@ const sorted = (_: string, v: unknown) => (v && typeof v === 'object' && !Array.
 
 export function gradeLab(lab: Lab, sub: LabSubmission): { results: LabTaskResult[]; correct: number; total: number; passed: boolean; tampered?: string } {
   // Start devices must still exist, and locked ones must be unchanged (position and name do not matter).
-  const strip = (d: Device) => JSON.stringify({ i: d.ifaces, g: d.gateway, n: d.dns, h: d.dhcp, r: d.routes, a: d.acl, s: d.services, w: d.wifi, t: d.nat, o: d.ospf, p: d.stp, m: d.snooping, v: d.v6 }, sorted)
+  const strip = (d: Device) => JSON.stringify({ i: d.ifaces, g: d.gateway, n: d.dns, h: d.dhcp, r: d.routes, a: d.acl, s: d.services, w: d.wifi, t: d.nat, o: d.ospf, p: d.stp, m: d.snooping, v: d.v6, f: d.hostfw, x: d.admin, l: d.vlans }, sorted)
   let tampered: string | undefined
   for (const d of lab.start.devices) {
     const now = sub.net.devices.find((x) => x.id === d.id)
@@ -211,9 +222,9 @@ export function gradeLab(lab: Lab, sub: LabSubmission): { results: LabTaskResult
   if (extra) tampered ??= `${extra.name} is not part of the available inventory.`
   const results = lab.tasks.map((t) => {
     if (tampered) return { id: t.id, ok: false, message: tampered }
-    const fail = t.checks.map((c) => run(c, sub.net, sub, t.id)).find((m) => m !== null)
+    const fail = t.checks.map((c) => run(c, sub.net, sub, t.id, lab)).find((m) => m !== null)
     if (!fail) return { id: t.id, ok: true, message: t.explain ?? 'Verified by simulation.' }
-    const hide = lab.quietFeedback && !t.checks.some((c) => ['ran', 'choice'].includes(c.is))
+    const hide = lab.quietFeedback && !t.checks.some((c) => ['ran', 'choice', 'answer', 'saved', 'config'].includes(c.is))
     return { id: t.id, ok: false, message: hide ? 'This does not work yet. Test it from the terminal and narrow down where it breaks.' : fail }
   })
   const correct = results.filter((r) => r.ok).length

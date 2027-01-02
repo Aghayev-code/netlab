@@ -1245,7 +1245,7 @@ At night the monitoring reports “Router R4 down”. The technician drives 60 k
 - On every router port, as a precaution :: It only makes the network harder to understand.
 = Two subnets on one VLAN are a transitional state.
 
-== p2p-links | Point-to-point links | 10
+== p2p-links | Point-to-point links | 30
 @goals
 - Compare /30 and /31 for links between two routers
 - Address a small routed network completely
@@ -1297,6 +1297,8 @@ Compare /30, /31 and /32 for the same address.
 ?input And with /31?
 + 10.255.0.8
 = The pair always begins with an even number: .8 and .9.
+
+@lab cli-from-plan
 
 == challenge | Challenge: address a network from a plan | 22
 @lab address-from-plan

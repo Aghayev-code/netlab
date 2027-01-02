@@ -65,15 +65,21 @@ export function onSegment(net: Net, d: Device, i: Iface): { dev: Device; iface: 
 }
 
 // ---- OSPF: neighbours must share a segment, a subnet, an area and the MTU
+/** Area of this interface, or null if no network statement covers it. */
+export function ospfArea(net: Net, d: Device, i: Iface): number | null {
+  const a = net.addr(d, i), list = d.ospf?.networks; if (!list) return i.area ?? 0
+  const hit = a && list.find((n) => ((parseIp(a.ip)! ^ parseIp(n.net)!) & ~parseIp(n.wild)!) === 0)
+  return hit ? hit.area : null
+}
 export interface OspfNeighbor { peer: Device; iface: Iface; ip: string }
 export function ospfNeighbors(net: Net, d: Device): OspfNeighbor[] {
   if (!d.ospf) return []
   return d.ifaces.flatMap((i) => {
     const a = net.addr(d, i)
-    if (!a || i.passive) return []
+    const area = ospfArea(net, d, i); if (!a || i.passive || area === null) return []
     return onSegment(net, d, i).flatMap(({ dev, iface }) => {
       const b = isRouter(dev) && dev !== d && dev.ospf && !iface.passive ? net.addr(dev, iface) : null
-      return b && b.prefix === a.prefix && b.ip !== a.ip && sameSubnet(parseIp(a.ip)!, parseIp(b.ip)!, a.prefix) && (i.area ?? 0) === (iface.area ?? 0) && (i.mtu ?? 1500) === (iface.mtu ?? 1500) ? [{ peer: dev, iface: i, ip: b.ip }] : []
+      return b && b.prefix === a.prefix && b.ip !== a.ip && sameSubnet(parseIp(a.ip)!, parseIp(b.ip)!, a.prefix) && area === ospfArea(net, dev, iface) && (i.mtu ?? 1500) === (iface.mtu ?? 1500) ? [{ peer: dev, iface: i, ip: b.ip }] : []
     })
   })
 }
@@ -92,7 +98,7 @@ export function ospfRoutes(net: Net): Map<string, RouteEntry[]> {
     for (const [id, { c, via }] of dist) {
       if (!via) continue
       const r = net.device(id)!, offer = (dest: string, n: number, prefix: number, metric: number) => { if (metric < (best.get(dest)?.metric ?? Infinity)) best.set(dest, { dest, net: n, prefix, nextHop: via.ip, iface: via.iface, source: 'O', metric }) }
-      for (const x of net.connectedOf(r)) offer(x.dest, x.net, x.prefix, c + (x.iface.cost ?? 1))
+      for (const x of net.connectedOf(r)) if (ospfArea(net, r, x.iface) !== null) offer(x.dest, x.net, x.prefix, c + (x.iface.cost ?? 1))
       if (r.ospf!.originate && usableDefault(net, r)) offer('0.0.0.0/0', 0, 0, c + 1)
     }
     out.set(src.id, [...best.values()])

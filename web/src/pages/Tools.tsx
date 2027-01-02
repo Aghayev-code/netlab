@@ -38,7 +38,7 @@ export function Tool() {
     </div>
   )
 }
-export const SimNote = () => <p className="muted small simnote">This is a teaching simulation, not an emulator: it models addressing, port speed and duplex, ARP, switching, VLANs, Spanning Tree, static routing, OSPF, shared gateways (VRRP), NAT, firewall rules, DHCP, DNS and TCP connections. For IPv6 it covers neighbour discovery, router advertisements, automatic addresses and static routes, but not DHCPv6. It calculates the settled state of a network and leaves out timing, convergence and real device software. For those, continue in Packet Tracer, GNS3 or on hardware.</p>
+export const SimNote = () => <p className="muted small simnote">This is a teaching simulation, not an emulator: it models addressing, port speed and duplex, ARP, switching, VLANs, Spanning Tree, static routing, OSPF, shared gateways (VRRP), NAT, firewall rules, DHCP, DNS, TCP connections and the certificate check of HTTPS. The command line of routers and switches knows the commands of this course, not all of them. For IPv6 it covers neighbour discovery, router advertisements, automatic addresses and static routes, but not DHCPv6. It calculates the settled state of a network and leaves out timing, convergence and real device software: a backup path takes over at once here. A DHCP server here does not check whether an address is already in use. For those, continue in Packet Tracer, GNS3 or on hardware.</p>
 const PALETTE: DeviceType[] = ['pc', 'laptop', 'server', 'switch', 'hub', 'router', 'firewall', 'ap'], EMPTY = () => ({ devices: [], links: [] })
 function Sandbox() {
   const { ws, update, save } = useWorkspace('sandbox', EMPTY)

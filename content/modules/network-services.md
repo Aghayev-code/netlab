@@ -457,7 +457,7 @@ Try out each combination.
 + A browser that knows the intermediate
 = That is why you test with a tool that knows nothing.
 
-== renew-and-watch | Renew, load, watch | 13
+== renew-and-watch | Renew, load, watch | 31
 @goals
 - Arrange renewal so that nobody has to think of it
 - Distinguish a new file from a certificate in use
@@ -528,6 +528,8 @@ Three web servers stand behind a load balancer. The renewal runs on W1 and copie
 - Revoke at once and then think about it :: Then the website is down until the new one is there.
 + New key, new certificate, then revoke
 = In this order there is no gap.
+
+@lab https-three-warnings
 
 == challenge | Challenge: a renewal at three in the morning | 12
 @text
